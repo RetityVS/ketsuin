@@ -941,7 +941,7 @@ function buildShibuyaMap() {
   const grp = new THREE.Group();
   const cols = [];
   const addCol = (x, z, r, h = 0) => cols.push({ x, z, r, h });
-  const addBoxCol = (x, z, hx, hz, h = 0) => cols.push({ box: true, x, z, hx, hz, h });
+  const addBoxCol = (x, z, hx, hz, h = 0, ry = 0) => cols.push({ box: true, x, z, hx, hz, h, ry });
   const T = makeShibuyaTextures();
   const rng = seeded(2026);
 
@@ -1026,8 +1026,8 @@ function buildShibuyaMap() {
     bGrp.position.set(x, 0, z); bGrp.rotation.y = rotY;
     grp.add(bGrp);
     if (useCol) {
-      const swap = Math.abs(Math.sin(rotY)) > .7;
-      addBoxCol(x, z, (swap ? dep : w) / 2, (swap ? w : dep) / 2, baseH + h);
+      addBoxCol(x, z, (w * 1.02) / 2, (dep * 1.02) / 2, baseH + h, rotY);
+      addBoxCol(x, z, (w * .78) / 2, (dep * .78) / 2, baseH + h + topH, rotY);
     }
     return bGrp;
   };
@@ -1046,6 +1046,7 @@ function buildShibuyaMap() {
   // Curved glass corner drum facing Scramble Crossing (0, 0)
   const qfDrum = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.8, 38, 18, 1, false, 0, Math.PI * .7), glassCurtainMat);
   qfDrum.position.set(4.1, 19, 4.1); qfDrum.rotation.y = -Math.PI * .10; qf.add(qfDrum);
+  addCol(-17.9, -17.9, 5.85, 38);
   // Giant angled LED screen + bright YOMIYA fascia
   const qfScreen = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 6.4), signByIdx(1));
   qfScreen.position.set(5.4, 21.5, 5.4); qfScreen.rotation.y = Math.PI * .25; qf.add(qfScreen);
@@ -1054,6 +1055,7 @@ function buildShibuyaMap() {
   addBuilding(-34.5, -22, 11.0, 13.0, 22, 1, 0, true, 8, -1);
   addBuilding(-22, -34.5, 13.0, 11.0, 26, 3, Math.PI / 2, true, 7, -1);
   addBuilding(-34.5, -34.5, 10.4, 10.4, 28, 1, 0, true, -1, -1);
+  addBoxCol(-27.6, -27.6, 11.8, 11.8, 25);
   addVerticalSign(-14.6, 15, -29.5, 2.5, 11, 0, 12);
 
   // =========================================================
@@ -1072,6 +1074,7 @@ function buildShibuyaMap() {
   addBuilding(34.5, -22, 11.0, 13.0, 21, 3, 0, true, 6, 10);
   addBuilding(22, -34.5, 13.0, 11.0, 25, 2, -Math.PI / 2, true, 8, -1);
   addBuilding(34.5, -34.5, 10.4, 10.4, 27, 1, 0, true, -1, 11);
+  addBoxCol(27.6, -27.6, 11.8, 11.8, 24);
   // Overhanging vertical signs facing Center-Gai East side street
   addVerticalSign(41.4, 13.5, -18.5, 2.2, 9.5, Math.PI / 2, 10);
   addVerticalSign(41.4, 17.5, -27.5, 2.2, 10.5, Math.PI / 2, 11);
@@ -1093,6 +1096,7 @@ function buildShibuyaMap() {
   addBuilding(34.5, 22, 11.0, 13.0, 20, 3, 0, true, 6, 10);
   addBuilding(22, 34.5, 13.0, 11.0, 23, 1, Math.PI / 2, true, 7, -1);
   addBuilding(34.5, 34.5, 10.4, 10.4, 25, 3, 0, true, -1, 12);
+  addBoxCol(27.6, 27.6, 11.8, 11.8, 23);
   // Dense Center-Gai vertical karaoke/ramen signs overhanging x=42..52 pedestrian alley
   addVerticalSign(41.5, 11.5, 17.5, 2.2, 8.8, Math.PI / 2, 10);
   addVerticalSign(41.5, 16.0, 25.0, 2.2, 10.5, Math.PI / 2, 11);
@@ -1119,7 +1123,7 @@ function buildShibuyaMap() {
   subSign.position.set(0, 4.25, 2.55);
   subGrp.add(subBase, subGlow, subRoof, subSign);
   subGrp.position.set(-35, 0, 35); subGrp.rotation.y = Math.PI * .75; grp.add(subGrp);
-  addCol(-35, 35, 4.0);
+  addBoxCol(-35, 35, 4.65, 2.75, 3.65, Math.PI * .75);
 
   // Stone planter beds in Hachiko Square (camp at (-28, 28) stays wide open!)
   for (const [px, pz] of [[-20, 22], [-34, 21]]) {
@@ -1183,7 +1187,8 @@ function buildShibuyaMap() {
   const s109Bcn = new THREE.Mesh(new THREE.SphereGeometry(.40, 8, 8), redBeaconMat); s109Bcn.position.y = 67.2;
   s109.add(s109Base, s109Core, s109Crown, s109Band, s109Sign, s109Screen, canopy, cPostL, cPostR, s109Ant, s109Bcn);
   s109.position.set(0, 0, -68); grp.add(s109);
-  addCol(0, -68, 8.8, 55);
+  addCol(0, -68, 9.0, 55.2);
+  addBoxCol(0, -58.8, 4.45, 2.0, 5.45);
   // Flanking side wings beside 109 (leaving navigable lanes on both sides)
   addBuilding(-24, -74, 16, 14, 34, 1, 0, true, 5, 12);
   addBuilding(24, -74, 16, 14, 36, 0, 0, true, 4, 10);
@@ -1210,7 +1215,9 @@ function buildShibuyaMap() {
   modiBill.position.set(-13.85, 22, 0); modiBill.rotation.y = -Math.PI / 2;
   modi.add(ivyLeft, ivyRight, ivyTop, modeSign, modiBill);
   modi.position.set(74, 0, 0); grp.add(modi);
-  addBoxCol(74, 0, 8, 10, 40);
+  addBoxCol(74, 0, 8.1, 10.1, 40);
+  addCol(68.8, 0, 8.55, 40);
+  addBoxCol(64.6, 0, 2.55, 7.15, 12);
 
   // West Avenue: Detailed Derailed JR Yamanote Line Train Car at (-64, 4)
   const trainGrp = new THREE.Group();
@@ -1256,7 +1263,7 @@ function buildShibuyaMap() {
   }
   trainGrp.position.set(-64, 0, 4); trainGrp.rotation.set(0, .22, .06);
   grp.add(trainGrp);
-  addCol(-64, 4, 3.6); addCol(-58.2, 2.7, 2.7); addCol(-69.8, 5.3, 2.7);
+  addBoxCol(-64, 4, 8.8, 1.65, 4.2, .22);
 
   // Udagawa Koban (modern dark curved Tokyo police box) beside the West side street
   const koban = new THREE.Group();
@@ -1408,6 +1415,7 @@ function buildShibuyaMap() {
     }
     bGrp.position.set(x, 0, z); bGrp.rotation.y = a;
     grp.add(bGrp);
+    if (dist < 108) addBoxCol(x, z, w / 2, dep / 2, h + topH, a);
   }
 
   // Natural street-end hazard barricades & traffic cones at ±84 (NO circular neon cage wall!)
@@ -2375,6 +2383,7 @@ const POSE = {}; for (const n of HD.names) { const p = HD.poses[n]; POSE[n] = { 
   const esR = POSE.slam.R.slice(), esL = POSE.slam.L.slice();
   [esR, esL].forEach(h => {
     h[0] = 6.2; h[1] = -11.8; h[2] = -30.5;
+    h[32] = 19; h[33] = -30; h[34] = -4;
     h[7] = 8; h[8] = 8; h[9] = 6; h[10] = 4; h[11] = 0;
     h[12] = 6; h[13] = 2; h[14] = 6; h[15] = 4; h[16] = 0;
     h[17] = 8; h[18] = -4; h[19] = 6; h[20] = 4; h[21] = 0;
@@ -2432,7 +2441,7 @@ const POSE = {}; for (const n of HD.names) { const p = HD.poses[n]; POSE[n] = { 
   });
   POSE.rashomonClap = { name: 'rashomonClap', R: rsCR, L: rsCL, dR: null, dL: null };
   const rsSR = POSE.slam.R.slice(), rsSL = POSE.slam.L.slice();
-  [rsSR, rsSL].forEach(h => { h[0] = 4.6; h[1] = -11.6; h[2] = -30.0; });
+  [rsSR, rsSL].forEach(h => { h[0] = 4.6; h[1] = -11.6; h[2] = -30.0; h[32] = 19; h[33] = -30; h[34] = -4; });
   POSE.rashomonSlam = { name: 'rashomonSlam', R: rsSR, L: rsSL, dR: null, dL: null };
   // 4-7 Sa Độn · Tuyệt Đối Phòng Ngự (Gaara): raised cupping dome hand -> Sabaku Soso crushing fist
   const sdR = POSE.raise.R.slice();
@@ -2472,6 +2481,7 @@ const POSE = {}; for (const n of HD.names) { const p = HD.poses[n]; POSE[n] = { 
   const agR = POSE.slam.R.slice(), agL = POSE.slam.L.slice();
   [agR, agL].forEach(h => {
     h[0] = 7.6; h[1] = -8.4; h[2] = -29.5;
+    h[32] = 19; h[33] = -28; h[34] = -4;
     h[7] = 4; h[8] = 6; h[9] = 4; h[10] = 2; h[11] = 0;
     h[12] = 4; h[13] = 1; h[14] = 4; h[15] = 2; h[16] = 0;
     h[17] = 4; h[18] = -3; h[19] = 4; h[20] = 2; h[21] = 0;
@@ -3013,27 +3023,40 @@ let purpleHand = null, fugaHand = null, chidoriHand = null, rasenHand = null, am
 function handPoint(o = V3()) { return o.copy(camera.position).addScaledVector(FW, .95).addScaledVector(RT, .10).add(_v1.set(0, -.20, 0)); }
 function clampArena(p, r = ARENA) { const d = Math.hypot(p.x, p.z); if (d > r) { p.x *= r / d; p.z *= r / d; } return p; }
 function resolveColliders(p, r, y = 0) {
-  for (const c of colliders) {
-    if (c.h > 0 && y >= c.h - .55) continue;
-    if (c.box) {
-      const dx = p.x - c.x, dz = p.z - c.z;
-      const cx = clamp(dx, -c.hx, c.hx), cz = clamp(dz, -c.hz, c.hz);
-      const ox = dx - cx, oz = dz - cz;
-      const d = Math.hypot(ox, oz);
-      if (d < r) {
-        if (d > 1e-4) {
-          p.x = c.x + cx + (ox / d) * r;
-          p.z = c.z + cz + (oz / d) * r;
-        } else {
-          const px = c.hx - Math.abs(dx), pz = c.hz - Math.abs(dz);
-          if (px < pz) p.x = c.x + (dx >= 0 ? c.hx + r : -c.hx - r);
-          else p.z = c.z + (dz >= 0 ? c.hz + r : -c.hz - r);
+  for (let pass = 0; pass < 4; pass++) {
+    let moved = false;
+    for (const c of colliders) {
+      if (c.h > 0 && y >= c.h - .15) continue;
+      if (c.box) {
+        const dx0 = p.x - c.x, dz0 = p.z - c.z;
+        const ry = c.ry || 0;
+        const cs = ry ? Math.cos(ry) : 1, sn = ry ? Math.sin(ry) : 0;
+        // World -> local box coordinates (inverse of rotationY(ry))
+        const dx = dx0 * cs - dz0 * sn, dz = dx0 * sn + dz0 * cs;
+        const cx = clamp(dx, -c.hx, c.hx), cz = clamp(dz, -c.hz, c.hz);
+        const ox = dx - cx, oz = dz - cz;
+        const d = Math.hypot(ox, oz);
+        if (d < r) {
+          let lx = dx, lz = dz;
+          if (d > 1e-4) {
+            lx = cx + (ox / d) * r;
+            lz = cz + (oz / d) * r;
+          } else {
+            const px = c.hx - Math.abs(dx), pz = c.hz - Math.abs(dz);
+            if (px < pz) lx = dx >= 0 ? c.hx + r : -c.hx - r;
+            else lz = dz >= 0 ? c.hz + r : -c.hz - r;
+          }
+          // Local -> world coordinates (rotationY(ry))
+          p.x = c.x + lx * cs + lz * sn;
+          p.z = c.z - lx * sn + lz * cs;
+          moved = true;
         }
+      } else {
+        const x = p.x - c.x, z = p.z - c.z, d = Math.hypot(x, z), m = c.r + r;
+        if (d < m && d > .001) { p.x = c.x + x / d * m; p.z = c.z + z / d * m; moved = true; }
       }
-    } else {
-      const x = p.x - c.x, z = p.z - c.z, d = Math.hypot(x, z), m = c.r + r;
-      if (d < m && d > .01) { p.x = c.x + x / d * m; p.z = c.z + z / d * m; }
     }
+    if (!moved) break;
   }
 }
 function getFloorY(p, curY) {
@@ -3041,8 +3064,12 @@ function getFloorY(p, curY) {
   for (const c of colliders) {
     if (!(c.h > 0) || curY < c.h - 1.15) continue;
     if (c.box) {
-      if (Math.abs(p.x - c.x) <= c.hx + .38 && Math.abs(p.z - c.z) <= c.hz + .38 && c.h > fy) fy = c.h;
-    } else if (c.r >= 2.2) {
+      const dx0 = p.x - c.x, dz0 = p.z - c.z;
+      const ry = c.ry || 0;
+      const cs = ry ? Math.cos(ry) : 1, sn = ry ? Math.sin(ry) : 0;
+      const dx = dx0 * cs - dz0 * sn, dz = dx0 * sn + dz0 * cs;
+      if (Math.abs(dx) <= c.hx + .38 && Math.abs(dz) <= c.hz + .38 && c.h > fy) fy = c.h;
+    } else if (c.r >= 1.5) {
       if (Math.hypot(p.x - c.x, p.z - c.z) <= c.r + .38 && c.h > fy) fy = c.h;
     }
   }
@@ -3052,23 +3079,28 @@ function findWallSurface(p, y, attachDist = .85) {
   let best = null, bd = attachDist;
   const wallGap = .46;
   for (const c of colliders) {
-    const isWall = (c.box && (c.h || 0) >= 3.5) || (!c.box && c.r >= 2.2 && (c.h || 0) >= 5);
-    if (!isWall || y >= c.h - .35) continue;
+    const isWall = (c.box && (c.h || 0) >= 2.2) || (!c.box && c.r >= 1.5 && (c.h || 0) >= 2.2);
+    if (!isWall || y >= c.h - .25) continue;
     if (c.box) {
-      const dx = p.x - c.x, dz = p.z - c.z;
+      const dx0 = p.x - c.x, dz0 = p.z - c.z;
+      const ry = c.ry || 0;
+      const cs = ry ? Math.cos(ry) : 1, sn = ry ? Math.sin(ry) : 0;
+      const dx = dx0 * cs - dz0 * sn, dz = dx0 * sn + dz0 * cs;
       const cx = clamp(dx, -c.hx, c.hx), cz = clamp(dz, -c.hz, c.hz);
       const ox = dx - cx, oz = dz - cz;
       const d = Math.hypot(ox, oz);
       if (d <= bd) {
-        let nx = 0, nz = 0;
-        if (d > 1e-4) { nx = ox / d; nz = oz / d; }
+        let lnx = 0, lnz = 0;
+        if (d > 1e-4) { lnx = ox / d; lnz = oz / d; }
         else {
           const px = c.hx - Math.abs(dx), pz = c.hz - Math.abs(dz);
-          if (px < pz) nx = dx >= 0 ? 1 : -1;
-          else nz = dz >= 0 ? 1 : -1;
+          if (px < pz) lnx = dx >= 0 ? 1 : -1;
+          else lnz = dz >= 0 ? 1 : -1;
         }
+        const nx = lnx * cs + lnz * sn, nz = -lnx * sn + lnz * cs;
+        const lsx = cx + lnx * wallGap, lsz = cz + lnz * wallGap;
         bd = d;
-        best = { col: c, nx, nz, sx: c.x + cx + nx * wallGap, sz: c.z + cz + nz * wallGap, d };
+        best = { col: c, nx, nz, sx: c.x + lsx * cs + lsz * sn, sz: c.z - lsx * sn + lsz * cs, d };
       }
     } else {
       const dx = p.x - c.x, dz = p.z - c.z, dist = Math.hypot(dx, dz);
@@ -3082,8 +3114,22 @@ function findWallSurface(p, y, attachDist = .85) {
   }
   return best;
 }
+const _wQ = new THREE.Quaternion(), _wQ2 = new THREE.Quaternion(), _wM = new THREE.Matrix4();
+const _wX = V3(), _wY = V3(), _wZ = V3(), _wE = new THREE.Euler(0, 0, 0, 'YXZ'), _wId = new THREE.Quaternion();
+function wallFrameQuat(nx, nz, out = _wQ) {
+  _wX.set(nz, 0, -nx);
+  _wY.set(nx, 0, nz);
+  _wZ.set(0, -1, 0);
+  return out.setFromRotationMatrix(_wM.makeBasis(_wX, _wY, _wZ));
+}
 function detachWall(cd = .28) {
   if (!player.wall) return;
+  if (player.wall.on) {
+    const hLen = Math.hypot(FW.x, FW.z);
+    if (hLen > .08) player.yaw = Math.atan2(-FW.x, -FW.z);
+    else player.yaw = Math.atan2(-player.wall.nx, -player.wall.nz);
+    player.pitch = clamp(Math.asin(clamp(FW.y, -1, 1)), -1.15, 1.15);
+  }
   player.wall.on = false;
   player.wall.col = null;
   player.wall.cd = Math.max(player.wall.cd || 0, cd);
@@ -5835,7 +5881,7 @@ const sfx = (() => {
   let A, master, bus, rev, voiceBus, nb, pl = {}, voices = 0, clips = {}, lastVoice = {}, lastSlashClip = 0; const T = () => A.currentTime;
   const BGM_TRACKS = ['./audio/bgm.mp3', './audio/bgm_2.mp3', './audio/bgm_3.mp3', './audio/bgm_4.mp3'];
   let bgmEl = null, bgmIdx = 0, bgmStarted = false, bgmDuck = 1, bgmDuckTimer = null, bgmErrStreak = 0;
-  const CLIP_NAMES = ['sukuna_shrine', 'sukuna_slash', 'sukuna_fuga', 'gojo_void', 'gojo_purple', 'gojo_blue', 'gojo_red', 'sasuke_chidori', 'sasuke_kirin', 'naruto_rasenshuriken', 'rasenshuriken_boom', 'sasuke_amaterasu', 'hashirama_mokuton', 'hashirama_senju', 'anime_explosion', 'anime_thunder', 'anime_fire', 'anime_wind'];
+  const CLIP_NAMES = ['sukuna_shrine', 'sukuna_slash', 'sukuna_fuga', 'gojo_void', 'gojo_purple', 'gojo_blue', 'gojo_red', 'sasuke_chidori', 'sasuke_kirin', 'naruto_rasenshuriken', 'rasenshuriken_boom', 'sasuke_amaterasu', 'hashirama_mokuton', 'hashirama_senju', 'anime_explosion', 'anime_thunder', 'anime_fire', 'anime_wind', 'taijutsu_whoosh', 'taijutsu_heavy_swing', 'taijutsu_hit_light', 'taijutsu_kick', 'taijutsu_hit_heavy', 'taijutsu_slam', 'taijutsu_block', 'taijutsu_parry', 'jjk_black_flash'];
   function nextBgmTrack() {
     bgmIdx = (bgmIdx + 1) % BGM_TRACKS.length;
     bgmEl.src = BGM_TRACKS[bgmIdx];
@@ -5927,7 +5973,15 @@ const sfx = (() => {
       duckBgm(o.duck, dur);
     }
     voices++; src.onended = () => { voices = Math.max(0, voices - 1); try { src.disconnect(); g.disconnect(); } catch {} };
-    src.start(T() + (o.at || 0));
+    const t0 = T() + (o.at || 0);
+    if (o.dur) {
+      g.gain.setValueAtTime(o.vol ?? 1, t0);
+      g.gain.setValueAtTime(o.vol ?? 1, t0 + Math.max(.02, o.dur - .05));
+      g.gain.exponentialRampToValueAtTime(.0001, t0 + o.dur);
+      src.start(t0, o.offset || 0, o.dur + .02);
+    } else {
+      src.start(t0, o.offset || 0);
+    }
     let stopped = false;
     return () => { if (stopped) return; stopped = true; try { g.gain.cancelScheduledValues(T()); g.gain.setTargetAtTime(0, T(), .04); setTimeout(() => { try { src.stop(); } catch {} }, 120); } catch {} };
   }
@@ -6149,8 +6203,59 @@ const sfx = (() => {
     blizzard() { noise({ type: 'bandpass', f0: 500, f1: 3600, q: .5, a: .08, d: 1.1, v: .65, wet: .5 }); noise({ type: 'highpass', f0: 5000, d: .9, v: .16 }); }, stopTime() { for (const k of [1, 1.007, 1.5]) tone({ f0: 880 * k, f1: 55 * k, d: 1.5, v: .18, wet: .9 }); tone({ f0: 60, f1: 30, d: 1.4, v: .6 }); }, startTime() { tone({ f0: 55, f1: 700, a: .02, d: .4, v: .2, wet: .7 }); }, cuts(T0) { for (let i = 0; i < T0 * 15; i++) { noise({ type: 'bandpass', f0: rnd(3000, 7000), f1: rnd(1200, 2600), q: 3, d: .07, v: .24, at: i / 15 + rnd(.03), wet: .4 }); } },
     realm() { for (const [f, v, d] of [[73.4, .55, 4.5], [110.4, .3, 4], [147.6, .24, 3.6], [221, .12, 3], [311, .09, 2.4], [440, .05, 2]]) tone({ f0: f, d, v, wet: .9 }); noise({ type: 'bandpass', f0: 2400, f1: 1500, q: .8, d: .05, v: .8, wet: .9 }); noise({ f0: 70, f1: 500, a: 1.1, d: .8, v: .5 }); }, slam(p) { tone({ f0: 74, f1: 19, d: 1.1, v: 1, p, wet: .5 }); noise({ f0: 1200, f1: 60, d: .9, v: .7, p, wet: .6 }); }, clap() { noise({ type: 'bandpass', f0: 1500, f1: 500, q: .5, d: .16, v: 1, wet: 1 }); tone({ f0: 98, f1: 20, d: 1.8, v: 1, wet: .6 }); for (const f of [147, 220, 294]) tone({ f0: f, d: 3, v: .16, wet: .9 }); }, glass() { noise({ type: 'highpass', f0: 2200, f1: 7000, d: .6, v: .5, wet: .6 }); for (let i = 0; i < 18; i++) tone({ f0: rnd(1500, 7000), d: rnd(.1, .6), v: .045, at: rnd(.35), wet: .8 }); },
     hit(p, big) { noise({ f0: big ? 2100 : 1100, f1: 160, d: big ? .14 : .075, v: big ? .48 : .28, p, wet: .12 }); if (big) tone({ f0: 190, f1: 42, d: .12, v: .32, p }); },
-    punch(step) { const heavy = step === 2; noise({ type: 'bandpass', f0: heavy ? 420 : 680, f1: heavy ? 110 : 210, q: 1.1, d: heavy ? .16 : .10, v: heavy ? .42 : .26 }); tone({ f0: heavy ? 150 : 210, f1: heavy ? 42 : 70, d: heavy ? .14 : .08, v: heavy ? .38 : .20 }); },
-    blackFlash(p) { satBoom(p, 130, 22, .65, .95); noise({ type: 'bandpass', f0: 3400, f1: 680, q: 2.2, d: .24, v: .72, p, wet: .45 }); noise({ type: 'highpass', f0: 4200, f1: 1400, d: .16, v: .55, p, wet: .5 }); tone({ type: 'sawtooth', f0: 260, f1: 32, d: .45, v: .38, p, wet: .55 }); tone({ f0: 1080, f1: 180, d: .22, v: .24, at: .04, p, wet: .65 }); }, kill(p, s) { noise({ type: 'bandpass', f0: 300, f1: 1400, q: 1, a: .02, d: .5, v: .32, p, wet: .6 }); tone({ f0: 230 / s, f1: 60 / s, d: .55, v: .25, type: 'triangle', p, wet: .6 }); }, parry(p) { for (const f of [1320, 1980, 2790]) tone({ f0: f, d: .5, v: .10, p, wet: .7 }); }, dash() { noise({ type: 'bandpass', f0: 420, f1: 1900, q: .9, a: .02, d: .18, v: .42 }); }, perfect() { tone({ f0: 1175, f1: 587, d: .9, v: .14, wet: .9 }); tone({ f0: 90, f1: 36, d: .5, v: .4 }); }, jump() { noise({ f0: 700, f1: 200, d: .08, v: .16 }); }, foot() { noise({ f0: rnd(500, 800), f1: 140, d: .06, v: .11, wet: .12 }); }, hurt() { noise({ f0: 900, f1: 90, d: .24, v: .6 }); tone({ f0: 140, f1: 44, d: .3, v: .5 }); }, orb(p) { tone({ type: 'triangle', f0: 340, f1: 170, d: .5, v: .20, p, wet: .7 }); }, rise(p) { noise({ f0: 170, f1: 700, a: .3, d: .7, v: .34, p, wet: .4 }); }, roar(p) { for (const k of [1, 1.34, .67]) tone({ type: 'sawtooth', f0: 95 * k, f1: 42 * k, a: .08, d: 1.5, v: .22, p, wet: .7 }); noise({ type: 'bandpass', f0: 500, f1: 180, q: .8, a: .06, d: 1.4, v: .5, p, wet: .6 }); }, stomp(p) { tone({ f0: 88, f1: 26, d: .5, v: .8, p }); noise({ f0: 800, f1: 90, d: .4, v: .5, p, wet: .3 }); }, empty() { noise({ type: 'bandpass', f0: 800, f1: 500, q: 2, d: .05, v: .12 }); }, ready() { pluck(hz(24), .3, 0, .9); pluck(hz(31), .3, .08, .9); pluck(hz(36), .32, .16, .9); }, wave() { for (let i = 0; i < 3; i++) tone({ f0: 88, f1: 40, d: .7, v: .7, at: i * .28, wet: .6 }); }, ui() { pluck(hz(24), .22, 0, .5); }, draw() { for (let i = 0; i < 5; i++) noise({ type: 'bandpass', f0: 2200, f1: 1500, q: 5, d: .035, v: .2, at: i * .05 }); }, over() { pluck(hz(0), .5, 0, 1); pluck(hz(1), .4, .5, 1); tone({ f0: 55, f1: 30, d: 3, v: .5, wet: .8 }); },
+    punch(kind) {
+      const k = typeof kind === 'string' ? kind : (kind === 2 ? 'heavy' : 'jab');
+      if (k === 'slam' || k === 'heavy') {
+        if (playClip('taijutsu_heavy_swing', { vol: 1.25, rate: k === 'slam' ? .88 : rnd(.96, 1.08), wet: .12 })) return;
+        satBoom(null, 145, 36, .18, .42, 2.6);
+        noise({ type: 'bandpass', f0: 2600, f1: 300, q: 1.5, a: .005, d: .18, v: .48, wet: .14 });
+      } else {
+        const rate = k === 'upper' ? 1.06 : k === 'air' ? rnd(1.16, 1.32) : (k === 'hook' || k === 'sideL' || k === 'sideR' || k === 'palm') ? rnd(.92, 1.06) : rnd(1.06, 1.22);
+        if (playClip('taijutsu_whoosh', { vol: 1.15, rate, wet: .08 })) return;
+        noise({ type: 'bandpass', f0: 2800, f1: 480, q: 1.6, a: .003, d: .10, v: .38, wet: .08 });
+      }
+    },
+    meleeHit(p, kind = 'jab') {
+      if (kind === 'slam') {
+        if (playClip('taijutsu_slam', { vol: 1.45, rate: rnd(.94, 1.04), wet: .18 })) { satBoom(p, 170, 24, .38, .55, 3.4); return; }
+        satBoom(p, 185, 22, .45, .88, 3.8);
+      } else if (kind === 'divergent') {
+        if (playClip('taijutsu_hit_heavy', { vol: 1.38, rate: 1.12, wet: .22 })) { satBoom(p, 165, 28, .28, .48, 3.2); return; }
+        satBoom(p, 170, 28, .32, .82, 3.6);
+      } else if (kind === 'heavy') {
+        if (playClip('taijutsu_hit_heavy', { vol: 1.40, rate: rnd(.95, 1.06), wet: .16 })) { satBoom(p, 160, 32, .22, .42, 3.0); return; }
+        satBoom(p, 168, 30, .28, .78, 3.6);
+      } else if (kind === 'upper' || kind === 'hook' || kind === 'palm' || kind === 'sideL' || kind === 'sideR') {
+        if (playClip('taijutsu_kick', { vol: 1.35, rate: rnd(.94, 1.12), wet: .14 })) return;
+        satBoom(p, 185, 40, .18, .66, 3.2);
+      } else {
+        if (playClip('taijutsu_hit_light', { vol: 1.32, rate: rnd(.94, 1.14), wet: .10 })) return;
+        satBoom(p, 198, 48, .13, .56, 3.0);
+      }
+    },
+    blackFlash(p) {
+      if (playClip('jjk_black_flash', { vol: 1.45, duck: .55, wet: .22 })) {
+        satBoom(p, 160, 18, .75, .65, 4.0);
+        return;
+      }
+      satBoom(p, 165, 18, .85, 1.0, 4.4);
+      chirp(.005, 3600, 520, .18, .30, p);
+      noise({ type: 'bandpass', f0: 3800, f1: 540, q: 2.4, d: .28, v: .78, p, wet: .5 });
+    },
+    guardRaise() {
+      if (playClip('taijutsu_whoosh', { vol: .80, rate: 1.38, wet: .06 })) return;
+      noise({ type: 'bandpass', f0: 1900, f1: 520, q: 1.8, a: .003, d: .07, v: .28, wet: .08 });
+    },
+    guardBlock(p) {
+      if (playClip('taijutsu_block', { vol: 1.30, rate: rnd(.92, 1.08), wet: .14 })) return;
+      satBoom(p, 130, 34, .16, .62, 2.8);
+    },
+    kill(p, s) { noise({ type: 'bandpass', f0: 300, f1: 1400, q: 1, a: .02, d: .5, v: .32, p, wet: .6 }); tone({ f0: 230 / s, f1: 60 / s, d: .55, v: .25, type: 'triangle', p, wet: .6 }); },
+    parry(p) {
+      if (playClip('taijutsu_parry', { vol: 1.40, rate: rnd(.96, 1.06), wet: .24 })) return;
+      satBoom(p, 145, 36, .20, .66, 3.0);
+      for (const f of [1480, 2220, 3340]) tone({ type: 'triangle', f0: f, f1: f * .97, d: .52, v: .16, p, wet: .75 });
+    }, dash() { noise({ type: 'bandpass', f0: 420, f1: 1900, q: .9, a: .02, d: .18, v: .42 }); }, perfect() { tone({ f0: 1175, f1: 587, d: .9, v: .14, wet: .9 }); tone({ f0: 90, f1: 36, d: .5, v: .4 }); }, jump() { noise({ f0: 700, f1: 200, d: .08, v: .16 }); }, foot() { noise({ f0: rnd(500, 800), f1: 140, d: .06, v: .11, wet: .12 }); }, hurt() { noise({ f0: 900, f1: 90, d: .24, v: .6 }); tone({ f0: 140, f1: 44, d: .3, v: .5 }); }, orb(p) { tone({ type: 'triangle', f0: 340, f1: 170, d: .5, v: .20, p, wet: .7 }); }, rise(p) { noise({ f0: 170, f1: 700, a: .3, d: .7, v: .34, p, wet: .4 }); }, roar(p) { for (const k of [1, 1.34, .67]) tone({ type: 'sawtooth', f0: 95 * k, f1: 42 * k, a: .08, d: 1.5, v: .22, p, wet: .7 }); noise({ type: 'bandpass', f0: 500, f1: 180, q: .8, a: .06, d: 1.4, v: .5, p, wet: .6 }); }, stomp(p) { tone({ f0: 88, f1: 26, d: .5, v: .8, p }); noise({ f0: 800, f1: 90, d: .4, v: .5, p, wet: .3 }); }, empty() { noise({ type: 'bandpass', f0: 800, f1: 500, q: 2, d: .05, v: .12 }); }, ready() { pluck(hz(24), .3, 0, .9); pluck(hz(31), .3, .08, .9); pluck(hz(36), .32, .16, .9); }, wave() { for (let i = 0; i < 3; i++) tone({ f0: 88, f1: 40, d: .7, v: .7, at: i * .28, wet: .6 }); }, ui() { pluck(hz(24), .22, 0, .5); }, draw() { for (let i = 0; i < 5; i++) noise({ type: 'bandpass', f0: 2200, f1: 1500, q: 5, d: .035, v: .2, at: i * .05 }); }, over() { pluck(hz(0), .5, 0, 1); pluck(hz(1), .4, .5, 1); tone({ f0: 55, f1: 30, d: 3, v: .5, wet: .8 }); },
   };
   for (const k in S) if (typeof S[k] === 'function' && !['start', 'resume', 'suspend', 'volume', 'rain', 'beam', 'cyclone'].includes(k)) { const f = S[k]; S[k] = (...a) => { if (A && snd.on && A.state === 'running') return f(...a); }; }
   return S;
@@ -6535,7 +6640,7 @@ function resolveBlackFlash(perfect) {
         player.realm = Math.min(100, player.realm + (realm.on ? 0 : 4 * mods.realm));
         hitStop(.04);
         shake(.18);
-        sfx.hit(pos, true);
+        sfx.meleeHit(pos, 'divergent');
         hud.hint('逕庭拳 · Kính Đình Quyền (+12 Chú Lực · Liên Hoàn)', 1.5);
       }
     });
@@ -6569,7 +6674,7 @@ const MELEE_MOVES = {
   upper: { pose: 'raise',  style: 'upper', cd: .36, dmg: 32, ki: 9, knock: 5.5, lift: 7.4, stun: .45, range: 4.3, roll: -.015, guardDmg: 34, launcher: true, swing: { dur: .22, ax: 1, ay: -7, az: 0, bx: 0, by: 5, bz: -8, rx: -.25, ry: -.05, rz: .06, brx: .30, bry: .04, brz: -.05 } },
   air0:  { pose: 'slashA', style: 'jab',   cd: .20, dmg: 24, ki: 7, knock: 2.0, lift: 3.0, stun: .22, range: 4.4, roll: -.025, guardDmg: 16, air: true, swing: { dur: .17, ax: -5, ay: -1, az: 0, bx: 3, by: 1, bz: -8, rx: -.05, ry: .14, rz: -.16, brx: .06, bry: -.16, brz: .10 } },
   air1:  { pose: 'slashB', style: 'hook',  cd: .22, dmg: 28, ki: 8, knock: 2.6, lift: 3.2, stun: .24, range: 4.5, roll:  .03,  guardDmg: 20, air: true, swing: { dur: .18, ax: 6, ay: -1, az: 0, bx: -6, by: 1, bz: -8, rx: -.05, ry: -.22, rz: .18, brx: .05, bry: .26, brz: -.14 } },
-  slam:  { pose: 'slam',   style: 'slam',  cd: .42, dmg: 48, ki: 12, knock: 5.5, lift: 0,   stun: .75, range: 4.8, roll:  .035, guardDmg: 60, finisher: true, slam: true, swing: { dur: .24, ax: 0, ay: 6, az: 0, bx: 0, by: -8, bz: -10, rx: .22, ry: 0, rz: 0, brx: -.42, bry: 0, brz: 0 } },
+  slam:  { pose: 'earthSlam', style: 'slam',  cd: .42, dmg: 48, ki: 12, knock: 5.5, lift: 0,   stun: .75, range: 4.8, roll:  .035, guardDmg: 60, finisher: true, slam: true, swing: { dur: .24, ax: 0, ay: 6, az: 0, bx: 0, by: -8, bz: -10, rx: .22, ry: 0, rz: 0, brx: -.42, bry: 0, brz: 0 } },
 };
 function doMelee() {
   if (bfWin.on) { tryBlackFlashConfirm(); return; }
@@ -6605,7 +6710,7 @@ function doMelee() {
   hands.energy = inZone ? 2.1 : 1.35;
   feel.roll = M.roll;
   feel.fov = Math.max(feel.fov, M.finisher ? 3.5 : M.launcher ? 2.5 : 1.4);
-  sfx.punch(M.finisher || M.launcher ? 2 : 0);
+  sfx.punch(M.air ? 'air' : M.style);
 
   const fwd = V3(FW.x, 0, FW.z).normalize();
   meleeSlashFx(camera.position, FW, M.style);
@@ -6705,10 +6810,11 @@ function doMelee() {
       // Finisher / Meteor Slam Nhịp 1 + opens 0.26s Active Black Flash Timing Ring!
       hitStop(M.slam ? .05 : .03);
       shake(M.slam ? .26 : .14);
+      sfx.meleeHit(leadPos, M.slam ? 'slam' : 'heavy');
       burst(M.slam ? 14 : 8, leadPos, { t: P_SPARK, a: COL.white, ka: 7, b: COL.gold, kb: 2, s0: .03, s1: .08, e: .01, v0: 4, v1: 12, st: .35, l0: .14, l1: .28 });
       for (const h of targets) {
         hurt(h.e, M.dmg * .55 * (inZone ? 1.2 : 1), {
-          melee: true, col: M.slam ? COL.gold : COL.white, dir: fwd, knock: M.knock * .35, lift: 0, stun: M.slam ? .6 : .28, guardDmg: M.guardDmg,
+          melee: true, quiet: true, col: M.slam ? COL.gold : COL.white, dir: fwd, knock: M.knock * .35, lift: 0, stun: M.slam ? .6 : .28, guardDmg: M.guardDmg,
         });
       }
       Object.assign(bfWin, { on: true, t: 0, targets, pos: leadPos.clone(), fwd: fwd.clone(), dmg: M.dmg, knock: M.knock, lift: M.slam ? 0 : M.lift, stun: M.stun });
@@ -6732,10 +6838,11 @@ function doMelee() {
     }
     hitStop(M.launcher ? .04 : .02);
     shake(M.launcher ? .14 : .06);
+    sfx.meleeHit(leadPos, M.launcher ? 'upper' : M.air ? 'air' : M.style);
     burst(M.launcher ? 10 : 5, leadPos, { t: P_SPARK, a: COL.white, ka: 6, b: COL.gold, kb: 2, s0: .03, s1: .07, e: .01, v0: 3, v1: 10, st: .35, l0: .14, l1: .28 });
     for (const h of targets) {
       hurt(h.e, M.dmg * (inZone ? 1.2 : 1), {
-        melee: true, col: COL.white, dir: fwd, knock: M.knock, lift: M.lift, stun: M.stun, guardDmg: M.guardDmg,
+        melee: true, quiet: true, col: COL.white, dir: fwd, knock: M.knock, lift: M.lift, stun: M.stun, guardDmg: M.guardDmg,
       });
     }
   }
@@ -6863,6 +6970,7 @@ function jump() {
   // Wall-Jump (Bật Tường Ninja)
   if (player.wall?.on) {
     const nx = player.wall.nx, nz = player.wall.nz;
+    detachWall(.28);
     const f = FWf();
     const fwdBoost = inp.vz > .1 ? 5.5 : 0;
     spawnWallChakraFx(player.pos, player.y, nx, nz, true);
@@ -6873,7 +6981,6 @@ function jump() {
     player.airHangT = 0;
     feel.fov = Math.max(feel.fov, 6.5);
     sfx.jump();
-    detachWall(.28);
     return;
   }
   // Thuấn Bộ Không Trung (Air Chase) when an enemy is launched airborne!
@@ -6943,7 +7050,7 @@ function bindInput() {
     if (k === 'F3') { e.preventDefault(); opts.showPerf = !opts.showPerf; document.querySelectorAll('[data-opt="showPerf"]').forEach(o => o.checked = opts.showPerf); applyOpts(); saveOpts(); return; }
     if (k === 'KeyT' && pvp.active && game.mode === 'play') { e.preventDefault(); pvp.openChat(); return; }
     if (k === 'Tab' && playing()) { e.preventDefault(); toggleSoftLock(); return; }
-    inp.keys[k] = 1; if (pvp.active && pvp.activeDraft && (k === 'KeyZ' || k === 'KeyX' || k === 'KeyC')) { pvp.pickDraft(k === 'KeyZ' ? 0 : k === 'KeyX' ? 1 : 2); return; } if (pvp.active && pvp.clash.on && (k === 'Space' || k === 'KeyQ')) { pvp.tapClash(); e.preventDefault(); return; } if (k === 'Space') { jump(); if (playing()) e.preventDefault(); } if (k.startsWith('Shift')) dash(); if (k === 'KeyF') { inp.guard = true; if (playing() && player.alive && player.guardBreakT <= 0 && player.guard > 5 && !charge.on && !fcharge.on) { if (player.parryCd <= 0) { player.parryWinT = hasCard('vow_parry') ? .44 : .22; player.parryCd = .48; } hands.go('guardX', .06, 1); hands.kick = .22; } } if (k === 'KeyV') { if (bfWin.on) tryBlackFlashConfirm(); else inp.melee = true; } if (k === 'KeyQ') castIf(); if (k === 'KeyR') cycleDomain(); if (k === 'KeyE') { if (player.chainWinT > 0) { player.cd = 0; player.chainDmgT = 1.6; player.chainWinT = 0; } inp.fuse = true; startFuse(); } if (k === 'KeyP' || (k === 'Escape' && !pvp.active)) { if (playing()) pause(); else if (game.mode === 'pause' && (k === 'KeyP' || k === 'Escape')) resume(); } if (k === 'KeyM') setSound(!opts.sound); });
+    inp.keys[k] = 1; if (pvp.active && pvp.activeDraft && (k === 'KeyZ' || k === 'KeyX' || k === 'KeyC')) { pvp.pickDraft(k === 'KeyZ' ? 0 : k === 'KeyX' ? 1 : 2); return; } if (pvp.active && pvp.clash.on && (k === 'Space' || k === 'KeyQ')) { pvp.tapClash(); e.preventDefault(); return; } if (k === 'Space') { jump(); if (playing()) e.preventDefault(); } if (k.startsWith('Shift')) dash(); if (k === 'KeyF') { inp.guard = true; if (playing() && player.alive && player.guardBreakT <= 0 && player.guard > 5 && !charge.on && !fcharge.on) { if (player.parryCd <= 0) { player.parryWinT = hasCard('vow_parry') ? .44 : .22; player.parryCd = .48; } hands.go('guardX', .06, 1); hands.kick = .22; sfx.guardRaise(); } } if (k === 'KeyV') { if (bfWin.on) tryBlackFlashConfirm(); else inp.melee = true; } if (k === 'KeyQ') castIf(); if (k === 'KeyR') cycleDomain(); if (k === 'KeyE') { if (player.chainWinT > 0) { player.cd = 0; player.chainDmgT = 1.6; player.chainWinT = 0; } inp.fuse = true; startFuse(); } if (k === 'KeyP' || (k === 'Escape' && !pvp.active)) { if (playing()) pause(); else if (game.mode === 'pause' && (k === 'KeyP' || k === 'Escape')) resume(); } if (k === 'KeyM') setSound(!opts.sound); });
   addEventListener('keyup', e => { inp.keys[e.code] = 0; if (e.code === 'KeyF') inp.guard = false; if (e.code === 'KeyV') inp.melee = false; if (e.code === 'KeyE') { inp.fuse = false; releaseFuse(); } }); addEventListener('pointerdown', () => { if (sfx.started) sfx.resume(); if (!document.hasFocus()) window.focus(); }, true); addEventListener('blur', () => { inp.keys = {}; inp.fire = false; inp.fuse = false; inp.melee = false; inp.guard = false; cancelFcharge(); if (playing() && !DEV?.manual && !pvp.active) pause(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (playing() && !pvp.active) pause(); sfx.suspend(); } else if (game.mode !== 'load') sfx.resume(); });
   document.addEventListener('pointerlockchange', () => { const was = inp.locked; inp.locked = document.pointerLockElement === canvas; inp.lx = inp.ly = inp.ex = 0; if (inp.locked) { inp.free = false; inp.skip = 2; } if (was && !inp.locked && playing() && !pvp.active) pause(); }); document.addEventListener('pointerlockerror', () => { inp.free = true; });
@@ -9558,7 +9665,7 @@ function hitPlayer(d, from, isDot = false, hOpts = null) {
       if ((player.dashDrT || 0) > 0 && mods.dashDr > 0) d *= (1 - mods.dashDr);
       player.hp = Math.max(1, player.hp - d);
       player.inv = pvp.active ? .08 : .22;
-      shake(.14); hands.kick = .6; sfx.hit(player.pos, false);
+      shake(.14); hands.kick = .6; sfx.guardBlock(player.pos);
       burst(6, camera.position.clone().addScaledVector(FW, 1.4), { t: P_SPARK, a: COL.gold, ka: 6, b: COL.white, kb: 2, s0: .03, s1: .06, e: .01, v0: 3, v1: 9, st: .3, l0: .12, l1: .24 });
       hud.hint('防 · Đỡ đòn (-75% sát thương)', .9);
       return 'guard';
@@ -9683,7 +9790,7 @@ function bossThink(e, D) {
 }
 
 /* ---------- step ---------- */
-const SIGN_LIFT = [2.2, 4.2, 3.4, 3.8, 3.0, 5.6, 3.6];
+const SIGN_LIFT = [2.2, 4.2, 3.4, 3.8, 3.0, 5.6, 3.6, 4.4];
 const lookD = { x: 0, y: 0 }; let handLight;
 const _lockP = V3();
 function pickLockTarget(maxDist = 44) {
@@ -9994,7 +10101,7 @@ function stepPlayer(dt, rt) {
       const hd = Math.hypot(dx, dz);
       if (hd > 48) {
         player.lockTarget = null;
-      } else if (!oppVoidLock && hd > .25) {
+      } else if (!oppVoidLock && !player.wall?.on && hd > .25) {
         const wantYaw = Math.atan2(-dx, -dz);
         const eyeY = 1.66 + player.y;
         const wantPitch = clamp(Math.atan2(_lockP.y - eyeY, hd), -1.15, 1.15);
@@ -10011,7 +10118,9 @@ function stepPlayer(dt, rt) {
     }
   }
   inp.vx = clamp((K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0) + inp.mx, -1, 1); inp.vz = clamp((K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0) + inp.my, -1, 1); if (!player.alive || hardCC) inp.vx = inp.vz = 0;
-  RT.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw)); const F = FWf(); let x = RT.x * inp.vx + F.x * inp.vz, z = RT.z * inp.vx + F.z * inp.vz; const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; }
+  if (player.wall?.on) RT.set(1, 0, 0).applyQuaternion(camera.quaternion);
+  else RT.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+  const F = FWf(); let x = RT.x * inp.vx + F.x * inp.vz, z = RT.z * inp.vx + F.z * inp.vz; const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; }
   const canGuard = !hasCard('vow_parry') && inp.guard && player.alive && !hardCC && player.guardBreakT <= 0 && player.guard > 0 && !charge.on && !fcharge.on;
   if (canGuard && !player.guardOn) { hands.q.length = 0; hands.wait = 0; hands.go('guardX', .08, 1); }
   else if (!canGuard && player.guardOn && hands.name === 'guardX') hands.go(hands.rest(), .18, 0);
@@ -10042,7 +10151,8 @@ function stepPlayer(dt, rt) {
       feel.aberr = Math.max(feel.aberr, .35);
     }
   }
-  const W = player.wall || (player.wall = { on: false, nx: 0, nz: 0, col: null, cd: 0, footT: 0, tilt: 0 });
+  const W = player.wall || (player.wall = { on: false, nx: 0, nz: 0, col: null, cd: 0, footT: 0, tilt: 0, q: new THREE.Quaternion(), up: V3(0, 1, 0) });
+  if (!W.q) { W.q = new THREE.Quaternion(); W.up = V3(0, 1, 0); }
   if (W.cd > 0) W.cd = Math.max(0, W.cd - ud);
   if (W.on && (hardCC || !player.alive || player.glide || player.ki <= .5 || shinraCine.on)) detachWall(.32);
   if (W.on) {
@@ -10059,23 +10169,23 @@ function stepPlayer(dt, rt) {
     } else {
       W.nx = hit.nx; W.nz = hit.nz; W.col = hit.col;
       const nx = W.nx, nz = W.nz;
-      // Project 3D camera forward & right onto the vertical wall plane
+      // Project 3D wall-oriented camera forward & right onto the vertical wall plane
       const fDot = FW.x * nx + FW.z * nz;
       let wfX = FW.x - nx * fDot, wfY = FW.y, wfZ = FW.z - nz * fDot;
       const wfL = Math.hypot(wfX, wfY, wfZ);
-      if (wfL < .18) { wfX = 0; wfY = 1; wfZ = 0; }
+      if (wfL < .15) { wfX = 0; wfY = 1; wfZ = 0; }
       else { wfX /= wfL; wfY /= wfL; wfZ /= wfL; }
       const rDot = RT.x * nx + RT.z * nz;
-      let wrX = RT.x - nx * rDot, wrZ = RT.z - nz * rDot;
-      const wrL = Math.hypot(wrX, wrZ);
-      if (wrL < .15) { wrX = -nz; wrZ = nx; }
-      else { wrX /= wrL; wrZ /= wrL; }
+      let wrX = RT.x - nx * rDot, wrY = RT.y, wrZ = RT.z - nz * rDot;
+      const wrL = Math.hypot(wrX, wrY, wrZ);
+      if (wrL < .15) { wrX = nz; wrY = 0; wrZ = -nx; }
+      else { wrX /= wrL; wrY /= wrL; wrZ /= wrL; }
       let mx = wfX * inp.vz + wrX * inp.vx;
-      let my = wfY * inp.vz;
+      let my = wfY * inp.vz + wrY * inp.vx;
       let mz = wfZ * inp.vz + wrZ * inp.vx;
       const ml = Math.hypot(mx, my, mz);
       if (ml > 1) { mx /= ml; my /= ml; mz /= ml; }
-      const wallSp = 8.8 * mods.speed * (realm.on && realm.type === 'void' ? 1.2 : 1) * moveSlow;
+      const wallSp = 9.2 * mods.speed * (realm.on && realm.type === 'void' ? 1.2 : 1) * moveSlow;
       const wa = 1 - Math.exp(-13 * ud);
       player.vel.x += (mx * wallSp - player.vel.x) * wa;
       player.vy += (my * wallSp - player.vy) * wa;
@@ -10083,11 +10193,14 @@ function stepPlayer(dt, rt) {
       player.pos.x += player.vel.x * ud;
       player.pos.z += player.vel.z * ud;
       player.y = Math.max(0, player.y + player.vy * ud);
+      // Solid collision check while climbing so player can never clip into adjacent buildings
+      resolveColliders(player.pos, .42, player.y);
       // Re-snap feet to wall surface (supports smooth corner wrapping around buildings!)
       const snap = findWallSurface(player.pos, player.y, 1.08);
       if (snap) {
         W.nx = snap.nx; W.nz = snap.nz; W.col = snap.col;
         player.pos.x = snap.sx; player.pos.z = snap.sz;
+        resolveColliders(player.pos, .42, player.y);
       }
       const wSpd = Math.hypot(player.vel.x, player.vy, player.vel.z);
       player.ki = Math.max(0, player.ki - (wSpd > 1.2 ? 1.1 : .35) * ud);
@@ -10098,7 +10211,7 @@ function stepPlayer(dt, rt) {
       // Step smoothly back onto street when running down to ground
       if (player.y <= .04 && player.vy < -.5) {
         player.y = 0; player.vy = 0; sfx.foot(); detachWall(.24);
-      } else if (player.y >= hit.col.h - .55 && player.vy > .5) {
+      } else if (player.y >= hit.col.h - .45 && player.vy > .5) {
         // Vault onto rooftop!
         player.pos.x -= W.nx * .95; player.pos.z -= W.nz * .95;
         player.y = hit.col.h + .05; player.vy = 2.8;
@@ -10126,15 +10239,26 @@ function stepPlayer(dt, rt) {
         shake(.06); feel.land = .10; sfx.foot();
       }
     }
-    // Ninja Wall-Walk Attach (pushing into a tall wall/building while running, jumping, or dashing)
+    // Ninja Wall-Walk Attach (pushing into any climbable wall/building/structure)
     if (W.cd <= 0 && !hardCC && !player.glide && player.alive && player.ki > 2) {
-      const hit = findWallSurface(player.pos, player.y, .80);
+      const hit = findWallSurface(player.pos, player.y, .84);
       if (hit) {
         const pushInto = x * -hit.nx + z * -hit.nz;
         const hSpd = Math.hypot(player.vel.x, player.vel.z);
-        const wantAttach = pushInto > .35 && (player.y > .12 || player.dashT > 0 || (inp.vz > .35 && (player.pitch > .05 || hSpd > 2.2)));
+        const wantAttach = pushInto > .25 && (player.y > .10 || player.dashT > 0 || hSpd > 1.4 || inp.vz > .4);
         if (wantAttach) {
           W.on = true; W.nx = hit.nx; W.nz = hit.nz; W.col = hit.col; W.footT = 0;
+          // Convert world camera look into wall-local yaw/pitch so camera tilts smoothly onto wall
+          const tRight = FW.x * hit.nz - FW.z * hit.nx;
+          if (player.y < 1.2) {
+            player.yaw = clamp(Math.atan2(-tRight, Math.max(.45, 1 - Math.abs(tRight) * .4)), -1.0, 1.0);
+            player.pitch = clamp(player.pitch * .35, -.35, .55);
+          } else {
+            const invQ = wallFrameQuat(hit.nx, hit.nz, _wQ).clone().invert();
+            const lf = _v1.copy(FW).applyQuaternion(invQ);
+            player.yaw = Math.atan2(-lf.x, -lf.z);
+            player.pitch = clamp(Math.asin(clamp(lf.y, -1, 1)), -.45, .85);
+          }
           player.pos.x = hit.sx; player.pos.z = hit.sz;
           if (player.y < .25) player.y = .35;
           player.vy = 0; player.airHangT = 0; player.airStep = 0; player.dashT = Math.min(player.dashT, 0);
@@ -10148,7 +10272,7 @@ function stepPlayer(dt, rt) {
   } else {
     if (player.dashT > -.2) { player.dashT -= ud; if (player.dashT <= -.2) player.perf = 0; }
     if (player.airHangT > 0) player.airHangT = Math.max(0, player.airHangT - ud);
-    clampArena(player.pos);
+    clampArena(player.pos); resolveColliders(player.pos, .42, player.y);
   }
   player.inv -= ud; player.cd -= ud; player.fcd = Math.max(0, player.fcd - ud); if (player.dashDrT > 0) player.dashDrT -= ud;
   if (player.parryWinT > 0) player.parryWinT = Math.max(0, player.parryWinT - ud);
@@ -10259,23 +10383,40 @@ function placeCamera(rt) {
     return;
   }
   const v = Math.hypot(player.vel.x, player.vel.z), t = G.uReal.value, tr = feel.trauma ** 2; feel.land = damp(feel.land || 0, 0, 9, rt); feel.roll = damp(feel.roll, 0, 6, rt);
-  const W = player.wall;
-  const wOn = !!W?.on;
+  const W = player.wall || (player.wall = { on: false, nx: 0, nz: 0, col: null, cd: 0, footT: 0, tilt: 0, q: new THREE.Quaternion(), up: V3(0, 1, 0) });
+  if (!W.q) { W.q = new THREE.Quaternion(); W.up = V3(0, 1, 0); }
+  const wOn = !!W.on;
   const wSpd = wOn ? Math.hypot(player.vel.x, player.vy, player.vel.z) : 0;
   const bob = wOn ? clamp(wSpd / 8.5) * .65 : (player.y > getFloorY(player.pos, player.y) + .05 ? 0 : clamp(v / 6.4));
-  const wantWallTilt = wOn ? clamp(-(W.nx * RT.x + W.nz * RT.z) * .22, -.22, .22) : 0;
-  if (W) W.tilt = damp(W.tilt || 0, wantWallTilt, 10, rt);
-  const wallTilt = W ? W.tilt : 0;
-  const wallPushX = wOn ? W.nx * .22 : 0, wallPushZ = wOn ? W.nz * .22 : 0;
-  const wallFov = wOn && wSpd > 2 ? 3.5 : 0;
+  // Smoothly rotate player "Up" vector 90° onto the wall normal when climbing (and back to +Y on ground)
+  const targetSurfQ = wOn ? wallFrameQuat(W.nx, W.nz, _wQ) : _wId;
+  W.q.slerp(targetSurfQ, 1 - Math.exp(-(wOn ? 10.5 : 9.5) * rt));
+  W.up.set(0, 1, 0).applyQuaternion(W.q);
+  const wallBlend = clamp(1 - W.up.y, 0, 1);
+  const eyeDist = lerp(1.66, 1.25, wallBlend) + Math.sin(hands.bob * 2) * .022 * bob - feel.land + (player.alive ? 0 : -.9 * smooth(0, 1, (player.dieT = (player.dieT || 0) + rt)));
+  if (player.alive) player.dieT = 0;
+  const wallFov = wOn && wSpd > 2 ? 4.0 : 0;
   const vDizzy = isOppVoidLocked();
   const dzRoll = vDizzy ? Math.sin(t * 3.7) * .085 + Math.cos(t * 6.3) * .035 : 0;
   const dzPitch = vDizzy ? Math.sin(t * 2.9 + 1.1) * .048 : 0;
   const dzYaw = vDizzy ? Math.cos(t * 2.3) * .055 : 0;
   const dzFov = vDizzy ? Math.sin(t * 4.4) * 4.5 : 0;
-  camera.position.set(player.pos.x + wallPushX, 1.66 + player.y + Math.sin(hands.bob * 2) * .022 * bob - feel.land + (player.alive ? 0 : -.9 * smooth(0, 1, (player.dieT = (player.dieT || 0) + rt))), player.pos.z + wallPushZ); if (player.alive) player.dieT = 0; const n = (a, b) => Math.sin(t * a) * .6 + Math.sin(t * b + 1.7) * .4;
-  camera.rotation.set(player.pitch + dzPitch + n(47, 71) * .035 * tr, player.yaw + dzYaw + n(53, 67) * .035 * tr, -inp.vx * .012 * bob + feel.roll + wallTilt + dzRoll + n(41, 59) * .05 * tr + (player.alive ? 0 : .5 * smooth(0, 1, player.dieT))); camera.position.x += n(61, 83) * .06 * tr; camera.position.y += n(57, 79) * .06 * tr;
-  camera.fov = camera.userData.fov + feel.fov + dzFov + wallFov; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); FW.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  const n = (a, b) => Math.sin(t * a) * .6 + Math.sin(t * b + 1.7) * .4;
+  camera.position.set(
+    player.pos.x + W.up.x * eyeDist + n(61, 83) * .06 * tr,
+    player.y + W.up.y * eyeDist + n(57, 79) * .06 * tr,
+    player.pos.z + W.up.z * eyeDist
+  );
+  _wQ2.setFromEuler(_wE.set(
+    player.pitch + dzPitch + n(47, 71) * .035 * tr,
+    player.yaw + dzYaw + n(53, 67) * .035 * tr,
+    -inp.vx * .012 * bob + feel.roll + dzRoll + n(41, 59) * .05 * tr + (player.alive ? 0 : .5 * smooth(0, 1, player.dieT)),
+    'YXZ'
+  ));
+  camera.quaternion.copy(W.q).multiply(_wQ2);
+  camera.fov = camera.userData.fov + feel.fov + dzFov + wallFov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  FW.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  if (wOn) RT.set(1, 0, 0).applyQuaternion(camera.quaternion);
   updateLockReticle();
 }
 function stepShots(dt) {
