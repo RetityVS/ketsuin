@@ -248,6 +248,13 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:none;
 .pvp-slot{padding:6px 8px;border-radius:5px;background:#141b2a;font:600 12px/1.2 var(--ui);color:var(--paper);display:flex;justify-content:space-between;align-items:center;gap:6px}
 .pvp-slot.empty{color:#6f7a8d;border:1px dashed #ffffff1f;background:transparent}
 .pvp-slot.me{box-shadow:0 0 0 1px var(--gold) inset}
+.set select{background:#0b101b;color:var(--paper);border:1px solid #ffffff26;border-radius:5px;padding:4px 8px;font:600 13px/1.2 var(--ui);cursor:pointer}
+#perf-hud{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));z-index:25;pointer-events:none;display:none;align-items:center;gap:8px;padding:4px 9px;border-radius:5px;background:#070a12cc;border:1px solid #ffffff1a;font:600 11.5px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--muted);font-variant-numeric:tabular-nums;backdrop-filter:blur(4px)}
+#perf-hud.on{display:inline-flex}
+#perf-hud b{color:#7ee8b4;font-weight:700}
+#perf-hud.warn b{color:#ffd24a}
+#perf-hud.bad b{color:#ff6a5e}
+#perf-hud .gpu-tag{color:#9ed0ff;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pvp-slot em{font-style:normal;font-size:10px;padding:1px 5px;border-radius:3px;background:#ffffff18;color:var(--gold)}
 .pvp-slot.bot em{background:#2d3b54;color:#8ee8ff}
 

@@ -13,10 +13,16 @@ const isTouch = matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoi
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 const TIERS = {
-  phone:   { px: 1.05e6, msaa: 2, shadow: 1024, refl: .4,  leaves: 1500, grass: 2600, mist: 5,  hand: 0, skin: 1024, tex: 1024, dyn: 3, lamps: 2, parts: 3600, body: 1.3 },
-  desktop: { px: 1.85e6, msaa: 2, shadow: 1024, refl: .42, leaves: 2800, grass: 5200, mist: 8,  hand: 1, skin: 2048, tex: 2048, dyn: 4, lamps: 4, parts: 6000, body: 1 },
+  phone:   { px: 1.05e6, msaa: 0, shadow: 1024, refl: .35, reflFreq: 0, shadowFreq: 4, bloom: 3, rays: false, handShadow: 512,  handMoonShadow: false, leaves: 1500, grass: 2600, mist: 5,  hand: 0, skin: 1024, tex: 1024, dyn: 3, lamps: 2, parts: 3600, body: 1.3 },
+  desktop: { px: 1.85e6, msaa: 2, shadow: 1024, refl: .42, reflFreq: 3, shadowFreq: 3, bloom: 5, rays: true,  handShadow: 1024, handMoonShadow: false, leaves: 2800, grass: 5200, mist: 8,  hand: 1, skin: 2048, tex: 2048, dyn: 4, lamps: 4, parts: 6000, body: 1 },
 };
-const Q = { ...(isTouch ? TIERS.phone : TIERS.desktop), ...(DEV?.q || {}) };
+const GFX_PRESETS = {
+  low:  { px: 1.05e6, msaa: 0, refl: .30, reflFreq: 0, shadowFreq: 4, bloom: 3, rays: false, handShadow: 512,  handMoonShadow: false },
+  mid:  { px: 1.55e6, msaa: 2, refl: .38, reflFreq: 3, shadowFreq: 3, bloom: 5, rays: true,  handShadow: 1024, handMoonShadow: false },
+  high: { px: 2.15e6, msaa: 2, refl: .45, reflFreq: 2, shadowFreq: 2, bloom: 6, rays: true,  handShadow: 2048, handMoonShadow: true  },
+};
+const _savedGfx = (() => { try { const g = JSON.parse(localStorage.getItem('ketsuin.opts') || '{}').gfx; return GFX_PRESETS[g] ? g : null; } catch { return null; } })() || (isTouch ? 'low' : 'mid');
+const Q = { ...(isTouch ? TIERS.phone : TIERS.desktop), ...GFX_PRESETS[_savedGfx], ...(DEV?.q || {}) };
 
 const TAU = Math.PI * 2, D2R = Math.PI / 180;
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -1700,13 +1706,18 @@ function buildFloor() {
   });
   floor = new THREE.Mesh(new THREE.CircleGeometry(200, 96), m); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; floor.layers.set(NOREFL); scene.add(floor);
 }
+const _rfN = V3(0, 1, 0), _rfPos = V3(), _rfLook = V3(), _rfUp = V3(), _rfOrigin = V3(0, -.02, 0), _rfRot = new THREE.Matrix4();
 function renderReflection() {
-  const c = refl.cam, n = V3(0, 1, 0), pos = camera.getWorldPosition(V3()), rot = new THREE.Matrix4().extractRotation(camera.matrixWorld);
-  const look = V3(0, 0, -1).applyMatrix4(rot).add(pos), up = V3(0, 1, 0).applyMatrix4(rot); up.y *= -1; look.y *= -1;
-  c.position.set(pos.x, -pos.y, pos.z); c.up.copy(up); c.lookAt(look); c.near = camera.near; c.far = camera.far; c.updateMatrixWorld(); c.projectionMatrix.copy(camera.projectionMatrix);
+  const c = refl.cam;
+  camera.getWorldPosition(_rfPos);
+  _rfRot.extractRotation(camera.matrixWorld);
+  _rfLook.set(0, 0, -1).applyMatrix4(_rfRot).add(_rfPos);
+  _rfUp.set(0, 1, 0).applyMatrix4(_rfRot);
+  _rfUp.y *= -1; _rfLook.y *= -1;
+  c.position.set(_rfPos.x, -_rfPos.y, _rfPos.z); c.up.copy(_rfUp); c.lookAt(_rfLook); c.near = camera.near; c.far = camera.far; c.updateMatrixWorld(); c.projectionMatrix.copy(camera.projectionMatrix);
   // lookAt gives a true camera; mirroring lives in the texture lookup
   refl.M.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
-  refl.plane.setFromNormalAndCoplanarPoint(n, V3(0, -.02, 0)).applyMatrix4(c.matrixWorldInverse);
+  refl.plane.setFromNormalAndCoplanarPoint(_rfN, _rfOrigin).applyMatrix4(c.matrixWorldInverse);
   const cp = refl.clip.set(refl.plane.normal.x, refl.plane.normal.y, refl.plane.normal.z, refl.plane.constant), P = c.projectionMatrix, q = refl.q;
   q.x = (Math.sign(cp.x) + P.elements[8]) / P.elements[0]; q.y = (Math.sign(cp.y) + P.elements[9]) / P.elements[5]; q.z = -1; q.w = (1 + P.elements[10]) / P.elements[14];
   cp.multiplyScalar(2 / cp.dot(q)); P.elements[2] = cp.x; P.elements[6] = cp.y; P.elements[10] = cp.z + 1; P.elements[14] = cp.w;
@@ -2425,11 +2436,12 @@ const hands = {
     this.rigs.forEach((r, h) => {
       const c = this.cur[h], rest = this.still > 2 || (held && !this.still && this.wasHeld && (this.tick + h & 1)); posePath(c, this.from[h], h ? T.L : T.R, x, this.apart, this.da[h], this.db[h]);
       const s = this.tmp[h]; s.set(c); if (fr > .01) { s[1] += Math.sin(R * 1.3 + h * 2) * .10 * fr; for (let f = 0; f < 5; f++) { const k = (Math.sin(R * 1.1 + f * 1.7 + h) * 1.3 + Math.sin(R * 61 + f * 9) * .7 * tr) * fr; s[7 + f * 5] += k; if (f < 4) s[9 + f * 5] += k * .8; } }
-      if (!rest) r.apply(s, Object.entries(this.sw).map(([n, w]) => [POSE[n][h ? 'dL' : 'dR'], w])); if (!rest) capsules(r.O, r.flip, h, _caps, h * 19);
+      if (!rest) { const sl = this._sl || (this._sl = []); sl.length = 0; for (const n in this.sw) sl.push([POSE[n][h ? 'dL' : 'dR'], this.sw[n]]); r.apply(s, sl); capsules(r.O, r.flip, h, _caps, h * 19); }
       const S = r.sleeve, Y = _v1.copy(r.fore);
       const dn = _v2.set(-this.swayV.x * .012 * (h ? -1 : 1), 1, .25 - this.swayV.y * .01); r.lag.lerp(dn, 1 - Math.exp(-7 * dt));
       const Z = _v3.copy(r.lag); Z.addScaledVector(Y, -Z.dot(Y)).normalize();
-      _m.makeBasis(V3().crossVectors(Y, Z), Y, Z); S.quaternion.setFromRotationMatrix(_m); S.position.set(r.O[0], r.O[1], r.O[2]);
+      const X = (this._vx || (this._vx = V3())).crossVectors(Y, Z);
+      _m.makeBasis(X, Y, Z); S.quaternion.setFromRotationMatrix(_m); S.position.set(r.O[0], r.O[1], r.O[2]);
     });
     this.wasHeld = held; for (let i = 0; i < NCAP; i++) { const o = i * 8; HU.uCa.value[i].fromArray(_caps, o); HU.uCb.value[i].fromArray(_caps, o + 4); }
   },
@@ -4574,16 +4586,23 @@ function buildPost() {
     gl_FragColor=vec4(c,1.); }`, PU);
   post.copy = fsMat(`varying vec2 vUv; uniform sampler2D t; void main(){ vec3 c=clamp(texture2D(t,vUv).rgb,0.,30.)*1.2; c=c/(1.+c*.8); gl_FragColor=vec4(c,1.); }`, { t: { value: null } });
 }
+const _blackTex = (() => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return t; })();
 function resize(force) {
   const W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), k = Math.min(dpr, Math.sqrt(Q.px / (W * H))) * post.scale;
   const w = Math.max(2, Math.round(W * k)), h = Math.max(2, Math.round(H * k));
   if (!force && w === post.w && h === post.h) return; post.w = w; post.h = h;
   renderer.setPixelRatio(1); renderer.setSize(w, h, false);
-  post.hdr?.dispose(); refl.rt?.dispose(); post.snap?.dispose(); post.mips.forEach(m => m.dispose());
+  post.hdr?.dispose(); refl.rt?.dispose(); refl.rt = null; post.snap?.dispose(); post.mips.forEach(m => m.dispose());
   const hf = THREE.HalfFloatType, c = { wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping, anisotropy: 1 };
   post.hdr = new THREE.WebGLRenderTarget(w, h, { type: hf, samples: Q.msaa, depthBuffer: true });
-  refl.rt = rtTex(Math.max(2, w * Q.refl | 0), Math.max(2, h * Q.refl | 0), hf, { ...c, depthBuffer: true }); refl.tex.value = refl.rt.texture;
-  post.mips = []; let a = w, b = h; for (let i = 0; i < 6; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); post.mips.push(rtTex(a, b, hf, { ...c, generateMipmaps: false, minFilter: THREE.LinearFilter })); }
+  if (Q.reflFreq > 0) {
+    refl.rt = rtTex(Math.max(2, w * Q.refl | 0), Math.max(2, h * Q.refl | 0), hf, { ...c, depthBuffer: true });
+    refl.tex.value = refl.rt.texture;
+  } else {
+    refl.tex.value = _blackTex;
+  }
+  const nMips = clamp(Q.bloom || 5, 2, 6);
+  post.mips = []; let a = w, b = h; for (let i = 0; i < nMips; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); post.mips.push(rtTex(a, b, hf, { ...c, generateMipmaps: false, minFilter: THREE.LinearFilter })); }
   post.snap = rtTex(w >> 1, h >> 1, hf, { ...c, generateMipmaps: false, minFilter: THREE.LinearFilter });
   post.ray = post.ray || rtTex(320, 180, hf, { ...c, generateMipmaps: false, minFilter: THREE.LinearFilter });
   PU.uRes.value.set(w, h); PU.uAsp.value = W / H; PU.tS.value = post.snap.texture;
@@ -4592,19 +4611,30 @@ function resize(force) {
   handCam.fov = W < H ? clamp(2 * Math.atan(Math.tan(23 * D2R) / (W / H)) / D2R, 46, 72) : 50; handCam.updateProjectionMatrix(); camera.updateProjectionMatrix();
 }
 const _sun = V3();
+const _bloomW = [0, .55, .75, .9, 1, 1];
 function renderFrame() {
   renderer.info.reset();
   const f = refl.frame++;
-  if (refl.rt && (f % (isTouch ? 3 : 2) === 0)) renderReflection();
-  if ((f & 1) === 0) renderer.shadowMap.needsUpdate = true;
+  const rf = Q.reflFreq || 0, sf = Q.shadowFreq || 2;
+  if (rf > 0 && refl.rt && (f % rf === 0)) renderReflection();
+  if (f % sf === 0) renderer.shadowMap.needsUpdate = true;
   renderer.setRenderTarget(post.hdr); renderer.clear(); renderer.render(scene, camera);
-  if (hands.group?.visible) { renderer.clearDepth(); if ((f & 1) === 0) renderer.shadowMap.needsUpdate = true; renderer.render(handScene, handCam); }
+  if (hands.group?.visible) {
+    renderer.clearDepth();
+    if ((!hands.still || hands.still <= 2) && (f % sf === 0)) renderer.shadowMap.needsUpdate = true;
+    renderer.render(handScene, handCam);
+  }
   const M = post.mips; let src = post.hdr, sw = post.w, sh = post.h; const d = post.down.uniforms, u = post.up.uniforms;
-  M.forEach((m, i) => { d.t.value = src.texture; d.px.value.set(1 / sw, 1 / sh); d.first.value = i ? 0 : 1; blit(post.down, m); src = m; sw = m.width; sh = m.height; });
-  for (let i = M.length - 1; i > 0; i--) { u.t.value = M[i].texture; u.px.value.set(1 / M[i].width, 1 / M[i].height); u.k.value = [0, .55, .75, .9, 1, 1][i]; blit(post.up, M[i - 1]); }
-  _sun.copy(MOON).multiplyScalar(100).add(camera.position).project(camera); const on = _sun.z < 1 ? smooth(1.5, .7, Math.max(Math.abs(_sun.x), Math.abs(_sun.y))) : 0;
-  const r = post.rays.uniforms; r.t.value = M[2].texture; r.c.value.set(_sun.x * .5 + .5, _sun.y * .5 + .5); r.k.value = on * .15 * (1 + G.uRealmK.value); blit(post.rays, post.ray);
-  PU.tC.value = post.hdr.texture; PU.tB.value = M[0].texture; PU.tR.value = post.ray.texture; blit(post.comp, null);
+  for (let i = 0; i < M.length; i++) { const m = M[i]; d.t.value = src.texture; d.px.value.set(1 / sw, 1 / sh); d.first.value = i ? 0 : 1; blit(post.down, m); src = m; sw = m.width; sh = m.height; }
+  for (let i = M.length - 1; i > 0; i--) { u.t.value = M[i].texture; u.px.value.set(1 / M[i].width, 1 / M[i].height); u.k.value = _bloomW[i] ?? 1; blit(post.up, M[i - 1]); }
+  if (Q.rays) {
+    _sun.copy(MOON).multiplyScalar(100).add(camera.position).project(camera); const on = _sun.z < 1 ? smooth(1.5, .7, Math.max(Math.abs(_sun.x), Math.abs(_sun.y))) : 0;
+    const r = post.rays.uniforms; r.t.value = M[Math.min(2, M.length - 1)].texture; r.c.value.set(_sun.x * .5 + .5, _sun.y * .5 + .5); r.k.value = on * .15 * (1 + G.uRealmK.value); blit(post.rays, post.ray);
+    PU.tR.value = post.ray.texture;
+  } else {
+    PU.tR.value = _blackTex;
+  }
+  PU.tC.value = post.hdr.texture; PU.tB.value = M[0].texture; blit(post.comp, null);
 }
 function snapshot() { post.copy.uniforms.t.value = post.hdr.texture; blit(post.copy, post.snap); }
 /* ============================================================
@@ -4937,7 +4967,7 @@ const sfx = (() => {
    Game: input, spirits' minds, waves, fortunes, HUD, main loop
    ============================================================ */
 const game = { mode: 'load', wave: 0, kills: 0, left: 0, queue: [], qt: 0, best: 0, time: 0, endless: false, boss: null, won: false, hint: 0 };
-const opts = { sens: 1, flashes: !calm, sound: true, vol: .8, bgmVol: .55, sfxVol: 1, invert: false };
+const opts = { sens: 1, flashes: !calm, sound: true, vol: .8, bgmVol: .55, sfxVol: 1, invert: false, gfx: _savedGfx, showPerf: true };
 try { Object.assign(opts, JSON.parse(localStorage.getItem('ketsuin.opts') || '{}')); game.best = +localStorage.getItem('ketsuin.best') || 0; } catch {}
 const saveOpts = () => { try { localStorage.setItem('ketsuin.opts', JSON.stringify(opts)); } catch {} };
 const SAVE_KEY = 'ketsuin.save';
@@ -5147,6 +5177,7 @@ function bindInput() {
     if (typingInput) return;
     const num = e.ctrlKey || e.metaKey || e.altKey ? 0 : digit(e); if (num) { if (game.mode === 'fortune') el('slip-' + (num - 1))?.click(); else if (num <= SIGNS.length) { if (game.mode === 'title') previewSign(num - 1); else chooseSign(num - 1); } }
     if (e.repeat) return; const k = e.code;
+    if (k === 'F3') { e.preventDefault(); opts.showPerf = !opts.showPerf; document.querySelectorAll('[data-opt="showPerf"]').forEach(o => o.checked = opts.showPerf); applyOpts(); saveOpts(); return; }
     if (k === 'KeyT' && pvp.active && game.mode === 'play') { e.preventDefault(); pvp.openChat(); return; }
     inp.keys[k] = 1; if (pvp.active && pvp.activeDraft && (k === 'KeyZ' || k === 'KeyX' || k === 'KeyC')) { pvp.pickDraft(k === 'KeyZ' ? 0 : k === 'KeyX' ? 1 : 2); return; } if (pvp.active && pvp.clash.on && (k === 'Space' || k === 'KeyQ')) { pvp.tapClash(); e.preventDefault(); return; } if (k === 'Space') { jump(); if (playing()) e.preventDefault(); } if (k.startsWith('Shift')) dash(); if (k === 'KeyQ') castIf(); if (k === 'KeyR') cycleDomain(); if (k === 'KeyE' || k === 'KeyF') { inp.fuse = true; startFuse(); } if (k === 'KeyP' || (k === 'Escape' && !pvp.active)) { if (playing()) pause(); else if (game.mode === 'pause' && (k === 'KeyP' || k === 'Escape')) resume(); } if (k === 'KeyM') setSound(!opts.sound); });
   addEventListener('keyup', e => { inp.keys[e.code] = 0; if (e.code === 'KeyE' || e.code === 'KeyF') { inp.fuse = false; releaseFuse(); } }); addEventListener('pointerdown', () => { if (sfx.started) sfx.resume(); if (!document.hasFocus()) window.focus(); }, true); addEventListener('blur', () => { inp.keys = {}; inp.fire = false; inp.fuse = false; cancelFcharge(); if (playing() && !DEV?.manual && !pvp.active) pause(); });
@@ -5179,10 +5210,21 @@ function bindInput() {
   document.addEventListener('gesturestart', e => e.preventDefault()); addEventListener('resize', () => resize());
   el('play').onclick = begin; el('pvpbtn').onclick = () => pvp.openLobby(); el('cont').onclick = continueRun; el('over-load').onclick = continueRun; el('savebtn').onclick = () => { if (saveRun(game.wave, true)) { sfx.ui(); el('savemsg').textContent = `Saved · Wave ${game.wave}`; } else { el('savemsg').textContent = 'Cannot save right now'; } }; el('resume').onclick = resume; el('pausebtn').onclick = pause; el('quit').onclick = toTitle; el('again').onclick = begin; el('go-title').onclick = toTitle; el('endless').onclick = () => { game.endless = true; show(null); game.mode = 'play'; lockPointer(); after(.6, fortunes); };
   const syncOptVal = k => { const v = document.querySelector(`[data-val="${k}"]`); if (v) v.textContent = Math.round((opts[k] ?? 0) * 100) + '%'; };
-  for (const b of document.querySelectorAll('[data-opt]')) { const k = b.dataset.opt; const draw = () => { if (b.type === 'range') b.value = opts[k]; else b.checked = opts[k]; syncOptVal(k); }; draw(); b.addEventListener('input', () => { opts[k] = b.type === 'range' ? +b.value : b.checked; document.querySelectorAll(`[data-opt="${k}"]`).forEach(o => { if (o !== b) { o.value = b.value; o.checked = b.checked; } }); syncOptVal(k); applyOpts(); saveOpts(); }); }
+  for (const b of document.querySelectorAll('[data-opt]')) { const k = b.dataset.opt; const draw = () => { if (b.type === 'range' || b.tagName === 'SELECT') b.value = opts[k]; else b.checked = opts[k]; syncOptVal(k); }; draw(); const ev = b.tagName === 'SELECT' ? 'change' : 'input'; b.addEventListener(ev, () => { opts[k] = b.type === 'range' ? +b.value : b.tagName === 'SELECT' ? b.value : b.checked; document.querySelectorAll(`[data-opt="${k}"]`).forEach(o => { if (o !== b) { o.value = b.value; o.checked = b.checked; } }); syncOptVal(k); applyOpts(); saveOpts(); }); }
 }
 function setSound(v) { opts.sound = v; document.querySelectorAll('[data-opt="sound"]').forEach(b => b.checked = v); applyOpts(); saveOpts(); }
-function applyOpts() { feel.flashes = opts.flashes; snd.on = opts.sound; snd.vol = clamp(opts.vol ?? .8, 0, 1); snd.bgmVol = clamp(opts.bgmVol ?? .55, 0, 1); snd.sfxVol = clamp(opts.sfxVol ?? 1, 0, 1); sfx.volume(); }
+let _appliedGfx = _savedGfx;
+function applyGfxPreset(name) {
+  const p = GFX_PRESETS[name]; if (!p) return;
+  Object.assign(Q, p);
+  if (handMoon) handMoon.castShadow = !!Q.handMoonShadow;
+  if (handKey) { handKey.shadow.mapSize.set(Q.handShadow, Q.handShadow); handKey.shadow.map?.dispose(); handKey.shadow.map = null; }
+  post.scale = 1;
+  if (post.comp) resize(true);
+  renderer.shadowMap.needsUpdate = true;
+  _appliedGfx = name;
+}
+function applyOpts() { feel.flashes = opts.flashes; snd.on = opts.sound; snd.vol = clamp(opts.vol ?? .8, 0, 1); snd.bgmVol = clamp(opts.bgmVol ?? .55, 0, 1); snd.sfxVol = clamp(opts.sfxVol ?? 1, 0, 1); sfx.volume(); if (opts.gfx && opts.gfx !== _appliedGfx) applyGfxPreset(opts.gfx); const ph = el('perf-hud'); if (ph) ph.classList.toggle('on', !!opts.showPerf); }
 function castIf() { if (playing() && player.alive) { if (pvp.active && pvp.clash.on) { pvp.tapClash(); return; } if (player.realm >= 100 && !realm.on) castRealm(); else sfx.empty(); } }
 
 /* ============================================================
@@ -7713,8 +7755,8 @@ function buildHandLights() {
   const tgt = new THREE.Object3D(); tgt.position.set(0, -8, -31); handScene.add(tgt); const cam = { left: -24, right: 24, top: 22, bottom: -24, near: 10, far: 110 };
   const sh = (l, n) => { l.castShadow = true; l.shadow.mapSize.set(n, n); Object.assign(l.shadow.camera, cam); l.shadow.bias = -.0012; l.shadow.normalBias = .10; l.shadow.radius = 2.5; };
   // a soft key from over the shoulder shapes the skin; the moon rims it and shines through the fingers
-  handKey = new THREE.DirectionalLight(0xffead6, 3.1); handKey.position.set(-26, 21, 5); handKey.target = tgt; sh(handKey, isTouch ? 1024 : 2048); handScene.add(handKey);
-  handMoon = new THREE.DirectionalLight(0xa9c4ff, 2.6); handMoon.target = tgt; if (!isTouch) sh(handMoon, 1024); handScene.add(handMoon);
+  handKey = new THREE.DirectionalLight(0xffead6, 3.1); handKey.position.set(-26, 21, 5); handKey.target = tgt; sh(handKey, Q.handShadow || 1024); handScene.add(handKey);
+  handMoon = new THREE.DirectionalLight(0xa9c4ff, 2.6); handMoon.target = tgt; sh(handMoon, 1024); handMoon.castShadow = !!Q.handMoonShadow; handScene.add(handMoon);
   handScene.add(new THREE.HemisphereLight(0x8fa3c8, 0x3a2a22, .50)); handSpell = new THREE.DirectionalLight(0xffffff, 0); handSpell.target = tgt; handScene.add(handSpell); handLight = new THREE.PointLight(0xffffff, 0, 90, 1.7); handLight.position.set(0, -3.5, -25); handScene.add(handLight); handScene.environmentIntensity = .75;
   pearlM = new THREE.Group(); const a = mesh('sph', fx.mat('hole')), b = mesh('plane', fx.mat('disk')); a.material.uniforms.uK.value = 1; pearlM.add(a, b); handScene.add(pearlM);
   redTipM = new THREE.Group(); const ra = mesh('sph', fx.mat('hole')), rb = mesh('plane', fx.mat('disk')); ra.material.uniforms.uK.value = 1; ra.material.uniforms.uCol.value.copy(COL.red); rb.material.uniforms.uCol.value.copy(COL.red); rb.material.uniforms.uCore.value.copy(COL.redHot); redTipM.add(ra, rb); redTipM.visible = false; handScene.add(redTipM);
@@ -7727,8 +7769,32 @@ function buildHandLights() {
   fugaHand.add(fCore, fBall, fDisk, fBow); fugaHand.visible = false; handScene.add(fugaHand);
 }
 
-/* adapt resolution to the device */
-let fa = 0, fn = 0, fgood = 0; function adapt(ms) { fa += ms; if (++fn < 45) return; const a = fa / fn; fa = fn = 0; if (a > 25 && post.scale > .52) { post.scale *= .86; fgood = 0; resize(); } else if (a < 14.5 && post.scale < 1) { if (++fgood > 7) { post.scale = Math.min(1, post.scale * 1.1); fgood = 0; resize(); } } else fgood = 0; }
+/* adapt resolution to the device + live FPS/GPU readout (F3) */
+let fa = 0, fn = 0, fgood = 0;
+function adapt(ms) { fa += ms; if (++fn < 45) return; const a = fa / fn; fa = fn = 0; if (a > 22 && post.scale > .50) { post.scale *= .86; fgood = 0; resize(); } else if (a < 13.5 && post.scale < 1) { if (++fgood > 6) { post.scale = Math.min(1, post.scale * 1.1); fgood = 0; resize(); } } else fgood = 0; }
+const _gpuLabel = (() => {
+  try {
+    const gl = renderer.getContext(), ext = gl?.getExtension('WEBGL_debug_renderer_info');
+    let raw = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '') : '';
+    raw = raw.replace(/^ANGLE\s*\([^,]+,\s*/i, '').replace(/\s*\(0x[0-9a-f]+\).*/i, '').replace(/\s*Direct3D.*/i, '').trim();
+    if (!raw) return 'WebGL';
+    const isDiscrete = /RTX|GTX|Radeon\s+RX|Arc\s+A\d|Quadro|FirePro/i.test(raw);
+    return `${raw.slice(0, 28)} ${isDiscrete ? '[dGPU]' : '[iGPU]'}`;
+  } catch { return 'WebGL'; }
+})();
+let _pfT = 0, _pfN = 0, _pfWork = 0;
+function updatePerfHud(ms, workMs) {
+  if (!opts.showPerf) return;
+  _pfT += ms; _pfN++; _pfWork += workMs;
+  if (_pfT < 450) return;
+  const fps = Math.round(_pfN * 1000 / _pfT), avgMs = (_pfWork / _pfN).toFixed(1);
+  _pfT = _pfN = _pfWork = 0;
+  const ph = el('perf-hud'); if (!ph) return;
+  ph.className = 'on' + (fps < 35 ? ' bad' : fps < 55 ? ' warn' : '');
+  const calls = renderer.info.render.calls;
+  const tag = opts.gfx === 'low' ? 'Mượt' : opts.gfx === 'high' ? 'Cao' : 'CB';
+  ph.innerHTML = `<b>${fps} FPS</b><span>${avgMs}ms</span><span>${calls}dc</span><span>${post.w}×${post.h}</span><span>${tag}</span><span class="gpu-tag">${_gpuLabel}</span>`;
+}
 
 /* draw every effect once behind the loading screen, so nothing stutters later */
 function warm() {
@@ -7745,7 +7811,7 @@ function warm() {
     const kan = SIGNS.map(s => s.k).join('') + '界結印五封魔天地玄黄宇宙洪荒日月盈昃辰宿列張寒来暑往秋収冬蔵茈黒癒影仙誓六伏開竈千鳥麒無木天照龍門仏樹花手'; await Promise.race([Promise.all([document.fonts.load('60px "Yuji Boku"', kan), document.fonts.load('700 20px "Be Vietnam Pro"', 'Kết Ấn Chú Thuật'), document.fonts.load('700 24px "Spectral"', 'Kết Ấn Chú Thuật')]), new Promise(r => setTimeout(r, 3500))]).catch(() => {});
     await step('Mài mực cổ ấn...', () => { bakeTextures(); bakeAtlas(); glyphTextures(); }); await step('Treo ánh trăng đêm...', () => { buildSky(); buildLights(); buildPost(); resize(true); }); await step('Lát đá sân đền...', buildFloor); await step('Dựng cổng thần xã...', buildShrine); await step('Trồng rừng phong đỏ...', () => { buildNature(); captureShrineBase(); }); await step('Khắc tạo đôi tay...', async () => { await loadSkin(); hands.build(); buildVfx(); buildHandLights(); }); await step('Đánh thức ác linh...', buildYokai); await step('Kiến tạo Lãnh Địa...', () => { buildGiants(); buildShrineDomain(); buildVoidDomain(); });
     await step('Chuẩn bị ấn chú...', () => { hud.build(); warm(); }); await step('Thắp sáng đèn lồng...', () => { bindInput(); applyOpts(); toTitle(); }); bar(1); el('load').classList.add('gone'); setTimeout(() => el('load').remove(), 900);
-    let last = performance.now(); const loop = now => { const ms = now - last; last = now; frame(ms / 1000); renderFrame(); if (ms < 200 && game.mode !== 'load') adapt(ms); if (!DEV?.manual) requestAnimationFrame(loop); };
+    let last = performance.now(); const loop = now => { const ms = now - last; last = now; const t0 = performance.now(); frame(ms / 1000); renderFrame(); const workMs = performance.now() - t0; if (ms < 200 && game.mode !== 'load') { adapt(ms); updatePerfHud(ms, workMs); } if (!DEV?.manual) requestAnimationFrame(loop); };
     if (DEV?.manual) DEV.ready({ handCam, handScene, POSE, HD, HREST, HandRig, HU, THREE, game, player, yok, shots, orbs, realm, still, hands, feel, G, PU, CAST, FUSE, castRealm, startWave, spawnOne, begin, frame, renderFrame, chooseSign, fuse, fortunes, hud, renderer, camera, V3, inp, post, pause, resume, hurt, dash, timers, setMods: o => Object.assign(mods, o), scene, giants, snd, sfx }); else requestAnimationFrame(loop);
   } catch (e) { console.error(e); el('loadt').textContent = 'Lỗi khởi chạy 3D: ' + (e?.message || e) + ' — Hãy thử Chrome/Edge/Cốc Cốc mới và bật Hardware Acceleration.'; }
 })();
