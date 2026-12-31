@@ -66,6 +66,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:none;
 .sfx-chip.guard{border-left-color:#ffe078;background:#241e0af0;color:#fff2bd}
 .sfx-chip.air{border-left-color:#8ef0ff;background:#0a1e28f0;color:#d6faff}
 .sfx-chip.sub{border-left-color:#7effa8;background:#082414f0;color:#ccffdc;animation:beat .4s infinite alternate}
+.sfx-chip.lock{border-left-color:#ffd86b;background:#201a08f0;color:#fff0b8}
+.sfx-chip.shinra{border-left-color:#ffb040;background:linear-gradient(90deg,#2e1206f5,#4a2008f0);color:#ffe8b8;box-shadow:0 0 14px #ff9a2e88;animation:beat .38s infinite alternate}
 #bars.melee-mode #kib{background:linear-gradient(90deg,#b84818,#ff9b3d)}
 #bars.zone-mode{box-shadow:0 0 0 1px #ff1e3c88,0 8px 26px #ff1e3c44}
 #void-overload{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .22s ease;display:flex;justify-content:space-between;align-items:flex-start;background:radial-gradient(ellipse at center,rgba(12,48,88,.22) 0%,rgba(2,10,24,.74) 100%)}
@@ -98,6 +100,12 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:none;
 #ret>svg{position:absolute;left:-18px;top:-18px;width:36px;height:36px;stroke:var(--sign);fill:none;stroke-width:1.5;opacity:.82;transition:transform .12s,stroke .12s,filter .12s}
 #ret.chain-ready>svg{stroke:#ffd86b;transform:scale(1.22);filter:drop-shadow(0 0 6px #ffd86b)}
 #ret.chase-ready>i{background:#7ce8ff;transform:scale(1.5);box-shadow:0 0 8px #7ce8ff}
+#ret.locked>svg{stroke:#ffd86b;filter:drop-shadow(0 0 5px #ffd86b88)}
+#lock-ret{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;opacity:0;z-index:8;transition:opacity .1s}
+#lock-ret.on{opacity:1}
+#lock-ret>i{position:absolute;left:-15px;top:-15px;width:30px;height:30px;border:1.8px solid #ffd86b;border-radius:3px;box-shadow:0 0 10px #ffd86b88,inset 0 0 6px #ffd86b44;transform:rotate(45deg);animation:lockspin 3.2s linear infinite}
+#lock-ret>span{position:absolute;left:0;top:22px;transform:translateX(-50%);white-space:nowrap;padding:1px 6px;border-radius:3px;background:#0e121ce0;border:1px solid #ffd86b66;color:#ffe9a8;font:700 10px/1.3 var(--ui);letter-spacing:.04em;text-shadow:0 1px 3px #000}
+@keyframes lockspin{from{transform:rotate(45deg) scale(1)}50%{transform:rotate(225deg) scale(.9)}to{transform:rotate(405deg) scale(1)}}
 #bf-ring{position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 0 12px #ff1e3caa,inset 0 0 8px #000c;opacity:0;pointer-events:none;transform:scale(2.4)}
 #bf-ring.on{opacity:.95}
 #bf-ring.sweet{border-color:#ff1e3c;box-shadow:0 0 18px #ff1e3c,0 0 6px #fff,inset 0 0 12px #ff1e3c88}
@@ -136,6 +144,9 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:none;
 .act em{font:700 11px/1.15 var(--ui);font-style:normal;display:block;margin-top:3px;color:var(--muted)}
 #fuse{width:68px;height:68px;opacity:.65}
 #fuse.ready{opacity:1;box-shadow:inset 0 0 0 2px var(--sign),0 0 18px -2px var(--sign)}
+#fuse.shinra-ready{opacity:1;background:radial-gradient(circle at 50% 40%,#ffcf7a55,#3c1608ee 72%);box-shadow:inset 0 0 0 2px #ffd875,0 0 24px 2px #ff8a2a,0 0 42px -4px #ff5418;animation:shinrapulse .55s ease-in-out infinite alternate}
+#fuse.shinra-ready b,#fuse.shinra-ready em{color:#fff3cc;text-shadow:0 0 10px #ff942e}
+@keyframes shinrapulse{from{transform:scale(1)}to{transform:scale(1.08)}}
 #fuse.ready em{color:var(--paper)}
 #fuse::after{content:"";position:absolute;inset:0;border-radius:10px;background:conic-gradient(#090c12d8 calc(var(--cd,0)*360deg),transparent 0)}
 #realm{width:68px;height:68px;--p:0;background:conic-gradient(var(--gold) calc(var(--p)*1%),#ffffff18 0);border-radius:10px}
@@ -292,6 +303,41 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:none;
 .pcard span{font-size:11.5px;line-height:1.35;color:var(--muted)}
 .pcard.rare{background:linear-gradient(165deg,#2a193cf2,#140d20f6);box-shadow:0 10px 26px #7832c855,inset 0 0 0 1.5px #d47aff}.pcard.rare b{color:#ffe066}.pcard.rare u{background:#c85cff;color:#fff}
 .pcard.vip{background:linear-gradient(165deg,#0f263ef2,#18101cf6);box-shadow:0 10px 28px #38cfff55,inset 0 0 0 1.5px #4ae8ff}.pcard.vip b{color:#7af2ff}
+
+/* 4 hệ Thẻ Kỹ Năng + Build HUD 5 ô */
+.cat-tag{display:inline-block;padding:2px 7px;border-radius:4px;font:700 10px/1.2 var(--ui);letter-spacing:.06em;text-transform:uppercase;background:#ffffff14;color:var(--cc,#e8ad4f);border:1px solid color-mix(in srgb,var(--cc,#e8ad4f) 45%,transparent)}
+.card-formula{font:700 12px/1.3 var(--ui);color:#f7f4ec;background:#00000038;padding:4px 7px;border-radius:5px;width:100%;box-sizing:border-box;border-left:2px solid var(--cc,#e8ad4f);text-align:left}
+.pcard.cat-synergy,.slip.cat-synergy{--cc:#f5be4f;background:linear-gradient(165deg,#1d2336f5,#101420f7);box-shadow:0 10px 24px #000a,inset 0 0 0 1.5px #f5be4f66}
+.pcard.cat-morph,.slip.cat-morph{--cc:#3ce3a0;background:linear-gradient(165deg,#102926f5,#0a1718f7);box-shadow:0 10px 24px #000a,inset 0 0 0 1.5px #3ce3a066}
+.pcard.cat-vow,.slip.cat-vow{--cc:#ff4b72;background:linear-gradient(165deg,#2e1222f5,#170a14f7);box-shadow:0 10px 28px #c8204855,inset 0 0 0 1.5px #ff4b7299}
+.pcard.cat-phys,.slip.cat-phys{--cc:#9eb5d4;background:linear-gradient(165deg,#1b2230f5,#10141ef7);box-shadow:0 10px 24px #000a,inset 0 0 0 1.5px #9eb5d455}
+.pcard.cat-synergy b,.slip.cat-synergy b{color:#ffd26a}
+.pcard.cat-morph b,.slip.cat-morph b{color:#5ef2b6}
+.pcard.cat-vow b,.slip.cat-vow b{color:#ff6a8b}
+.pcard.cat-phys b,.slip.cat-phys b{color:#c4d6ef}
+.pcard.cat-vow u,.slip.cat-vow u{background:#ff4b72;color:#fff}
+.pcard.cat-morph u,.slip.cat-morph u{background:#3ce3a0;color:#081612}
+.pcard .card-desc,.slip .card-desc{font-size:11px;line-height:1.35;color:var(--muted)}
+#pvp-draft{width:min(620px,94vw)}
+.pcard{padding:11px 10px;gap:5px}
+.slip{width:min(30vw,240px);min-height:min(46vh,290px);padding:18px 14px;gap:8px}
+#build-hud{display:flex;gap:6px;margin-top:4px;pointer-events:auto}
+.bslot{position:relative;width:38px;height:38px;border-radius:6px;background:#0a0f18cc;border:1px solid #ffffff1c;display:grid;place-content:center;color:#4a5568;font:400 19px/1 var(--brush);transition:transform .16s,box-shadow .16s,border-color .16s;cursor:default}
+.bslot.filled{color:var(--cc,#e8ad4f);border-color:color-mix(in srgb,var(--cc,#e8ad4f) 68%,transparent);background:linear-gradient(155deg,color-mix(in srgb,var(--cc,#e8ad4f) 22%,#0e131e),#0a0e16e8);box-shadow:0 3px 10px #0008}
+.bslot.cat-synergy{--cc:#f5be4f}.bslot.cat-morph{--cc:#3ce3a0}.bslot.cat-vow{--cc:#ff4b72}.bslot.cat-phys{--cc:#9eb5d4}
+.bslot u{position:absolute;right:2px;bottom:1px;font:700 9px/1 var(--ui);color:#ffffff80;text-decoration:none}
+.bslot.proc{animation:bproc .48s cubic-bezier(.2,1.25,.4,1)}
+@keyframes bproc{0%{transform:scale(1.28);box-shadow:0 0 18px 2px var(--cc,#e8ad4f),inset 0 0 0 1.5px #fff}100%{transform:scale(1)}}
+#pvp-draft-rep,#fortune-rep{display:none;flex-direction:column;align-items:center;gap:6px;width:100%;margin-top:4px;background:var(--surface-hi);padding:10px 12px;border-radius:8px;box-shadow:0 8px 22px #000a}
+#pvp-draft-rep.on,#fortune-rep.on{display:flex}
+.rep-hd{font:700 12px/1.25 var(--ui);color:#ff8a92}
+.rep-row{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;width:100%}
+.rep-btn{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:6px;background:#121826;color:var(--paper);border:1px solid color-mix(in srgb,var(--cc,#e8ad4f) 60%,transparent);font:600 12px/1.2 var(--ui);cursor:pointer;transition:transform .12s,background .12s}
+.rep-btn:hover{transform:translateY(-2px);background:#202b40}
+.rep-btn b{font:400 18px/1 var(--brush);color:var(--cc,#e8ad4f)}
+.rep-btn u{padding:1px 5px;border-radius:3px;background:var(--cc,#e8ad4f);color:#0b0e14;font:700 10.5px/1.2 var(--ui);text-decoration:none}
+.rep-cancel{padding:6px 12px;border-radius:6px;background:#ffffff14;color:var(--muted);font:700 11.5px/1.2 var(--ui);cursor:pointer}
+.rep-cancel:hover{background:#ffffff24;color:var(--paper)}
 
 /* Chat tổng PvP (giữa cạnh trái, trong suốt + chữ tương phản cao) */
 #pvp-chat{position:fixed;left:max(14px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);z-index:16;width:clamp(230px,26vw,340px);display:none;flex-direction:column;gap:6px;pointer-events:none}

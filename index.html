@@ -32,6 +32,7 @@
       <div class="bar-track guard"><i id="gb"></i></div>
     </div>
     <div id="status-fx"></div>
+    <div id="build-hud" aria-label="Thẻ kỹ năng đang mang"></div>
   </div>
   <div id="info"><div id="wv"></div><div id="left"></div><div id="chain"></div></div>
   <button id="pausebtn" aria-label="Tạm dừng"><i></i><i></i></button>
@@ -54,6 +55,7 @@
   <div id="pvp-draft">
     <div class="pvp-draft-hd"><span id="pvp-draft-title">CHỌN 1 THẺ BÀI (Phím Z / X / C)</span><em id="pvp-draft-q"></em></div>
     <div id="pvp-draft-cards"></div>
+    <div id="pvp-draft-rep"></div>
   </div>
   <div id="pvp-chat" aria-live="polite">
     <div id="pvp-chat-log"></div>
@@ -69,6 +71,7 @@
     <div class="clash-labels"><span id="clash-l">BẠN</span><span id="clash-r">ĐỐI THỦ</span></div>
   </div>
   <div id="ret"><svg viewBox="0 0 38 38"><path d="M19 2a17 17 0 0 1 12 5M36 19a17 17 0 0 1-5 12M19 36a17 17 0 0 1-12-5M2 19A17 17 0 0 1 7 7"/></svg><i></i><div id="bf-ring" aria-hidden="true"></div><div id="hitm"></div><div id="threats"></div></div>
+  <div id="lock-ret" aria-hidden="true"><i></i><span></span></div>
   <div id="ann" aria-live="polite"><span id="annk" lang="ja"></span><span id="annt"></span><span id="anns"></span></div>
   <div id="hint" role="status"></div>
   <div id="names"><b id="sname"></b><span>Dung hợp: <span id="fname"></span></span></div>
@@ -88,7 +91,7 @@
     <div id="best"></div>
     <div class="row"><button class="main" id="cont" style="display:none"></button><button class="main" id="play">Bước vào đền</button><button class="alt" id="pvpbtn">Đấu Trực Tuyến (1v1 / 2v2)</button></div>
     <ul id="keys">
-      <li class="k"><b>WASD</b> di chuyển &amp; đổi thế đánh</li><li class="k"><b>1–7</b> đổi ấn chú</li><li class="k"><b>Chuột trái</b> Nhẫn Thuật (hết mana tự đấm)</li><li class="k"><b>Chuột phải</b> Thể Thuật (S+Đấm hất tung)</li><li class="k"><b>E</b> Dung Hợp (giữ tụ lực)</li><li class="k"><b>F</b> Đỡ / Nhấp phản đòn (Parry)</li><li class="k"><b>Shift</b> Lướt / Truy Kích / Thế Thân</li><li class="k"><b>Space</b> Nhảy / Không Chiến</li><li class="k"><b>Q / R</b> Lãnh Địa</li>
+      <li class="k"><b>WASD</b> di chuyển &amp; đổi thế đánh</li><li class="k"><b>1–7</b> đổi ấn chú</li><li class="k"><b>Chuột trái</b> Nhẫn Thuật (hết mana tự đấm)</li><li class="k"><b>Chuột phải</b> Thể Thuật (S+Đấm hất tung)</li><li class="k"><b>E</b> Dung Hợp (giữ tụ lực)</li><li class="k"><b>F</b> Đỡ / Nhấp phản đòn (Parry)</li><li class="k"><b>Shift</b> Lướt / Truy Kích / Thế Thân</li><li class="k"><b>Space</b> Nhảy / Không Chiến</li><li class="k"><b>Tab / Chuột giữa</b> Khóa mục tiêu mềm</li><li class="k"><b>Q / R</b> Lãnh Địa</li>
       <li class="t"><b>Ngón trái</b> di chuyển</li><li class="t"><b>Ngón phải</b> xoay góc nhìn và tung chiêu</li><li class="t"><b>1 đến 7</b> đổi ấn chú</li><li class="t"><b>Dung Hợp</b> kết hợp hai ấn gần nhất</li>
     </ul>
   </footer>
@@ -97,7 +100,7 @@
   <div class="set"><label for="o-sens">Tốc độ xoay camera<input id="o-sens" type="range" min=".3" max="2.2" step=".05" data-opt="sens"></label><label for="o-fov">Góc nhìn (FOV)<span class="ctl"><input id="o-fov" type="range" min="72" max="105" step="1" data-opt="fov"><span class="val" data-val="fov">88°</span></span></label><label for="o-gfx">Đồ họa<select id="o-gfx" data-opt="gfx"><option value="low">Mượt (iGPU)</option><option value="mid">Cân bằng</option><option value="high">Cao (Card rời)</option></select></label><label for="o-perf">Hiện FPS / GPU (F3)<input id="o-perf" type="checkbox" data-opt="showPerf"></label><label for="o-snd">Âm thanh<input id="o-snd" type="checkbox" data-opt="sound"></label><label for="o-vol">Âm lượng tổng<span class="ctl"><input id="o-vol" type="range" min="0" max="1" step=".05" data-opt="vol"><span class="val" data-val="vol">80%</span></span></label><label for="o-bgm">Nhạc nền<span class="ctl"><input id="o-bgm" type="range" min="0" max="1" step=".05" data-opt="bgmVol"><span class="val" data-val="bgmVol">55%</span></span></label><label for="o-sfx">Hiệu ứng<span class="ctl"><input id="o-sfx" type="range" min="0" max="1" step=".05" data-opt="sfxVol"><span class="val" data-val="sfxVol">100%</span></span></label><label for="o-fl">Chớp sáng đòn đánh<input id="o-fl" type="checkbox" data-opt="flashes"></label></div>
   <p id="savemsg" style="min-height:1.2em;color:var(--gold);font-size:13px"></p>
   <div class="row"><button class="main" id="resume">Tiếp tục</button><button class="alt" id="savebtn">Lưu tiến trình</button><button class="alt" id="quit">Rời ngôi đền</button></div></section>
-<section class="screen panel" id="fortune"><h2>Rút Quẻ Tăng Sức Mạnh</h2><p>Chọn một quẻ ấn để cường hóa chú thuật cho đợt tiếp theo.</p><div id="slips"></div></section>
+<section class="screen panel" id="fortune"><h2>Chọn Thẻ Kỹ Năng</h2><p id="fortune-sub">Chọn 1 thẻ biến đổi chiêu thức hoặc liên kết Thể Thuật × Nhẫn Thuật (tối đa 5 ô build).</p><div id="slips"></div><div id="fortune-rep"></div></section>
 <section class="screen panel" id="over"><h2>Đèn Đền Đã Tắt</h2><p id="over-line"></p><div class="row"><button class="main" id="again">Thử lại</button><button class="alt" id="over-load" style="display:none"></button><button class="alt" id="go-title">Về cổng đền</button></div></section>
 <section class="screen panel" id="win"><h2>Ngôi Đền Vẫn Đứng Vững</h2><p id="win-kills"></p><p>Ác Linh Đa Diện đã bị tiêu diệt, nhưng màn đêm vẫn còn dài.</p><div class="row"><button class="main" id="endless">Tiếp tục chiến đấu</button></div></section>
 <section class="screen panel" id="pvp-lobby">

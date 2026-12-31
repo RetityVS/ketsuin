@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { CARDS, CARD_BY_ID, CARD_CATS, MAX_BUILD_SLOTS, rollCardChoices } from './cards.js';
 window.__kBooted = true;
 
 const DEV = window.__dev || null;
@@ -2620,8 +2621,135 @@ const shots = [];               // player projectiles and standing effects
 const orbs = [];                // hostile projectiles
 const timers = [];
 const after = (s, f) => timers.push({ t: s, f });
-const player = { pos: V3(0, 0, 13), vel: V3(), imp: V3(), yaw: 0, pitch: .04, y: 0, vy: 0, hp: 100, ki: 100, realm: 0, dash: 2, dashT: 0, dashCd: 0, inv: 0, cd: 0, fcd: 0, sign: 0, prev: 3, alive: true, chain: 0, chainT: 0, stepT: 0, rooted: 0, slowT: 0, burnT: 0, burnTick: 0, amaterasuT: 0, amaterasuTick: 0, frozeT: 0, frozeImmT: 0, stunT: 0, shockT: 0, pullT: 0, domainType: 'shrine', meleeStep: 0, meleeResetT: 0, zoneT: 0, bfStreak: 0, chainWinT: 0, chainDmgT: 0, chaseT: 0, chaseTarget: null, airStep: 0, airHangT: 0, guard: 100, guardOn: false, parryWinT: 0, parryCd: 0, guardBreakT: 0, subWinT: 0, subCd: 0, lastAttacker: null };
-let mods; const freshMods = () => ({ hp: 100, ki: 100, regen: 2.5, dash: 2, fcd: 1, dmg: 1, speed: 1, realm: 1, leech: 0, crit: .06, pyreR: 1, burn: 1, chains: 2, thunder: 1, fangs: 1, freeze: 1, blades: 1, pull: 1, pearls: 1, kiCost: 1, chargeSpd: 1, blackFlash: 0, hpRegen: 0, redPow: 1, fuseDmg: 1, fuseDur: 1, echo: 0, clashPow: 1, dashDr: 0 });
+const player = { pos: V3(0, 0, 13), vel: V3(), imp: V3(), yaw: 0, pitch: .04, y: 0, vy: 0, hp: 100, ki: 100, realm: 0, dash: 2, dashT: 0, dashCd: 0, inv: 0, cd: 0, fcd: 0, sign: 0, prev: 3, alive: true, chain: 0, chainT: 0, stepT: 0, rooted: 0, slowT: 0, burnT: 0, burnTick: 0, amaterasuT: 0, amaterasuTick: 0, frozeT: 0, frozeImmT: 0, stunT: 0, shockT: 0, pullT: 0, timeStoppedT: 0, domainType: 'shrine', meleeStep: 0, meleeResetT: 0, zoneT: 0, bfStreak: 0, chainWinT: 0, chainDmgT: 0, chaseT: 0, chaseTarget: null, lockTarget: null, airStep: 0, airHangT: 0, guard: 100, guardOn: false, parryWinT: 0, parryCd: 0, guardBreakT: 0, subWinT: 0, subCd: 0, lastAttacker: null, cards: [], cardEcho: 0 };
+let mods; const freshMods = () => ({ hp: 100, ki: 100, regen: 2.5, dash: 2, fcd: 1, dmg: 1, speed: 1, realm: 1, leech: 0, crit: .06, pyreR: 1, burn: 1, chains: 2, thunder: 1, fangs: 1, freeze: 1, blades: 1, pull: 1, pearls: 1, kiCost: 1, chargeSpd: 1, blackFlash: 0, hpRegen: 0, redPow: 1, fuseDmg: 1, fuseDur: 1, echo: 0, clashPow: 1, dashDr: 0, guardMax: 100 });
+const hasCard = id => player.cards.includes(id);
+function recalcCardStats() {
+  const baseHp = pvp.active ? 350 : 100;
+  const oldHp = mods.hp;
+  mods.hp = hasCard('vow_phantom') ? Math.round(baseHp * .80) : baseHp;
+  if (mods.hp < oldHp) player.hp = Math.min(player.hp, mods.hp);
+  mods.dash = hasCard('phys_footwork') ? 3 : 2;
+  player.dash = Math.min(mods.dash, player.dash);
+  mods.speed = hasCard('phys_footwork') ? 1.10 : 1;
+  const oldGMax = mods.guardMax || 100;
+  mods.guardMax = hasCard('phys_iron') ? 135 : 100;
+  if (mods.guardMax > oldGMax) player.guard = Math.min(mods.guardMax, player.guard + (mods.guardMax - oldGMax));
+  else player.guard = Math.min(mods.guardMax, player.guard);
+}
+function renderBuildHud() {
+  const box = el('build-hud');
+  if (!box) return;
+  let html = '';
+  for (let i = 0; i < MAX_BUILD_SLOTS; i++) {
+    const id = player.cards[i];
+    const c = id ? CARD_BY_ID[id] : null;
+    if (c) {
+      const cat = CARD_CATS[c.cat];
+      html += `<div class="bslot filled ${cat.cls}" data-slot="${i}" title="${c.name} [${cat.label}] — ${c.formula}">${c.k}<u>${i + 1}</u></div>`;
+    } else {
+      html += `<div class="bslot" data-slot="${i}" title="Ô thẻ trống (${i + 1}/${MAX_BUILD_SLOTS})">·<u>${i + 1}</u></div>`;
+    }
+  }
+  box.innerHTML = html;
+}
+function procCard(id) {
+  const idx = player.cards.indexOf(id);
+  if (idx < 0) return;
+  const n = el('build-hud')?.children[idx];
+  if (!n) return;
+  n.classList.remove('proc');
+  void n.offsetWidth;
+  n.classList.add('proc');
+}
+function equipCard(card, replaceIdx = -1) {
+  if (!card) return;
+  const prevDash = mods.dash;
+  if (replaceIdx >= 0 && replaceIdx < player.cards.length) player.cards[replaceIdx] = card.id;
+  else if (player.cards.length < MAX_BUILD_SLOTS) player.cards.push(card.id);
+  else return;
+  recalcCardStats();
+  if (mods.dash > prevDash) player.dash = Math.min(mods.dash, player.dash + (mods.dash - prevDash));
+  renderBuildHud();
+  procCard(card.id);
+  hands.energy = Math.max(hands.energy, 2.0);
+  feel.fov = Math.max(feel.fov, 4.5);
+  if (card.cat === 'vow') spawnVowSealFx(handPoint(), 1.25);
+  hud.announce(card.k, card.name, 1.45, card.formula);
+}
+
+/* ---------- Sculta 3D Props (.glb preloader + combat FX helpers) ---------- */
+const SCULTA_PROPS = {};
+const _scultaEmissive = {
+  ofuda_crimson: [0xff3b28, 1.2],
+  seal_gold: [0xffc238, 1.1],
+  wind_emerald: [0x38ff9e, 1.6],
+  wind_silver: [0x9efce0, 0.35],
+  frost_core: [0xbef6ff, 1.5],
+  ice_crystal: [0x5cd8ff, 0.45],
+  ice_deep: [0x2692ff, 0.35],
+  vow_crimson: [0xff2858, 1.8],
+  vow_gold: [0xffbe42, 0.9],
+};
+{
+  const sl = new GLTFLoader();
+  for (const key of ['sub_log', 'wind_shuriken', 'frost_crystal', 'vow_talisman']) {
+    sl.load(`./models/${key}.glb`, gltf => {
+      const root = gltf.scene;
+      root.traverse(c => {
+        if (!c.isMesh || !c.material) return;
+        c.castShadow = false; c.receiveShadow = false;
+        const em = _scultaEmissive[c.material.name];
+        if (em) {
+          c.material.emissive = new THREE.Color(em[0]);
+          c.material.emissiveIntensity = em[1];
+        }
+      });
+      SCULTA_PROPS[key] = root;
+    }, undefined, err => { console.warn(`Sculta prop ${key}.glb không tải được:`, err); });
+  }
+}
+function cloneScultaProp(key, cloneMats = false) {
+  const src = SCULTA_PROPS[key];
+  if (!src) return null;
+  const g = src.clone(true);
+  if (cloneMats) {
+    g.traverse(c => { if (c.isMesh && c.material) c.material = c.material.clone(); });
+  }
+  return g;
+}
+function disposeScultaClone(g, ownsMats = false) {
+  if (!ownsMats) return;
+  g.traverse(c => { if (c.isMesh && c.material) c.material.dispose(); });
+}
+let _lastVowFxT = 0;
+function spawnVowSealFx(origin, sc = 1.0) {
+  const now = G.uReal.value;
+  if (now - _lastVowFxT < .65) return;
+  _lastVowFxT = now;
+  const m = cloneScultaProp('vow_talisman', true);
+  if (!m) return;
+  m.position.copy(origin);
+  m.scale.setScalar(.15 * sc);
+  m.lookAt(camera.position);
+  fx.add(m, .65, (k, dt) => {
+    const s = (.25 + .95 * easeOut(clamp(k * 2.6))) * sc;
+    m.scale.setScalar(s);
+    m.rotation.z += dt * 7.5;
+    m.position.y += dt * .45;
+    const op = 1 - smooth(.55, 1, k);
+    m.traverse(c => { if (c.isMesh && c.material) { c.material.transparent = true; c.material.opacity = op; } });
+  }, () => disposeScultaClone(m, true));
+}
+function spawnFrostCrystalWall(q) {
+  const m = cloneScultaProp('frost_crystal', true);
+  if (!m) return null;
+  m.position.set(q.x, -1.6, q.z);
+  m.rotation.y = rnd(TAU);
+  m.scale.setScalar(1.05);
+  scene.add(m);
+  return m;
+}
 const FW = V3(), RT = V3(), HANDP = V3();
 const realm = { on: false, t: 0, type: 'hands', shrine: false, slashT: 0, dmgT: 0 }, still = { t: 0 }, charge = { on: false, sign: -1, t: 0, max: 1.35, announced: false };
 const fcharge = { on: false, key: null, t: 0, max: 1.65, voicePlayed: false, phase: 0, stopVoice: null };
@@ -2672,7 +2800,15 @@ function hurt(e, dmg, o = {}) {
     if (o.quiet && now - (e.pvpTickT || 0) < (o.fuse ? .32 : .24)) return;
     if (o.quiet) e.pvpTickT = now;
     let raw = dmg * mods.dmg * (o.fuse ? mods.fuseDmg : 1) * (!o.melee && player.chainDmgT > 0 ? 1.25 : 1);
-    if (!o.melee && !o.quiet && !e.dead) { player.chaseTarget = e; player.chaseT = 1.25; }
+    if (!o.melee && player.chainDmgT > 0 && hasCard('vow_cqc')) o = { ...o, guardDmg: Math.max(36, (o.guardDmg || 20) * 2) };
+    if (o.sign === 0 && hasCard('fire_detonate') && !o.detonate) e._fireMark = G.uReal.value + 5.0;
+    if (o.melee && hasCard('fire_detonate') && (e._fireMark || 0) > G.uReal.value) {
+      e._fireMark = 0; procCard('fire_detonate');
+      const fc = e.center(); fireBlast(fc, 3.6);
+      blast(fc, 3.6, 34, { sign: 0, knock: 8, lift: 5.5, burn: 2.5, stun: .38, col: COL.fire, detonate: true });
+      player.chainWinT = Math.max(player.chainWinT, 1.35);
+    }
+    if (!o.melee && !o.quiet && !e.dead) { player.chaseTarget = e; player.chaseT = Math.max(player.chaseT, 1.25); }
     let big = !!o.blackFlash;
     if (!o.melee && Math.random() < mods.crit) {
       big = true;
@@ -2696,7 +2832,15 @@ function hurt(e, dmg, o = {}) {
   }
   if (pvp.active && e.pvpNpcId) {
     let raw = dmg * mods.dmg * (o.fuse ? mods.fuseDmg : 1) * (!o.melee && player.chainDmgT > 0 ? 1.25 : 1);
-    if (!o.melee && !o.quiet && !e.dead) { player.chaseTarget = e; player.chaseT = 1.25; }
+    if (!o.melee && player.chainDmgT > 0 && hasCard('vow_cqc')) o = { ...o, guardDmg: Math.max(36, (o.guardDmg || 20) * 2) };
+    if (o.sign === 0 && hasCard('fire_detonate') && !o.detonate) e._fireMark = G.uReal.value + 5.0;
+    if (o.melee && hasCard('fire_detonate') && (e._fireMark || 0) > G.uReal.value) {
+      e._fireMark = 0; procCard('fire_detonate');
+      const fc = e.center(); fireBlast(fc, 3.6);
+      blast(fc, 3.6, 34, { sign: 0, knock: 8, lift: 5.5, burn: 2.5, stun: .38, col: COL.fire, detonate: true });
+      player.chainWinT = Math.max(player.chainWinT, 1.35);
+    }
+    if (!o.melee && !o.quiet && !e.dead) { player.chaseTarget = e; player.chaseT = Math.max(player.chaseT, 1.25); }
     let big = !!o.blackFlash;
     if (!o.melee && Math.random() < mods.crit) { big = true; raw *= mods.blackFlash > 0 ? 1.65 : 1.5; }
     if (e.froze > 0 && o.sign !== 2) { raw *= 1.5; shatter(e); big = true; }
@@ -2722,6 +2866,13 @@ function hurt(e, dmg, o = {}) {
     return;
   }
   dmg *= mods.dmg * (!o.melee && player.chainDmgT > 0 ? 1.25 : 1); if (o.fuse) dmg *= mods.fuseDmg;
+  if (o.sign === 0 && hasCard('fire_detonate') && !o.detonate) e._fireMark = G.uReal.value + 5.0;
+  if (o.melee && hasCard('fire_detonate') && (e._fireMark || 0) > G.uReal.value) {
+    e._fireMark = 0; procCard('fire_detonate');
+    const fc = e.center(); fireBlast(fc, 3.6);
+    blast(fc, 3.6, 34, { sign: 0, knock: 8, lift: 5.5, burn: 2.5, stun: .38, col: COL.fire, detonate: true });
+    player.chainWinT = Math.max(player.chainWinT, 1.35);
+  }
   if (!o.melee && !o.quiet && !e.dead) { player.chaseTarget = e; player.chaseT = 1.25; }
   let big = !!o.blackFlash;
   if (!o.melee && Math.random() < mods.crit) {
@@ -2888,33 +3039,50 @@ function castFuga(chargePct = 1) {
   });
   scene.add(g);
 }
+const frostWalls = [];
 const CAST = [
   function pyre(chargePct = 0) {
     if (realm.on && realm.shrine && chargePct >= .28) { castFuga(chargePct); return; }
     hands.play([['push2', .075, 1, 0], ['hold', .15]]); hands.kick = .7; after(.05, () => {
-      const p = handPoint(), t = aim(60, .06), v = t.p.clone().sub(p).normalize().multiplyScalar(34), m = mesh('ball', fx.mat('fire'), p, .30); m.material.uniforms.uSeed.value = Math.random(); const lt = flashLight(p, C(1, .46, .14), 46, 3, m.position, 2); if (lt) lt.hold = true; const id = lt?.id; sfx.fire();
-      shots.push({ p, v, life: 2.2, upd(s, dt) { m.position.copy(s.p); m.scale.setScalar(.30 + .05 * Math.sin(G.uTime.value * 30)); for (let i = 0; i < 3; i++) { const b = Math.random() * dt; PT.add(s.p.x - s.v.x * b + rnd(-.1, .1), s.p.y - s.v.y * b + rnd(-.1, .1), s.p.z - s.v.z * b + rnd(-.1, .1), s.v.x * .10 + rnd(-.7, .7), s.v.y * .1 + rnd(-.2, 1.2), s.v.z * .10 + rnd(-.7, .7), rnd(.22, .5), .52, .12, P_FLAME, COL.hot, 3.4, COL.ember, .6, .9, { g: -2 }); } if (Math.random() < .5) PT.add(s.p.x, s.p.y, s.p.z, rnd(-1, 1), rnd(0, 1.6), rnd(-1, 1), rnd(.5, 1.1), .05, .01, P_GLOW, COL.hot, 6, COL.ember, 1, 1, { turb: 1, g: -1 }); },
-        hit(s) { scene.remove(m); m.material.dispose(); if (lt && lt.id === id) { lt.hold = false; lt.life = 0; } const R = 3.3 * mods.pyreR; fireBlast(s.p, R); blast(s.p, R, 44, { sign: 0, knock: 7, burn: 3, col: COL.fire, stun: .25 }); } }); scene.add(m);
+      const volley = hasCard('pyre_volley'), focus = hasCard('vow_focus'), cqc = hasCard('vow_cqc');
+      const spd = (volley ? 15 : 34) * (focus ? 1.45 : 1);
+      const life = (volley ? 3.4 : 2.2) * (cqc ? .55 : 1);
+      const p = handPoint(), t = aim(cqc ? 32 : 60, .06), v = t.p.clone().sub(p).normalize().multiplyScalar(spd), m = mesh('ball', fx.mat('fire'), p, volley ? .46 : .30); m.material.uniforms.uSeed.value = Math.random(); const lt = flashLight(p, C(1, .46, .14), 46, 3, m.position, 2); if (lt) lt.hold = true; const id = lt?.id; sfx.fire();
+      if (focus) procCard('vow_focus');
+      shots.push({ p, v, life, volley, kicked: false, bigVolley: false, r: volley ? .52 : .35, upd(s, dt) { m.position.copy(s.p); m.scale.setScalar((s.bigVolley ? .56 : volley ? .46 : .30) + .05 * Math.sin(G.uTime.value * 30)); for (let i = 0; i < 3; i++) { const b = Math.random() * dt; PT.add(s.p.x - s.v.x * b + rnd(-.1, .1), s.p.y - s.v.y * b + rnd(-.1, .1), s.p.z - s.v.z * b + rnd(-.1, .1), s.v.x * .10 + rnd(-.7, .7), s.v.y * .1 + rnd(-.2, 1.2), s.v.z * .10 + rnd(-.7, .7), rnd(.22, .5), .52, .12, P_FLAME, COL.hot, 3.4, COL.ember, .6, .9, { g: -2 }); } if (Math.random() < .5) PT.add(s.p.x, s.p.y, s.p.z, rnd(-1, 1), rnd(0, 1.6), rnd(-1, 1), rnd(.5, 1.1), .05, .01, P_GLOW, COL.hot, 6, COL.ember, 1, 1, { turb: 1, g: -1 }); },
+        hit(s) { scene.remove(m); m.material.dispose(); if (lt && lt.id === id) { lt.hold = false; lt.life = 0; } const R = 3.3 * mods.pyreR * (s.bigVolley ? 1.65 : 1); fireBlast(s.p, R); blast(s.p, R, s.bigVolley ? 68 : 44, { sign: 0, knock: s.bigVolley ? 13 : 7, burn: 3, col: COL.fire, stun: s.bigVolley ? .5 : .25, guardDmg: s.bigVolley ? 55 : focus ? 48 : 20 }); } }); scene.add(m);
     });
   },
   function thunder() {
     if (hands.name !== 'point') hands.play([['point', .05, 1, 0], ['hold', .22]]); else { hands.q = [['hold', .22]]; hands.t = Math.min(hands.t, .5); } hands.kick = .35;
-    const p = handPoint(), t = aim(28, .16), end = t.e ? t.p : t.d < 28 ? t.p : camera.position.clone().addScaledVector(FW, 24); const live = b => handPoint(b.a);
-    bolts.add(p, end, { w: .13, life: .20, k: 3.6, jag: .042, forks: 2, live }); bolts.add(p, end, { w: .06, life: .14, k: 3, jag: .075, live }); flashLight(end, C(.55, .74, 1), 60, .2); flashLight(p, C(.55, .74, 1), 16, .14); sfx.zap();
+    const maxR = hasCard('vow_cqc') ? 16 : 28, focus = hasCard('vow_focus');
+    const p = handPoint(), t = aim(maxR, .16), end = t.e ? t.p : t.d < maxR ? t.p : camera.position.clone().addScaledVector(FW, maxR - 4); const live = b => handPoint(b.a);
+    bolts.add(p, end, { w: focus ? .18 : .13, life: .20, k: 3.6, jag: .042, forks: focus ? 0 : 2, live }); bolts.add(p, end, { w: .06, life: .14, k: 3, jag: .075, live }); flashLight(end, C(.55, .74, 1), 60, .2); flashLight(p, C(.55, .74, 1), 16, .14); sfx.zap();
     burst(7, end, { t: P_SPARK, a: COL.white, ka: 8, b: COL.bolt, kb: 2, s0: .025, s1: .055, e: .01, v0: 3, v1: 10, g: 10, st: .5, l0: .2, l1: .5 }); PT.add(end.x, end.y, end.z, 0, 0, 0, .12, 1.1, 1.8, P_GLOW, COL.bolt, 4, COL.bolt, 0, 1);
-    if (t.e) { let c = t.e; const seen = new Set([c]); hurt(c, 15 * mods.thunder, { sign: 1, stun: .34, col: COL.bolt, dir: FW, knock: 1.2 }); for (let i = 0; i < mods.chains; i++) { const from = c.center(); let n = null, bd = 7.5; for (const e of yok) if (!e.dead && !seen.has(e)) { const d = e.center(_p).distanceTo(from); if (d < bd) { bd = d; n = e; } } if (!n) break; seen.add(n); bolts.add(from, n.center(), { w: .10, life: .22, k: 3, forks: 1 }); hurt(n, 10 * mods.thunder, { sign: 1, stun: .28, col: COL.bolt, quiet: i > 1 }); c = n; } } else if (end.y < .3) decals.add(D_SCORCH, end.x, end.z, .9, 3, COL.bolt);
+    if (t.e) {
+      let c = t.e; const seen = new Set([c]);
+      if (hasCard('bolt_chase')) { c._boltMark = G.uReal.value + 4.0; player.chaseTarget = c; player.chaseT = Math.max(player.chaseT, 3.2); }
+      hurt(c, (focus ? 22 : 15) * mods.thunder, { sign: 1, stun: .34, col: COL.bolt, dir: FW, knock: 1.2, guardDmg: focus ? 48 : 14 });
+      if (!focus) {
+        for (let i = 0; i < mods.chains; i++) { const from = c.center(); let n = null, bd = 7.5; for (const e of yok) if (!e.dead && !seen.has(e)) { const d = e.center(_p).distanceTo(from); if (d < bd) { bd = d; n = e; } } if (!n) break; seen.add(n); bolts.add(from, n.center(), { w: .10, life: .22, k: 3, forks: 1 }); hurt(n, 10 * mods.thunder, { sign: 1, stun: .28, col: COL.bolt, quiet: i > 1 }); c = n; }
+      } else procCard('vow_focus');
+    } else if (end.y < .3) decals.add(D_SCORCH, end.x, end.z, .9, 3, COL.bolt);
   },
   function frost() {
     hands.play([['raise', .10, 1, 0], ['hold', .24]]); sfx.ice(); const f = V3(FW.x, 0, FW.z).normalize(), t = aim(20, .12); if (t.e) f.set(t.p.x - player.pos.x, 0, t.p.z - player.pos.z).normalize();
-    for (let l = 0; l < mods.fangs; l++) { const off = l === 0 ? 0 : (l % 2 ? 1 : -1) * Math.ceil(l / 2) * .34, a = Math.atan2(f.x, f.z) + off, d = V3(Math.sin(a), 0, Math.cos(a)), hitSet = new Set(), o = player.pos.clone();
-      for (let i = 0; i < 11; i++) after(.07 + i * .032, () => { const q = V3(o.x + d.x * (2.0 + i * 1.25), 0, o.z + d.z * (2.0 + i * 1.25)); if (Math.hypot(q.x, q.z) > 27) return; const h = 1.0 + i * .095; iceBurst(q, 3, .42, h * .7, h * 1.35, 2.3, 0); decals.add(D_FROST, q.x, q.z, 2.6, 5, COL.frost); burst(4, V3(q.x, .3, q.z), { t: P_SMOKE, a: COL.steam, ka: .55, b: COL.frost, kb: .2, add: .15, s0: .5, s1: .9, e: 1.9, v0: .4, v1: 1.6, l0: .5, l1: 1.1, up: 1 }); burst(3, V3(q.x, .5, q.z), { t: P_SHARD, a: COL.ice, ka: 1.5, b: COL.ice, kb: .7, add: .5, s0: .04, s1: .1, e: .03, v0: 2, v1: 6, g: 10, l0: .4, l1: .8, up: 1 }); if (i % 3 === 0) { flashLight(V3(q.x, 1, q.z), C(.4, .8, 1), 30, .4); shake(.07); sfx.crack(q); } for (const e of near(V3(q.x, .8, q.z), 1.05)) if (!hitSet.has(e)) { hitSet.add(e); hurt(e, 34, { sign: 2, freeze: 2.4, col: COL.ice, lift: 1.5 }); } }); }
+    const wall = hasCard('frost_wall'), focus = hasCard('vow_focus'), cqc = hasCard('vow_cqc');
+    const lanes = focus ? 1 : mods.fangs, steps = cqc ? 6 : 11;
+    if (wall) procCard('frost_wall');
+    for (let l = 0; l < lanes; l++) { const off = l === 0 ? 0 : (l % 2 ? 1 : -1) * Math.ceil(l / 2) * .34, a = Math.atan2(f.x, f.z) + off, d = V3(Math.sin(a), 0, Math.cos(a)), hitSet = new Set(), o = player.pos.clone();
+      for (let i = 0; i < steps; i++) after(.07 + i * .032, () => { const q = V3(o.x + d.x * (2.0 + i * 1.25), 0, o.z + d.z * (2.0 + i * 1.25)); if (Math.hypot(q.x, q.z) > 27) return; const h = (1.0 + i * .095) * (wall ? 1.35 : 1); iceBurst(q, wall ? 4 : 3, wall ? .58 : .42, h * .7, h * 1.35, wall ? 3.2 : 2.3, 0); decals.add(D_FROST, q.x, q.z, 2.6, 5, COL.frost); burst(4, V3(q.x, .3, q.z), { t: P_SMOKE, a: COL.steam, ka: .55, b: COL.frost, kb: .2, add: .15, s0: .5, s1: .9, e: 1.9, v0: .4, v1: 1.6, l0: .5, l1: 1.1, up: 1 }); burst(3, V3(q.x, .5, q.z), { t: P_SHARD, a: COL.ice, ka: 1.5, b: COL.ice, kb: .7, add: .5, s0: .04, s1: .1, e: .03, v0: 2, v1: 6, g: 10, l0: .4, l1: .8, up: 1 }); if (wall && (i === 2 || i === 5)) frostWalls.push({ p: q.clone(), t: 3.2, age: 0, mesh: spawnFrostCrystalWall(q) }); if (i % 3 === 0) { flashLight(V3(q.x, 1, q.z), C(.4, .8, 1), 30, .4); shake(.07); sfx.crack(q); } for (const e of near(V3(q.x, .8, q.z), 1.05)) if (!hitSet.has(e)) { hitSet.add(e); hurt(e, 34, { sign: 2, freeze: 2.4, col: COL.ice, lift: 1.5, guardDmg: focus ? 48 : 22 }); } }); }
   },
   function wood() {
     hands.play([['wood', .09, 1, 0], ['hold', .22]]); sfx.woodCrack(handPoint());
-    const f = FWf().clone(), o = player.pos.clone(), t = aim(24, .12);
+    const f = FWf().clone(), o = player.pos.clone(), t = aim(24, .12), launch = hasCard('wood_launch');
     if (t.e) { f.set(t.p.x - o.x, 0, t.p.z - o.z).normalize(); }
     const hitSet = new Set();
-    for (let i = 0; i < 8; i++) {
+    const steps = hasCard('vow_cqc') ? 5 : 8;
+    for (let i = 0; i < steps; i++) {
       after(i * .038, () => {
         const d = 2.0 + i * 1.9, p = ground(V3(o.x + f.x * d + rnd(-.45, .45), 0, o.z + f.z * d + rnd(-.45, .45)));
         if (Math.hypot(p.x, p.z) > ARENA + 3) return;
@@ -2928,33 +3096,53 @@ const CAST = [
         }, () => sp.traverse(c => { c.geometry?.dispose?.(); }));
         if (i % 2 === 0) { sfx.woodCrack(p); shake(.08 * falloff(p)); }
         for (const e of near(V3(p.x, 1.0, p.z), 1.35)) if (!hitSet.has(e)) {
-          hitSet.add(e); hurt(e, 36, { sign: 3, slow: 2.2, stun: .38, lift: 3.6, col: COL.wood });
+          hitSet.add(e);
+          if (launch) { procCard('wood_launch'); if (!e.isPvp) { e.air = true; e.vy = Math.max(e.vy || 0, 9.5); } }
+          hurt(e, 36, { sign: 3, slow: 2.2, stun: .38, lift: launch ? 7.5 : 3.6, col: COL.wood });
         }
       });
     }
   },
   function gale() {
-    const alt = CAST.alt = !CAST.alt; hands.play([[alt ? 'slashA' : 'slashB', .075, 1, 0], ['hold', .09]]); sfx.wind(); const t = aim(34, .08), n = mods.blades;
-    for (let i = 0; i < n; i++) { const p = handPoint(), d = t.p.clone().sub(p).normalize().applyAxisAngle(V3(0, 1, 0), (i - (n - 1) / 2) * .13), m = mesh('cres', fx.mat('cres'), p, 1.25), roll = (alt ? 1 : -1) * rnd(.25, .6), hs = new Set(); scene.add(m);
-      shots.push({ p, v: d.multiplyScalar(38), life: .72, pierce: true, r: .9, hs, upd(s, dt) { m.position.copy(s.p); m.lookAt(_v1.copy(s.p).add(s.v)); m.rotateZ(roll); m.scale.setScalar(1.15 + (1 - s.life / .72) * .75); m.material.uniforms.uK.value = Math.min(1, s.life * 5); if (Math.random() < .8) { _d.set(rnd(-1, 1), rnd(-.25, .25), 0).applyQuaternion(m.quaternion).multiplyScalar(1.1); PT.add(s.p.x + _d.x, s.p.y + _d.y, s.p.z + _d.z, s.v.x * .3, s.v.y * .3 + .4, s.v.z * .3, .35, .05, .02, P_SPARK, COL.wind, 2.4, COL.wind, .3, 1, { st: .28, drag: 2 }); }
+    const alt = CAST.alt = !CAST.alt; hands.play([[alt ? 'slashA' : 'slashB', .075, 1, 0], ['hold', .09]]); sfx.wind();
+    const boom = hasCard('gale_boomerang'), focus = hasCard('vow_focus'), cqc = hasCard('vow_cqc');
+    const t = aim(cqc ? 19 : 34, .08), n = focus ? 1 : mods.blades;
+    const baseLife = (boom ? 1.05 : .72) * (cqc ? .55 : 1), spd = 38 * (focus ? 1.45 : 1);
+    if (focus) procCard('vow_focus');
+    for (let i = 0; i < n; i++) { const p = handPoint(), d = t.p.clone().sub(p).normalize().applyAxisAngle(V3(0, 1, 0), (i - (n - 1) / 2) * .13), m = mesh('cres', fx.mat('cres'), p, focus ? 1.55 : 1.25), roll = (alt ? 1 : -1) * rnd(.25, .6), hs = new Set(); scene.add(m);
+      const shu = (boom || focus) ? cloneScultaProp('wind_shuriken') : null;
+      if (shu) { shu.position.copy(p); shu.scale.setScalar(focus ? 1.15 : .92); scene.add(shu); }
+      shots.push({ p, v: d.multiplyScalar(spd), life: baseLife, pierce: true, r: .9, hs, boomT: 0, boomBack: false, upd(s, dt) {
+          if (boom) {
+            s.boomT += dt;
+            if (s.boomT >= .36 && !s.boomBack) { s.boomBack = true; s.hs.clear(); procCard('gale_boomerang'); }
+            if (s.boomBack) { _v2.set(player.pos.x, 1.3 + player.y, player.pos.z).sub(s.p).normalize().multiplyScalar(34); s.v.lerp(_v2, Math.min(1, dt * 10)); }
+          }
+          m.position.copy(s.p); m.lookAt(_v1.copy(s.p).add(s.v)); m.rotateZ(roll); m.scale.setScalar(1.15 + (1 - s.life / baseLife) * .75); m.material.uniforms.uK.value = Math.min(1, s.life * 5);
+          if (shu) { shu.position.copy(s.p); shu.rotation.y += dt * 24; shu.rotation.x = .22; }
+          if (Math.random() < .8) { _d.set(rnd(-1, 1), rnd(-.25, .25), 0).applyQuaternion(m.quaternion).multiplyScalar(1.1); PT.add(s.p.x + _d.x, s.p.y + _d.y, s.p.z + _d.z, s.v.x * .3, s.v.y * .3 + .4, s.v.z * .3, .35, .05, .02, P_SPARK, COL.wind, 2.4, COL.wind, .3, 1, { st: .28, drag: 2 }); }
           for (const o of orbs) if (!o.dead && !o.back && o.p.distanceTo(s.p) < 1.5) { o.back = true; o.v.copy(o.from && !o.from.dead ? o.from.center(_v2).sub(o.p).normalize() : FW).multiplyScalar(26); o.life = 2; burst(12, o.p, { t: P_SPARK, a: COL.wind, ka: 6, b: COL.wind, kb: 1, s0: .04, s1: .08, e: .01, v0: 3, v1: 9, st: .4, l0: .2, l1: .5 }); sfx.parry(o.p); player.realm = Math.min(100, player.realm + 4); } },
-        touch(e, s) { hurt(e, 21, { sign: 4, dir: _v3.copy(s.v).normalize().clone(), knock: 8, stun: .16, col: COL.wind }); const c = e.center(), q = mesh('plane', fx.mat('cut'), c); faceCam(q); q.rotateZ(roll + rnd(-.3, .3)); q.scale.set(1.5, .32, 1); fx.add(q, .16, k => q.material.uniforms.uK.value = (1 - k) * 1.6); }, hit() { scene.remove(m); m.material.dispose(); } }); }
+        touch(e, s) {
+          const kDir = s.boomBack ? V3(player.pos.x - e.pos.x, 0, player.pos.z - e.pos.z).normalize() : _v3.copy(s.v).normalize().clone();
+          hurt(e, focus ? 30 : 21, { sign: 4, dir: kDir, knock: s.boomBack ? 11 : 8, stun: .16, col: COL.wind, guardDmg: focus ? 48 : 16 });
+          const c = e.center(), q = mesh('plane', fx.mat('cut'), c); faceCam(q); q.rotateZ(roll + rnd(-.3, .3)); q.scale.set(1.5, .32, 1); fx.add(q, .16, k => q.material.uniforms.uK.value = (1 - k) * 1.6);
+        }, hit() { scene.remove(m); m.material.dispose(); if (shu) scene.remove(shu); } }); }
   },
   function voidSign(chargePct = 0) {
     if (chargePct >= .28) {
       hands.play([['push2', .10, 1, 0], ['hold', .22], ['crush', .16, 1, 0], ['hold', .12]]);
       const pw = 1.15 + chargePct * 1.15;
-      after(.08, () => pearl(handPoint(), aim(26, .12), pw));
+      after(.08, () => pearl(handPoint(), aim(hasCard('vow_cqc') ? 15 : 26, .12), pw));
       if (chargePct >= .45) sfx.blueVoice();
       sfx.voidOpen(); shake(.28 * chargePct); feel.fov = Math.max(feel.fov, 8 * chargePct);
       return;
     }
     hands.play([['push2', .10, 1, 0], ['hold', .20], ['crush', .14, 1, 0], ['hold', .10]]);
-    const n = mods.pearls || 1;
+    const n = hasCard('vow_focus') ? 1 : (mods.pearls || 1);
     for (let i = 0; i < n; i++) {
       const off = i - (n - 1) / 2;
       after(.08 + Math.abs(off) * .045, () => {
-        const p = handPoint(), t = aim(24, .10);
+        const p = handPoint(), t = aim(hasCard('vow_cqc') ? 14 : 24, .10);
         if (n === 1) { pearl(p, t, 1); return; }
         const dir = t.p.clone().sub(p), dist = Math.max(4, dir.length());
         dir.normalize().applyAxisAngle(V3(0, 1, 0), off * .22);
@@ -2973,13 +3161,14 @@ const CAST = [
       return;
     }
     after(.04, () => {
-      const p = handPoint(), t = aim(55, .07), v = t.p.clone().sub(p).normalize().multiplyScalar(42);
+      const ric = hasCard('red_ricochet'), focus = hasCard('vow_focus'), cqc = hasCard('vow_cqc');
+      const p = handPoint(), t = aim(cqc ? 30 : 55, .07), v = t.p.clone().sub(p).normalize().multiplyScalar(42 * (focus ? 1.45 : 1));
       const g = new THREE.Group(), core = mesh('sph', fx.mat('hole'), null, .24), aura = mesh('ball', fx.mat('fire'), null, .34);
       core.material.uniforms.uCol.value.copy(COL.redHot); aura.material.uniforms.uCol.value.copy(COL.red); aura.material.uniforms.uSeed.value = Math.random();
       g.add(aura, core); g.position.copy(p); scene.add(g);
       const lt = flashLight(p, COL.red, 58, 3, g.position, 2); if (lt) lt.hold = true; const id = lt?.id; sfx.fire(p);
       shots.push({
-        p, v, life: 1.6, r: .42,
+        p, v, life: (ric ? 2.2 : 1.6) * (cqc ? .55 : 1), r: .42, bounces: ric ? 1 : 0, bounced: false,
         upd(s) {
           g.position.copy(s.p);
           const sc = 1 + .12 * Math.sin(G.uTime.value * 40); core.scale.setScalar(.24 * sc); aura.scale.setScalar(.34 * sc);
@@ -2988,7 +3177,8 @@ const CAST = [
         hit(s) {
           scene.remove(g); g.traverse(c => c.material?.dispose());
           if (lt && lt.id === id) { lt.hold = false; lt.life = 0; }
-          redBlast(s.p, 4.4 * mods.redPow, 18 * mods.redPow, 56 * mods.redPow, { lift: 4.5, stun: .55 });
+          const bm = s.bounced ? 1.3 : 1;
+          redBlast(s.p, 4.4 * mods.redPow * bm, 18 * mods.redPow * bm, 56 * mods.redPow, { lift: 4.5, stun: .55, guardDmg: focus ? 52 : 28 });
         }
       });
     });
@@ -2996,11 +3186,12 @@ const CAST = [
 ];
 function pearl(p, t, pw) {
   const g = new THREE.Group(), b = mesh('sph', fx.mat('hole'), null, .36), d = mesh('plane', fx.mat('disk'), null, 1.7), d2 = mesh('plane', fx.mat('disk'), null, 1.5); g.position.copy(p); g.add(b, d, d2); const tgt = t.p.clone(); tgt.y = Math.max(1.35, Math.min(tgt.y, 3)); clampArena(tgt, ARENA + 1); const D = p.distanceTo(tgt), w = warp(g.position, 1.0, 1.0, 1, 4, 1), lt = flashLight(p, C(.6, .28, 1), 55, 4, g.position, 2); let snd = 0;
+  const vSlam = hasCard('void_slam');
   fx.add(g, D / 17 + 2.3, (k, dt, f) => { const mv = clamp(f.t / (D / 17)); if (mv < 1 || !f.fix) { g.position.lerpVectors(p, tgt, mv); if (mv >= 1) f.fix = true; } const s = (f.fix ? 1 + .7 * easeOut(clamp((f.t - D / 17) * 3)) : .62) * (1 - smooth(.955, 1, k) * .85); b.scale.setScalar(.36 * s * pw); faceCam(d); d.rotateX(1.18); d.scale.setScalar(1.95 * s * pw); faceCam(d2); d2.scale.setScalar(1.15 * s * pw); d2.material.uniforms.uK.value = .55; w.r0 = w.r1 = .62 * s * pw;
-    const R = 8.5 * pw * mods.pull; for (let i = 0; i < 2; i++) { dirR(_d); const r = rnd(1.5, 4.5) * s; PT.add(g.position.x + _d.x * r, g.position.y + _d.y * r * .7, g.position.z + _d.z * r, g.position.x, g.position.y, g.position.z, rnd(.35, .7), .05, .10, P_SPARK, COL.void, 2, COL.voidHot, 7, 1, { turb: -.55, st: .10 }); }
-    for (const e of yok) { if (e.dead || (e.isPvp && e.isAlly)) continue; const dx = g.position.x - e.pos.x, dz = g.position.z - e.pos.z, L = Math.hypot(dx, dz); if (L < R && L > .2) { const q = (1 - L / R) * 34 * dt / e.K.mass; if (e.isPvp) { pvp.pushOppForce(dx / L * q * 1.35, dz / L * q * 1.35, 0, 'pull', e.pvpSlot); } else { e.imp.x += dx / L * q; e.imp.z += dz / L * q; if (L < 2) e.stun = Math.max(e.stun, .2); } } } for (const o of orbs) if (!o.back && o.p.distanceTo(g.position) < 3.5) { o.v.lerp(_v1.subVectors(g.position, o.p).multiplyScalar(6), .2); if (o.p.distanceTo(g.position) < .8) o.dead = true; }
+    const R = 8.5 * pw * mods.pull * (vSlam ? 1.2 : 1); for (let i = 0; i < 2; i++) { dirR(_d); const r = rnd(1.5, 4.5) * s; PT.add(g.position.x + _d.x * r, g.position.y + _d.y * r * .7, g.position.z + _d.z * r, g.position.x, g.position.y, g.position.z, rnd(.35, .7), .05, .10, P_SPARK, COL.void, 2, COL.voidHot, 7, 1, { turb: -.55, st: .10 }); }
+    for (const e of yok) { if (e.dead || (e.isPvp && e.isAlly)) continue; const dx = g.position.x - e.pos.x, dz = g.position.z - e.pos.z, L = Math.hypot(dx, dz); if (L < R && L > .2) { const q = (1 - L / R) * (vSlam ? 46 : 34) * dt / e.K.mass; if (e.isPvp) { pvp.pushOppForce(dx / L * q * 1.35, dz / L * q * 1.35, 0, 'pull', e.pvpSlot); } else { e.imp.x += dx / L * q; e.imp.z += dz / L * q; if (L < 2) e.stun = Math.max(e.stun, .2); } } } for (const o of orbs) if (!o.back && o.p.distanceTo(g.position) < 3.5) { o.v.lerp(_v1.subVectors(g.position, o.p).multiplyScalar(6), .2); if (o.p.distanceTo(g.position) < .8) o.dead = true; }
     if ((snd -= dt) < 0) { snd = .3; blast(g.position, 2.8, 7, { sign: 5, col: COL.void, quiet: true }); } },
-    () => { w.dead = true; if (lt) lt.life = 0; const R = 5.4 * pw; voidBlast(g.position.clone(), R); const n = blast(g.position, R, 72 * pw, { sign: 5, knock: 13, lift: 4, stun: .5, col: COL.void }); if (n > 1) { impactFrame(g.position, COL.void); hitStop(.05); } });
+    () => { w.dead = true; if (lt) lt.life = 0; const R = 5.4 * pw; voidBlast(g.position.clone(), R); if (vSlam) { procCard('void_slam'); for (const e of near(g.position, R)) if (!e.isPvp) { e.vy = -16; e.slammed = true; } } const n = blast(g.position, R, 72 * pw, { sign: 5, knock: vSlam ? 5 : 13, lift: vSlam ? 0 : 4, stun: vSlam ? .75 : .5, guardDmg: vSlam ? 55 : 24, col: COL.void }); if (n > 1) { impactFrame(g.position, COL.void); hitStop(.05); } });
 }
 
 /* ---------- shared anime spell builders (PBR sculpted 3D) ---------- */
@@ -3583,9 +3774,19 @@ const FUSE = {
     for (let i = 0; i < 22; i++) { const d = 3 + i * .62, a = Math.atan2(f.x, f.z) + rnd(-.62, .62); after(.10 + d * .022, () => { const q = V3(o.x + Math.sin(a) * d, 0, o.z + Math.cos(a) * d); if (Math.hypot(q.x, q.z) > ARENA + 3) return; iceBurst(q, 2, .5, .5, 1.5, 3); decals.add(D_FROST, q.x, q.z, 4.2, 6, COL.frost); }); }
     for (const e of yok.slice()) { if (e.dead) continue; const dx = e.pos.x - o.x, dz = e.pos.z - o.z, L = Math.hypot(dx, dz) || 1; if (L < R && (dx * f.x + dz * f.z) / L > .62 || L < 2.5) after(.08 + L * .022, () => hurt(e, 38, { sign: 2, fuse: true, freeze: 3.8, col: COL.ice, dir: V3(dx / L, 0, dz / L), knock: 4 })); } for (const b of orbs) b.dead = true;
   },
-  '2-5'() {                      // Stilled Hour
-    hands.play([['crush', .10, 1, 0], ['hold', .5]]); still.t = pvp.active ? 2.4 : 4.6; sfx.stopTime(); impactFrame(null, COL.ice, .11); shake(.3); feel.fov = -9; const m = mesh('sph', fx.mat('shell'), camera.position); m.material.uniforms.uCol.value.copy(COL.ice); fx.add(m, .8, k => { m.scale.setScalar(1 + 46 * easeOut(k)); m.material.uniforms.uK.value = 2.4 * (1 - k); }); warp(camera.position.clone().addScaledVector(FW, 4), .5, 14, 1.6, .7);
-    if (pvp.active) pvp.send({ t: 'timeSlow', dur: 2.2 });
+  '2-5'() {                      // Stilled Hour (True Time Stop for all targets except caster)
+    hands.play([['crush', .10, 1, 0], ['hold', .5]]);
+    const dur = pvp.active ? 3.2 : 4.6;
+    still.t = dur;
+    sfx.stopTime(); impactFrame(null, COL.ice, .11); shake(.3); feel.fov = -9;
+    const m = mesh('sph', fx.mat('shell'), camera.position); m.material.uniforms.uCol.value.copy(COL.ice); fx.add(m, .8, k => { m.scale.setScalar(1 + 46 * easeOut(k)); m.material.uniforms.uK.value = 2.4 * (1 - k); });
+    warp(camera.position.clone().addScaledVector(FW, 4), .5, 14, 1.6, .7);
+    if (pvp.active) {
+      if (pvp.isHost) {
+        for (const b of pvp.actors.values()) if (b.isBot && !b.dead && b.pvpSlot !== pvp.mySlot) b.timeStoppedT = Math.max(b.timeStoppedT || 0, dur);
+      }
+      pvp.send({ t: 'timeStop', dur, fromSlot: pvp.mySlot });
+    }
   },
   '3-4'() {                      // Mokuton: Hotei (Five Colossal Sculpted Wooden Hands)
     hands.play([['wood', .10, 1, 0], ['crush', .09, 1, 0], ['hold', .32]]); sfx.mokutonVoice();
@@ -3957,7 +4158,11 @@ const FUSE = {
       impactFrame(c, COL.ice, .10); hitStop(.07); shake(.7); feel.fov = 14;
     });
   },
-  '4-6'() {                      // Shinra Tensei
+  '4-6'() {                      // Shinra Tensei (special Pain cinematic finisher if any enemy <= 10% HP)
+    if (hasShinraExecTarget()) {
+      startShinraFinisher();
+      return;
+    }
     hands.play([['push2', .09, 1, 0], ['hold', .38]]);
     const c = player.pos.clone().setY(1.3), R = 16 * mods.redPow;
     sfx.implode(c); sfx.wind(c);
@@ -4514,22 +4719,27 @@ function updateRealm(dt, rt) {
         PT.add(R.c.x + Math.cos(ang) * rad, rnd(.4, 16), R.c.z + Math.sin(ang) * rad, 0, rnd(5, 13), 0, rnd(.45, 1.1), .14, .03, P_SPARK, COL.white, 9, COL.ice, 2.5, 1, { st: .45 });
       }
     }
-    if (t > .35 && t < 8.6) {
+    if (t > .25 && t < 8.65) {
       for (const e of yok) {
-        if (e.dead) continue;
+        if (e.dead || (e.isPvp && e.isAlly)) continue;
         if (pvp.active && e.pvpNpcId && Math.hypot(e.pos.x - R.c.x, e.pos.z - R.c.z) > 26) continue;
-        e.u.uHitC.value.copy(COL.ice); e.u.uHit.value = Math.max(e.u.uHit.value, .45);
-        if (Math.random() < .25) {
+        if (e.vel) e.vel.set(0, 0, 0);
+        if (e.imp) e.imp.set(0, 0, 0);
+        e.vy = 0;
+        e.stun = Math.max(e.stun || 0, .55);
+        e.u.uHitC.value.copy(COL.ice); e.u.uHit.value = Math.max(e.u.uHit.value, .55);
+        if (Math.random() < .42) {
           const ec = e.center();
-          PT.add(ec.x + rnd(-.8, .8), ec.y + e.h * .45, ec.z + rnd(-.8, .8), rnd(-1, 1), rnd(.5, 2.5), rnd(-1, 1), .35, .18, .04, P_GLOW, COL.white, 5, COL.ice, 1, 1);
+          PT.add(ec.x + rnd(-.85, .85), ec.y + e.h * .42, ec.z + rnd(-.85, .85), rnd(-1.2, 1.2), rnd(.6, 2.8), rnd(-1.2, 1.2), .38, .20, .04, P_GLOW, COL.white, 6, COL.ice, 1.2, 1);
         }
       }
-      if ((R.dmgT = (R.dmgT ?? .45) - dt) <= 0) {
-        R.dmgT = .45;
+      if ((R.dmgT = (R.dmgT ?? .35) - dt) <= 0) {
+        R.dmgT = .35;
         for (const e of yok.slice()) {
-          if (e.dead) continue;
+          if (e.dead || (e.isPvp && e.isAlly)) continue;
           if (pvp.active && e.pvpNpcId && Math.hypot(e.pos.x - R.c.x, e.pos.z - R.c.z) > 26) continue;
-          hurt(e, 22, { col: COL.ice, quiet: true, realm: true });
+          const vDmg = e.isPvp ? 28 : (26 + e.hpMax * .025);
+          hurt(e, vDmg, { col: COL.ice, quiet: true, realm: true, voidDot: true, stun: .6 });
         }
       }
     }
@@ -5021,6 +5231,7 @@ function saveRun(nextWave = game.wave, force = false) {
     v: 1, savedAt: Date.now(), wave: nextWave, kills: game.kills, time: game.time,
     endless: game.endless, won: game.won, hintF: game.hintF, hintR: game.hintR,
     mods: { ...mods },
+    cards: [...player.cards],
     player: { hp: player.hp, ki: player.ki, realm: player.realm, dash: player.dash, sign: player.sign, prev: player.prev, domainType: player.domainType || 'shrine' }
   };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); return true; } catch { return false; }
@@ -5066,10 +5277,11 @@ const hud = {
   announce(k, t, s = 1.8, sub = '') { const a = el('ann'); el('annk').textContent = k; el('annt').textContent = t; el('anns').textContent = sub; a.classList.remove('go'); void a.offsetWidth; a.style.setProperty('--d', s + 's'); a.classList.add('go'); },
   hint(t, s = 5) { const h = el('hint'); h.textContent = t; h.classList.add('on'); clearTimeout(this.ht); this.ht = setTimeout(() => h.classList.remove('on'), s * 1000); },
   update() {
-    const w = (id, v) => this.set(id, Math.round(v * 200) / 200, x => el(id).style.transform = `scaleX(${x})`); w('hpb', clamp(player.hp / mods.hp)); w('kib', clamp(player.ki / mods.ki)); w('gb', clamp(player.guard / 100));
+    const gMax = mods.guardMax || 100;
+    const w = (id, v) => this.set(id, Math.round(v * 200) / 200, x => el(id).style.transform = `scaleX(${x})`); w('hpb', clamp(player.hp / mods.hp)); w('kib', clamp(player.ki / mods.ki)); w('gb', clamp(player.guard / gMax));
     this.set('hpt', `${Math.ceil(player.hp)} / ${Math.round(mods.hp)}`, v => { const n = el('hp-txt'); if (n) n.textContent = v; });
     this.set('kit', `${Math.floor(player.ki)} / ${Math.round(mods.ki)}`, v => { const n = el('ki-txt'); if (n) n.textContent = v; });
-    this.set('gt', player.guardBreakT > 0 ? 'VỠ THỦ' : `${Math.round(player.guard)}%`, v => { const n = el('g-txt'); if (n) n.textContent = v; });
+    this.set('gt', player.guardBreakT > 0 ? 'VỠ THỦ' : hasCard('vow_parry') ? 'PARRY x2' : `${Math.round(player.guard / gMax * 100)}%`, v => { const n = el('g-txt'); if (n) n.textContent = v; });
     const lowKi = !realm.on && player.ki < SIGNS[player.sign].cost * mods.kiCost;
     const chaseOk = player.chaseT > 0 && player.chaseTarget && !player.chaseTarget.dead;
     this.set('low', player.hp < mods.hp * .3, v => el('bars').classList.toggle('low', v));
@@ -5079,8 +5291,14 @@ const hud = {
     this.set('gbrk', player.guardBreakT > 0, v => el('bars').classList.toggle('guard-break', v));
     this.set('chret', player.chainWinT > 0, v => el('ret')?.classList.toggle('chain-ready', v));
     this.set('csret', !!chaseOk, v => el('ret')?.classList.toggle('chase-ready', v));
+    const lockOk = !!(player.lockTarget && !player.lockTarget.dead && !(player.lockTarget.isPvp && player.lockTarget.isAlly));
+    this.set('lkret', lockOk, v => el('ret')?.classList.toggle('locked', v));
     const fxChips = [];
     const voidLockedNow = isOppVoidLocked();
+    const shinraReady = canShinraFinisher();
+    if (shinraReady) fxChips.push('<span class="sfx-chip shinra">⚡ THẦN LA THIÊN CHINH · KẾT LIỄU! (E)</span>');
+    if (lockOk) fxChips.push('<span class="sfx-chip lock">KHÓA MỤC TIÊU · Tab</span>');
+    if (player.timeStoppedT > 0) fxChips.push(`<span class="sfx-chip ice">NGƯNG ĐỌNG THỜI GIAN · ${player.timeStoppedT.toFixed(1)}s</span>`);
     if (player.zoneT > 0) fxChips.push(`<span class="sfx-chip zone">ZONE 120% · ${player.zoneT.toFixed(1)}s</span>`);
     if (player.guardOn) fxChips.push('<span class="sfx-chip guard">Đỡ đòn (F) · -75% ST</span>');
     if (player.guardBreakT > 0) fxChips.push(`<span class="sfx-chip dom">PHÁ THỦ · ${player.guardBreakT.toFixed(1)}s</span>`);
@@ -5089,7 +5307,7 @@ const hud = {
     if (player.chainWinT > 0) fxChips.push('<span class="sfx-chip chain">LIÊN HOÀN · Xả Nhẫn Thuật +25%</span>');
     if (chaseOk) fxChips.push('<span class="sfx-chip chase">TRUY KÍCH · W + Shift</span>');
     if (lowKi) fxChips.push('<span class="sfx-chip melee">Cạn Chú Lực · Đấm Tay (LMB)</span>');
-    if (voidLockedNow) fxChips.push('<span class="sfx-chip dom">Vô Lượng · Cứng đơ</span>');
+    if (voidLockedNow) fxChips.push('<span class="sfx-chip dom">Vô Lượng · Nhồi thông tin &amp; Chóng mặt</span>');
     if (player.frozeT > 0) fxChips.push('<span class="sfx-chip ice">Đóng băng</span>');
     if (player.stunT > 0) fxChips.push('<span class="sfx-chip stun">Choáng</span>');
     else if (player.shockT > 0) fxChips.push('<span class="sfx-chip stun">Tê điện</span>');
@@ -5116,7 +5334,7 @@ const hud = {
         el('sname').textContent = player.sign === 0 && realm.on && realm.type === 'shrine' ? 'Hỏa · Giữ chuột: Khai Táo (Fūga)' : SIGNS[player.sign].spell;
       }
     });
-    this.set('fc', Math.round(clamp(player.fcd / (5.5 * mods.fcd)) * 40) / 40, v => el('fuse').style.setProperty('--cd', v)); this.set('fr', player.fcd <= 0 && player.ki >= 34 * mods.kiCost, v => el('fuse').classList.toggle('ready', v)); this.set('dn', Math.floor(player.dash), v => el('dashn').textContent = v);
+    this.set('fc', Math.round(clamp(player.fcd / (5.5 * mods.fcd)) * 40) / 40, v => el('fuse').style.setProperty('--cd', v)); this.set('fr', player.fcd <= 0 && (realm.on || player.ki >= 34 * mods.kiCost), v => el('fuse').classList.toggle('ready', v)); this.set('shfin', shinraReady, v => el('fuse').classList.toggle('shinra-ready', v)); this.set('dn', Math.floor(player.dash), v => el('dashn').textContent = v);
     this.set('left', pvp.active ? -1 : game.left, v => el('left').textContent = v < 0 ? '' : v > 0 ? `Còn ${v} ác linh` : 'Sân đền tĩnh lặng'); this.set('wv', pvp.active ? 0 : game.wave, v => el('wv').textContent = v ? `Đợt ${v}` : ''); if (game.boss) this.set('bh', Math.round(clamp(game.boss.hp / game.boss.hpMax) * 300) / 300, v => el('bossb').style.transform = `scaleX(${v})`); this.set('ch', player.chain > 2 ? player.chain : 0, v => { el('chain').textContent = v ? `${v} liên kích` : ''; });
     let n = 0; for (const e of yok) if (!e.dead && (e.st === 'wind') && n < 5) { _p.copy(e.pos).sub(player.pos); const f = _p.x * FW.x + _p.z * FW.z, r = _p.x * RT.x + _p.z * RT.z; if (f / (Math.hypot(f, r) + .01) > .72) continue; const d = this.dang[n++]; d.style.opacity = 1; d.style.transform = `rotate(${Math.atan2(r, f)}rad)`; } for (; n < 5; n++) this.dang[n].style.opacity = 0;
   },
@@ -5137,7 +5355,7 @@ function cancelFcharge() {
 }
 function chooseSign(i) { if (!playing()) return; if (pvp.active && !pvp.unlocked.has(i)) { sfx.empty(); hud.hint(`${SIGNS[i].name} chưa mở khóa! Dọn bãi quái 4 góc hoặc bốc thẻ để mở.`, 2.4); return; } if (realm.on && !realm.rel) { inp.want = i; return; } if (i === player.sign) return; cancelFcharge(); charge.on = false; charge.t = 0; charge.sign = -1; charge.announced = false; if (fugaHand) fugaHand.visible = false; player.prev = player.sign; player.sign = i; hands.auto = true; hands.setSign(i, true); sfx.sign(i); hud.signs(); if (game.wave === 1 && !game.hintF && game.kills > 1) { game.hintF = 1; hud.hint(isTouch ? 'Fuse merges your last two signs' : 'Right-click fuses (hold for Amaterasu / Rasenshuriken / Purple)', 6); } }
 function startFuse() {
-  if (!playing() || !player.alive || hands.auto === false || fcharge.on || isOppVoidLocked() || (player.frozeT || 0) > 0 || (player.stunT || 0) > 0) return;
+  if (!playing() || !player.alive || hands.auto === false || fcharge.on || shinraCine.on || isOppVoidLocked() || (player.timeStoppedT || 0) > 0 || (player.frozeT || 0) > 0 || (player.stunT || 0) > 0) return;
   const cost = 34 * mods.kiCost; if (player.fcd > 0 || player.ki < cost) { sfx.empty(); return; }
   charge.on = false; charge.t = 0; charge.sign = -1; charge.announced = false; if (fugaHand) fugaHand.visible = false;
   const key = fuseKey(player.sign, player.prev);
@@ -5208,7 +5426,7 @@ function cycleDomain() {
   const label = player.domainType === 'shrine' ? 'Domain: Phục Ma Ngự Trù Tử (Sukuna)' : player.domainType === 'void' ? 'Domain: Vô Lượng Không Xứ (Gojo)' : 'Domain: Sea of Hands';
   hud.hint(label, 3);
 }
-function fuse() { if (!playing() || !player.alive || hands.auto === false || isOppVoidLocked() || (player.frozeT || 0) > 0 || (player.stunT || 0) > 0) return; const cost = 34 * mods.kiCost; if (player.fcd > 0 || player.ki < cost) { sfx.empty(); return; } charge.on = false; charge.t = 0; charge.sign = -1; charge.announced = false; if (fugaHand) fugaHand.visible = false; const key = fuseKey(player.sign, player.prev), f = FUSIONS[key]; player.ki -= realm.on ? 0 : cost; player.fcd = 5.5 * mods.fcd * (realm.on ? .35 : 1); player.cd = .5; const a = SIGNS[player.prev], b = SIGNS[player.sign]; HU.uEnCol.value.copy(a.col).lerp(b.col, .5); hands.energy = 2.4; hud.announce(a.k + b.k, f.name, 1.3); FUSE[key](); if (pvp.active) pvp.sendCast('fuse', key, 1); after(1.6, () => HU.uEnCol.value.copy(SIGNS[player.sign].col)); game.hintF = 1; }
+function fuse() { if (!playing() || !player.alive || hands.auto === false || shinraCine.on || isOppVoidLocked() || (player.timeStoppedT || 0) > 0 || (player.frozeT || 0) > 0 || (player.stunT || 0) > 0) return; const cost = 34 * mods.kiCost; if (player.fcd > 0 || (!realm.on && player.ki < cost)) { sfx.empty(); return; } charge.on = false; charge.t = 0; charge.sign = -1; charge.announced = false; if (fugaHand) fugaHand.visible = false; const key = fuseKey(player.sign, player.prev), f = FUSIONS[key]; player.ki -= realm.on ? 0 : cost; player.fcd = 5.5 * mods.fcd * (realm.on ? .35 : 1); player.cd = .5; const a = SIGNS[player.prev], b = SIGNS[player.sign]; HU.uEnCol.value.copy(a.col).lerp(b.col, .5); hands.energy = 2.4; if (!(key === '4-6' && hasShinraExecTarget())) hud.announce(a.k + b.k, f.name, 1.3); FUSE[key](); if (pvp.active && !(key === '4-6' && shinraCine.on)) pvp.sendCast('fuse', key, 1); after(1.6, () => HU.uEnCol.value.copy(SIGNS[player.sign].col)); game.hintF = 1; }
 function blackFlashFx(p) {
   for (let i = 0; i < 6; i++) {
     const dir = dirR().multiplyScalar(rnd(1.4, 3.2));
@@ -5265,20 +5483,36 @@ function parryFx(p) {
 function substitutionFx(p) {
   const q = V3(p.x, Math.max(.9, p.y + .9), p.z);
   burst(22, q, { t: P_SMOKE, a: COL.white, ka: 1.5, b: COL.dust, kb: .7, add: .15, s0: .5, s1: 1.15, e: 2.0, v0: 1.2, v1: 4.5, g: -.6, l0: .45, l1: .95 });
-  const log = new THREE.Mesh(
+  const isBomb = hasCard('sub_bomb');
+  const scultaLog = cloneScultaProp('sub_log', true);
+  const log = scultaLog || new THREE.Mesh(
     new THREE.CylinderGeometry(.16, .18, .95, 8),
     new THREE.MeshStandardMaterial({ color: 0x6b4a2b, roughness: .85, metalness: .05, transparent: true, opacity: .95 })
   );
   log.position.copy(q);
   log.rotation.set(rnd(-.4, .4), rnd(TAU), rnd(-.4, .4));
   let vy = 2.6;
-  fx.add(log, .85, (k, dt) => {
+  fx.add(log, isBomb ? .52 : .85, (k, dt) => {
     vy -= 14 * dt;
-    log.position.y = Math.max(.18, log.position.y + vy * dt);
+    log.position.y = Math.max(.22, log.position.y + vy * dt);
     log.rotation.x += dt * 4.5;
     log.rotation.z += dt * 3.2;
-    log.material.opacity = 1 - smooth(.45, 1, k);
-  }, () => { log.geometry.dispose(); log.material.dispose(); });
+    const op = isBomb ? 1 : (1 - smooth(.45, 1, k));
+    if (scultaLog) {
+      log.traverse(c => {
+        if (!c.isMesh || !c.material) return;
+        c.material.transparent = true; c.material.opacity = op;
+        if (isBomb && (c.material.name === 'ofuda_crimson' || c.material.name === 'seal_gold')) {
+          c.material.emissiveIntensity = 1.6 + Math.sin(k * 28) * 1.4;
+        }
+      });
+    } else {
+      log.material.opacity = op;
+    }
+  }, () => {
+    if (scultaLog) disposeScultaClone(log, true);
+    else { log.geometry.dispose(); log.material.dispose(); }
+  });
 }
 const bfWin = { on: false, t: 0, dur: .26, sweetMin: .05, sweetMax: .24, targets: null, pos: null, fwd: null, dmg: 0, knock: 0, lift: 0, stun: 0 };
 function hideBfRing() {
@@ -5288,6 +5522,12 @@ function hideBfRing() {
 function triggerBlackFlashPayload(targets, leadPos, fwd, baseDmg, knock, lift, stun, inZone) {
   player.ki = Math.min(mods.ki, player.ki + 40);
   player.realm = Math.min(100, player.realm + (realm.on ? 0 : 14 * mods.realm));
+  if (hasCard('bf_free_sign')) {
+    player.cd = 0;
+    player.fcd *= .5;
+    player.cardEcho = 1;
+    procCard('bf_free_sign');
+  }
   player.zoneT = 6.0;
   player.chainWinT = 1.25;
   player.bfStreak = (player.bfStreak || 0) + 1;
@@ -5455,6 +5695,19 @@ function doMelee() {
     const dot = d > .01 ? (dx * FW.x + dy * FW.y + dz * FW.z) / d : 1;
     if (dot > .40 || d < 2.2) hits.push({ e, d, p: c.clone() });
   }
+  if (hasCard('pyre_volley')) {
+    for (const s of shots) {
+      if (!s.volley || s.kicked) continue;
+      const dx = s.p.x - o.x, dy = s.p.y - o.y, dz = s.p.z - o.z, d = Math.hypot(dx, dy, dz);
+      if (d < 4.4 && (d < 2.2 || (dx * FW.x + dy * FW.y + dz * FW.z) / d > .25)) {
+        s.kicked = true; s.bigVolley = true; s.life = 2.0; s.v.copy(FW).multiplyScalar(62);
+        procCard('pyre_volley'); hitStop(.04); shake(.22); sfx.fire(s.p);
+        burst(16, s.p, { t: P_SPARK, a: COL.hot, ka: 9, b: COL.fire, kb: 2, s0: .04, s1: .09, e: .01, v0: 5, v1: 16, st: .4, l0: .18, l1: .4 });
+        hud.hint('砲 · SÚT HỎA CẦU ĐẠI BÁC!', 1.2);
+        break;
+      }
+    }
+  }
   hits.sort((a, b) => a.d - b.d);
   const targets = hits.slice(0, 3);
   let didBF = false;
@@ -5473,6 +5726,13 @@ function doMelee() {
       player.chainWinT = 1.35;
       for (const h of targets) {
         if (!h.e.isPvp) { h.e.vy = -18; h.e.air = true; h.e.slammed = true; }
+      }
+      if (hasCard('slam_frost')) {
+        procCard('slam_frost');
+        const fp = V3(leadPos.x, 0, leadPos.z);
+        for (let i = 0; i < 6; i++) { const a = i * TAU / 6; iceBurst(V3(fp.x + Math.cos(a) * 2.6, 0, fp.z + Math.sin(a) * 2.6), 3, .45, 1.1, 1.9, 2.2, 0); }
+        blast(V3(fp.x, .8, fp.z), 5.5, 28, { sign: 2, freeze: 1.8, slow: 2.0, col: COL.ice });
+        sfx.ice(fp);
       }
       hud.hint('墜 · ĐẬP GIÁNG! (Bấm nhịp Hắc Thiểm!)', 1.5);
     }
@@ -5517,7 +5777,7 @@ function doMelee() {
   if (pvp.active) pvp.sendCast('melee', typeof moveKey === 'number' ? moveKey : 2, 1, { bf: didBF ? 1 : 0 });
 }
 function dash() {
-  if (!playing() || !player.alive || player.dash < 1 || player.dashT > 0 || isOppVoidLocked() || (player.frozeT || 0) > 0) return;
+  if (!playing() || !player.alive || player.dash < 1 || player.dashT > 0 || shinraCine.on || isOppVoidLocked() || (player.timeStoppedT || 0) > 0 || (player.frozeT || 0) > 0) return;
   // Thế Thân / Thuấn Bộ sau lưng (Shift reaction on hit or during close enemy strike)
   if (player.subCd <= 0) {
     let subTarget = (player.subWinT > 0 && player.lastAttacker && !player.lastAttacker.dead) ? player.lastAttacker : null;
@@ -5546,6 +5806,15 @@ function dash() {
       player.chainWinT = 1.25;
       if (mods.dashDr > 0) player.dashDrT = 2.0;
       substitutionFx(oldPos);
+      if (hasCard('sub_bomb')) {
+        const bp = V3(oldPos.x, .9, oldPos.z);
+        after(.45, () => {
+          procCard('sub_bomb');
+          fireBlast(bp, 4.5);
+          blast(bp, 4.5, 36, { knock: 13, lift: 3.5, stun: .5, col: COL.fire });
+          shake(.24);
+        });
+      }
       const ay = subTarget.yaw != null ? subTarget.yaw : Math.atan2(player.pos.x - subTarget.pos.x, player.pos.z - subTarget.pos.z);
       const ax = Math.sin(ay), az = Math.cos(ay);
       const dest = V3(subTarget.pos.x - ax * 2.7, 0, subTarget.pos.z - az * 2.7);
@@ -5567,7 +5836,8 @@ function dash() {
   const ct = player.chaseTarget;
   if (inp.vz > .2 && player.chaseT > 0 && ct && !ct.dead) {
     const dx = ct.pos.x - player.pos.x, dz = ct.pos.z - player.pos.z, dist = Math.hypot(dx, dz);
-    if (dist > 2.3 && dist < 28) {
+    const boltBoost = hasCard('bolt_chase') && (ct._boltMark || 0) > G.uReal.value;
+    if (dist > 2.3 && dist < (boltBoost ? 46 : 28)) {
       player.dash--;
       player.dashT = .14;
       player.inv = Math.max(player.inv, .36);
@@ -5575,7 +5845,8 @@ function dash() {
       player.chaseT = 0;
       player.chaseTarget = null;
       if (mods.dashDr > 0) player.dashDrT = 2.0;
-      burst(14, V3(player.pos.x, 1.0, player.pos.z), { t: P_SMOKE, a: COL.white, ka: 1.4, b: COL.dust, kb: .6, add: .2, s0: .35, s1: .75, e: 1.4, v0: 1, v1: 4, l0: .3, l1: .6 });
+      const startP = V3(player.pos.x, 1.0, player.pos.z);
+      burst(14, startP, { t: P_SMOKE, a: COL.white, ka: 1.4, b: COL.dust, kb: .6, add: .2, s0: .35, s1: .75, e: 1.4, v0: 1, v1: 4, l0: .3, l1: .6 });
       const nx = dx / dist, nz = dz / dist;
       const stopDist = 2.8 + (ct.r || .5);
       const dest = V3(ct.pos.x - nx * stopDist, 0, ct.pos.z - nz * stopDist);
@@ -5586,14 +5857,33 @@ function dash() {
       feel.fov = Math.max(feel.fov, 8); feel.lines = Math.max(feel.lines, .6); feel.blur = .35;
       sfx.dash();
       burst(8, V3(player.pos.x, 1.0, player.pos.z), { t: P_SPARK, a: COL.white, ka: 6, b: COL.bolt, kb: 2, s0: .03, s1: .07, e: .01, v0: 3, v1: 9, st: .35, l0: .14, l1: .28 });
-      hud.hint('瞬 · Thuấn Bộ Truy Kích', 1.2);
+      if (boltBoost) {
+        ct._boltMark = 0; procCard('bolt_chase');
+        bolts.add(startP, ct.center(), { w: .14, life: .24, k: 3.6, forks: 2 });
+        hurt(ct, 18, { sign: 1, stun: .32, col: COL.bolt, knock: 2 });
+        sfx.zap();
+      }
+      hud.hint(boltBoost ? '閃 · LÔI TỐC TRUY KÍCH!' : '瞬 · Thuấn Bộ Truy Kích', 1.2);
       return;
     }
   }
   player.dash--; player.dashT = .20; player.inv = Math.max(player.inv, .32); if (mods.dashDr > 0) player.dashDrT = 2.0; let x = RT.x * inp.vx + FWf().x * inp.vz, z = RT.z * inp.vx + FWf().z * inp.vz; if (Math.hypot(x, z) < .2) { x = FWf().x; z = FWf().z; } const l = Math.hypot(x, z); player.dd = V3(x / l, 0, z / l); feel.fov = Math.max(feel.fov, 11); feel.lines = Math.max(feel.lines, .55); feel.blur = .5; feel.roll = -inp.vx * .035; sfx.dash(); burst(8, V3(player.pos.x, .25, player.pos.z), { t: P_SMOKE, a: COL.dust, ka: 1, b: COL.dust, kb: .5, add: 0, s0: .4, s1: .8, e: 1.6, v0: .5, v1: 2.5, l0: .4, l1: .8, flat: .2 });
+  if (hasCard('vow_phantom')) {
+    const slashed = new Set();
+    const doPhantomSlash = () => {
+      if (!player.alive) return;
+      for (const e of near(V3(player.pos.x, 1.0, player.pos.z), 2.8)) {
+        if (slashed.has(e) || (e.isPvp && e.isAlly)) continue;
+        slashed.add(e); procCard('vow_phantom');
+        hurt(e, 20, { sign: 4, stun: .25, knock: 4, col: COL.wind });
+        player.chainWinT = Math.max(player.chainWinT, 1.35);
+      }
+    };
+    after(.07, doPhantomSlash); after(.15, doPhantomSlash);
+  }
 }
 function jump() {
-  if (!playing() || !player.alive || isOppVoidLocked() || (player.frozeT || 0) > 0 || (player.stunT || 0) > 0) return;
+  if (!playing() || !player.alive || shinraCine.on || isOppVoidLocked() || (player.timeStoppedT || 0) > 0 || (player.frozeT || 0) > 0 || (player.stunT || 0) > 0) return;
   // Thuấn Bộ Không Trung (Air Chase) when an enemy is launched airborne!
   let airTarget = null, bestD = 14;
   for (const e of yok) {
@@ -5643,11 +5933,24 @@ function bindInput() {
     const ae = document.activeElement;
     const typingInput = pvp.chatOpen || (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA'));
     if (typingInput) return;
-    const num = e.ctrlKey || e.metaKey || e.altKey ? 0 : digit(e); if (num) { if (game.mode === 'fortune') el('slip-' + (num - 1))?.click(); else if (num <= SIGNS.length) { if (game.mode === 'title') previewSign(num - 1); else chooseSign(num - 1); } }
+    const num = e.ctrlKey || e.metaKey || e.altKey ? 0 : digit(e);
+    if (num) {
+      if (pvp.active && pvp.pendingReplace && num <= MAX_BUILD_SLOTS) { pvp.confirmReplace(num - 1); return; }
+      if (game.mode === 'fortune') {
+        if (fortuneReplaceCard && num <= MAX_BUILD_SLOTS) { confirmFortuneReplace(num - 1); return; }
+        if (!fortuneReplaceCard) el('slip-' + (num - 1))?.click();
+      } else if (num <= SIGNS.length) {
+        if (game.mode === 'title') previewSign(num - 1);
+        else chooseSign(num - 1);
+      }
+    }
     if (e.repeat) return; const k = e.code;
+    if (k === 'Escape' && pvp.active && pvp.pendingReplace) { pvp.cancelReplace(); return; }
+    if (k === 'Escape' && game.mode === 'fortune' && fortuneReplaceCard) { cancelFortuneReplace(); return; }
     if (k === 'F3') { e.preventDefault(); opts.showPerf = !opts.showPerf; document.querySelectorAll('[data-opt="showPerf"]').forEach(o => o.checked = opts.showPerf); applyOpts(); saveOpts(); return; }
     if (k === 'KeyT' && pvp.active && game.mode === 'play') { e.preventDefault(); pvp.openChat(); return; }
-    inp.keys[k] = 1; if (pvp.active && pvp.activeDraft && (k === 'KeyZ' || k === 'KeyX' || k === 'KeyC')) { pvp.pickDraft(k === 'KeyZ' ? 0 : k === 'KeyX' ? 1 : 2); return; } if (pvp.active && pvp.clash.on && (k === 'Space' || k === 'KeyQ')) { pvp.tapClash(); e.preventDefault(); return; } if (k === 'Space') { jump(); if (playing()) e.preventDefault(); } if (k.startsWith('Shift')) dash(); if (k === 'KeyF') { inp.guard = true; if (playing() && player.alive && player.guardBreakT <= 0 && player.guard > 5 && !charge.on && !fcharge.on) { if (player.parryCd <= 0) { player.parryWinT = .22; player.parryCd = .48; } hands.go('guardX', .06, 1); hands.kick = .22; } } if (k === 'KeyV') { if (bfWin.on) tryBlackFlashConfirm(); else inp.melee = true; } if (k === 'KeyQ') castIf(); if (k === 'KeyR') cycleDomain(); if (k === 'KeyE') { if (player.chainWinT > 0) { player.cd = 0; player.chainDmgT = 1.6; player.chainWinT = 0; } inp.fuse = true; startFuse(); } if (k === 'KeyP' || (k === 'Escape' && !pvp.active)) { if (playing()) pause(); else if (game.mode === 'pause' && (k === 'KeyP' || k === 'Escape')) resume(); } if (k === 'KeyM') setSound(!opts.sound); });
+    if (k === 'Tab' && playing()) { e.preventDefault(); toggleSoftLock(); return; }
+    inp.keys[k] = 1; if (pvp.active && pvp.activeDraft && (k === 'KeyZ' || k === 'KeyX' || k === 'KeyC')) { pvp.pickDraft(k === 'KeyZ' ? 0 : k === 'KeyX' ? 1 : 2); return; } if (pvp.active && pvp.clash.on && (k === 'Space' || k === 'KeyQ')) { pvp.tapClash(); e.preventDefault(); return; } if (k === 'Space') { jump(); if (playing()) e.preventDefault(); } if (k.startsWith('Shift')) dash(); if (k === 'KeyF') { inp.guard = true; if (playing() && player.alive && player.guardBreakT <= 0 && player.guard > 5 && !charge.on && !fcharge.on) { if (player.parryCd <= 0) { player.parryWinT = hasCard('vow_parry') ? .44 : .22; player.parryCd = .48; } hands.go('guardX', .06, 1); hands.kick = .22; } } if (k === 'KeyV') { if (bfWin.on) tryBlackFlashConfirm(); else inp.melee = true; } if (k === 'KeyQ') castIf(); if (k === 'KeyR') cycleDomain(); if (k === 'KeyE') { if (player.chainWinT > 0) { player.cd = 0; player.chainDmgT = 1.6; player.chainWinT = 0; } inp.fuse = true; startFuse(); } if (k === 'KeyP' || (k === 'Escape' && !pvp.active)) { if (playing()) pause(); else if (game.mode === 'pause' && (k === 'KeyP' || k === 'Escape')) resume(); } if (k === 'KeyM') setSound(!opts.sound); });
   addEventListener('keyup', e => { inp.keys[e.code] = 0; if (e.code === 'KeyF') inp.guard = false; if (e.code === 'KeyV') inp.melee = false; if (e.code === 'KeyE') { inp.fuse = false; releaseFuse(); } }); addEventListener('pointerdown', () => { if (sfx.started) sfx.resume(); if (!document.hasFocus()) window.focus(); }, true); addEventListener('blur', () => { inp.keys = {}; inp.fire = false; inp.fuse = false; inp.melee = false; inp.guard = false; cancelFcharge(); if (playing() && !DEV?.manual && !pvp.active) pause(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (playing() && !pvp.active) pause(); sfx.suspend(); } else if (game.mode !== 'load') sfx.resume(); });
   document.addEventListener('pointerlockchange', () => { const was = inp.locked; inp.locked = document.pointerLockElement === canvas; inp.lx = inp.ly = inp.ex = 0; if (inp.locked) { inp.free = false; inp.skip = 2; } if (was && !inp.locked && playing() && !pvp.active) pause(); }); document.addEventListener('pointerlockerror', () => { inp.free = true; });
@@ -5662,7 +5965,7 @@ function bindInput() {
       }
       inp.ex = inp.free ? (e.clientX < 40 ? -1 : e.clientX > innerWidth - 40 ? 1 : 0) : 0;
     });
-    canvas.addEventListener('mousedown', e => { if (!playing()) return; if (pvp.chatOpen) pvp.closeChat(true); if (!inp.locked) lockPointer(); if (pvp.active && pvp.clash.on && e.button === 0) { pvp.tapClash(); return; } if ((e.button === 0 || e.button === 2) && bfWin.on) { tryBlackFlashConfirm(); return; } if (e.button === 0) inp.fire = true; if (e.button === 2) inp.melee = true; }); addEventListener('mouseup', e => { if (e.button === 0) inp.fire = false; if (e.button === 2) inp.melee = false; }); addEventListener('contextmenu', e => e.preventDefault());
+    canvas.addEventListener('mousedown', e => { if (!playing()) return; if (pvp.chatOpen) pvp.closeChat(true); if (!inp.locked) lockPointer(); if (e.button === 1) { e.preventDefault(); toggleSoftLock(); return; } if (pvp.active && pvp.clash.on && e.button === 0) { pvp.tapClash(); return; } if ((e.button === 0 || e.button === 2) && bfWin.on) { tryBlackFlashConfirm(); return; } if (e.button === 0) inp.fire = true; if (e.button === 2) inp.melee = true; }); addEventListener('mouseup', e => { if (e.button === 0) inp.fire = false; if (e.button === 2) inp.melee = false; }); addEventListener('auxclick', e => { if (e.button === 1 && playing()) e.preventDefault(); }); addEventListener('contextmenu', e => e.preventDefault());
     addEventListener('wheel', e => { if (!playing() || pvp.chatOpen) return; const n = performance.now(); if (n - (inp.wt || 0) < 90 || Math.abs(e.deltaY) < 4) return; inp.wt = n; const dir = e.deltaY > 0 ? 1 : -1; let next = (player.sign + dir + SIGNS.length) % SIGNS.length; if (pvp.active) { for (let step = 0; step < SIGNS.length; step++) { if (pvp.unlocked.has(next)) break; next = (next + dir + SIGNS.length) % SIGNS.length; } } chooseSign(next); }, { passive: true });
   }
   // touch: left half walks, right half looks
@@ -5693,23 +5996,11 @@ function applyGfxPreset(name) {
   _appliedGfx = name;
 }
 function applyOpts() { feel.flashes = opts.flashes; snd.on = opts.sound; snd.vol = clamp(opts.vol ?? .8, 0, 1); snd.bgmVol = clamp(opts.bgmVol ?? .55, 0, 1); snd.sfxVol = clamp(opts.sfxVol ?? 1, 0, 1); sfx.volume(); const wantFov = clamp(opts.fov || 88, 72, 105); if (camera.userData.fov !== wantFov) { camera.userData.fov = wantFov; camera.updateProjectionMatrix(); } if (opts.gfx && opts.gfx !== _appliedGfx) applyGfxPreset(opts.gfx); const ph = el('perf-hud'); if (ph) ph.classList.toggle('on', !!opts.showPerf); }
-function castIf() { if (playing() && player.alive) { if (pvp.active && pvp.clash.on) { pvp.tapClash(); return; } if (player.realm >= 100 && !realm.on) castRealm(); else sfx.empty(); } }
+function castIf() { if (playing() && player.alive && !shinraCine.on && (player.timeStoppedT || 0) <= 0) { if (pvp.active && pvp.clash.on) { pvp.tapClash(); return; } if (player.realm >= 100 && !realm.on) castRealm(); else sfx.empty(); } }
 
 /* ============================================================
    SOLO 1V1 ONLINE (WebRTC P2P via PeerJS · Dual Channel + Bo3 + Domain Clash)
    ============================================================ */
-const PVP_BOONS = [
-  ['誓', 'Huyết Chú', '+7% sát thương toàn bộ chiêu (tối đa +50%)', () => { mods.dmg = Math.min(1.50, +(mods.dmg * 1.07).toFixed(3)); }, () => mods.dmg < 1.49],
-  ['六', 'Lục Nhãn', '-10% hao Chú Lực & +10% tốc độ tụ chiêu', () => { mods.kiCost = Math.max(.60, +(mods.kiCost * .90).toFixed(3)); mods.chargeSpd = Math.min(1.50, +(mods.chargeSpd * 1.10).toFixed(3)); }, () => mods.kiCost > .62 || mods.chargeSpd < 1.48],
-  ['癒', 'Phản Chuyển', 'Hồi phục thụ động +2.5 HP/giây (tối đa 10)', () => { mods.hpRegen = Math.min(10, mods.hpRegen + 2.5); }, () => mods.hpRegen < 10],
-  ['疾', 'Thuấn Bộ', '+1 lần Lướt (tối đa 4) & +6% tốc độ chạy', () => { mods.dash = Math.min(4, mods.dash + 1); player.dash = Math.min(mods.dash, player.dash + 1); mods.speed = Math.min(1.28, +(mods.speed * 1.06).toFixed(3)); }, () => mods.dash < 4 || mods.speed < 1.26],
-  ['黒', 'Hắc Thiểm', '+7% tỷ lệ Chí Mạng (1.35x) & hồi 10 Chú Lực', () => { mods.crit = Math.min(.35, +(mods.crit + .07).toFixed(3)); mods.blackFlash++; }, () => mods.crit < .34],
-  ['命', 'Cường Hóa Thể Chất', '+55 HP tối đa (tối đa 600) & hồi ngay 80 HP', () => { mods.hp = Math.min(600, mods.hp + 55); player.hp = Math.min(mods.hp, player.hp + 80); }, () => mods.hp < 595],
-  ['合', 'Dung Hợp Nhanh', '-12% hồi chiêu Fuse & +8% sát thương Fuse', () => { mods.fcd = Math.max(.55, +(mods.fcd * .88).toFixed(3)); mods.fuseDmg = Math.min(1.40, +(mods.fuseDmg * 1.08).toFixed(3)); }, () => mods.fcd > .57 || mods.fuseDmg < 1.38],
-  ['界', 'Lĩnh Vực Áp Chế', '+14% tốc độ nạp Lãnh Địa & +12% Đọ Lãnh Địa', () => { mods.realm = Math.min(1.85, +(mods.realm * 1.14).toFixed(3)); mods.clashPow = Math.min(1.60, +(mods.clashPow * 1.12).toFixed(3)); }, () => mods.realm < 1.82],
-  ['氷', 'Băng Giáp', 'Giảm 12% sát thương nhận trong 1.8s sau khi Lướt', () => { mods.dashDr = Math.min(.30, +(mods.dashDr + .12).toFixed(3)); }, () => mods.dashDr < .29],
-];
-
 const PVP_BASE_SIGNS = [0, 1, 2, 4];
 const PVP_RARE_SIGNS = [3, 5, 6];
 const getPvpCampPos = () => activeMapId === 'shibuya' ? [
@@ -6065,6 +6356,7 @@ const pvp = {
     }
   },
   scaleDmg(raw, o = {}) {
+    if (o.voidDot) return Math.min(14, raw * .45);
     if (o.blackFlash) return Math.min(54, raw * .45);
     if (o.melee) return Math.min(28, raw * .42);
     if (o.voidFin || o.shrineFin) return Math.min(48, raw * .20);
@@ -6099,7 +6391,7 @@ const pvp = {
       sh: isNormalThunder ? .45 : 0,
       fr: Math.min(1.8, o.freeze || 0),
       sl: Math.min(2.8, o.slow || 0), bn: Math.min(4.5, o.burn || 0),
-      am: !!o.amaterasu, gb: o.guardDmg || 0, dir, from: [+player.pos.x.toFixed(2), +player.pos.z.toFixed(2)]
+      am: !!o.amaterasu, gb: o.guardDmg || 0, vd: !!o.voidDot, exec: !!o.exec, pctDmg: o.pctDmg || 0, dir, from: [+player.pos.x.toFixed(2), +player.pos.z.toFixed(2)]
     };
     if (this.isHost) this.routeHit(msg, toSlot);
     else this.send(msg);
@@ -6273,19 +6565,32 @@ const pvp = {
     auraRing.rotation.x = -Math.PI / 2; auraRing.position.y = .05;
     const dirTick = new THREE.Mesh(new THREE.ConeGeometry(.13, .30, 4), new THREE.MeshBasicMaterial({ color: eyeCol, transparent: true, opacity: .78, depthWrite: false }));
     dirTick.rotation.x = Math.PI / 2; dirTick.position.set(0, .06, .92);
+    const guardXMesh = new THREE.Group();
+    const gxMat = new THREE.MeshBasicMaterial({ color: 0xffd86b, transparent: true, opacity: .88, depthWrite: false, blending: THREE.AdditiveBlending });
+    const gxBar1 = new THREE.Mesh(new THREE.BoxGeometry(.92, .11, .08), gxMat); gxBar1.rotation.z = Math.PI / 4;
+    const gxBar2 = new THREE.Mesh(new THREE.BoxGeometry(.92, .11, .08), gxMat); gxBar2.rotation.z = -Math.PI / 4;
+    const gxRing = new THREE.Mesh(new THREE.RingGeometry(.46, .56, 24), new THREE.MeshBasicMaterial({ color: 0xffe896, transparent: true, opacity: .52, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    guardXMesh.add(gxBar1, gxBar2, gxRing);
+    guardXMesh.position.set(0, 1.18, .62);
+    guardXMesh.visible = false;
+    const windupOrb = new THREE.Mesh(new THREE.SphereGeometry(.26, 12, 10), new THREE.MeshBasicMaterial({ color: 0xff4828, transparent: true, opacity: .9, depthWrite: false, blending: THREE.AdditiveBlending }));
+    windupOrb.position.set(.34, 1.24, .58);
+    windupOrb.visible = false;
     const nameTag = this.makeNameTag(s.name, isAlly);
-    g.add(castOrb, iceShell, auraRing, dirTick, nameTag);
+    g.add(castOrb, iceShell, auraRing, dirTick, guardXMesh, windupOrb, nameTag);
     scene.add(g);
     const sp = this.spawnPosForSlot(s.slot);
     const e = {
       isPvp: true, pvpSlot: s.slot, pvpTeam: s.team, isAlly, isBot: s.kind === 'bot', pvpName: s.name || 'Player',
       kind: 'sorcerer', root: g, pos: V3(sp.x, 0, sp.z), vel: V3(), imp: V3(),
       y: 0, vy: 0, yaw: sp.yaw, r: .68, h: 1.92, hp: 350, hpMax: 350, dead: false, st: 'pvp', t: 0,
-      froze: 0, frozeImmT: 0, stun: 0, shockT: 0, burn: 0, burnTick: 0, amatT: 0, amatTick: 0, slow: 0,
+      froze: 0, frozeImmT: 0, stun: 0, shockT: 0, burn: 0, burnTick: 0, amatT: 0, amatTick: 0, slow: 0, timeStoppedT: 0,
+      guard: 100, guardMax: 100, guardOn: false, guardBreakT: 0,
       respawnT: 0, botCastT: rnd(.8, 1.6), botStrafe: Math.random() < .5 ? 1 : -1, botDashCd: 2.0, botSignIdx: 0,
+      botMode: 'poke', botModeT: rnd(2.2, 3.8), botMeleeCd: 0, botMeleeStep: 0, botWindupT: 0, botWindupDur: 0, botWindupTgt: -1, botGuardT: 0, botGuardCd: 0,
       castAnimT: 0, castSign: 0, realmVal: 0,
       K: { s: 1.05, mass: 1.15, boss: false, score: 10, col: isAlly ? COL.ice : COL.red },
-      u, auraRing, dirTick, iceShell, castOrb, loadingMesh, nameTag,
+      u, auraRing, dirTick, iceShell, castOrb, guardXMesh, windupOrb, loadingMesh, nameTag,
       glbAttached: false, glbModel: null, glbMats: [], baseEm: new THREE.Color(0x0a0d16), bones: {}, mixer: null, actions: {}, curAction: null,
       center(o = V3()) { return o.set(this.pos.x, this.y + 1.08, this.pos.z); },
       sync() { this.root.position.set(this.pos.x, this.y, this.pos.z); this.root.rotation.y = this.yaw; },
@@ -6307,7 +6612,33 @@ const pvp = {
   },
   hitActor(a, dmg, m = {}) {
     if (!a || a.dead) return;
+    if (a.isBot && a.guardOn && a.guard > 0 && !m.isDot) {
+      const gCost = Math.max(16, m.gb || dmg * 1.25);
+      a.guard = Math.max(0, a.guard - gCost);
+      const c = a.center();
+      if (a.guard <= 0) {
+        a.guardOn = false; a.botGuardT = 0; a.guardBreakT = 2.0;
+        a.stun = Math.max(a.stun, 1.35);
+        a.botWindupT = 0;
+        burst(16, c, { t: P_SPARK, a: COL.gold, ka: 8, b: COL.white, kb: 2, s0: .05, s1: .12, e: .01, v0: 4, v1: 14, st: .4, l0: .2, l1: .45 });
+        sfx.shatter(c); hitStop(.05); shake(.24);
+        hud.announce('砕', 'PHÁ THỦ ĐỊCH!', 1.1, `${a.pvpName} choáng 1.35s`);
+        dmg *= .70;
+      } else {
+        dmg *= .25;
+        a.hp = Math.max(1, a.hp - dmg);
+        a.u.uHit.value = .45;
+        if (m.dir && m.k > 0) { a.imp.x += m.dir[0] * m.k * .42; a.imp.z += m.dir[1] * m.k * .42; }
+        burst(7, c, { t: P_SPARK, a: COL.gold, ka: 6, b: COL.white, kb: 2, s0: .03, s1: .07, e: .01, v0: 3, v1: 9, st: .3, l0: .12, l1: .25 });
+        sfx.hit(c, false);
+        hud.hint(`防 · ${a.pvpName} đỡ chữ X (Thủ còn ${Math.round(a.guard)}%) — Đánh mạnh để Phá Thủ!`, 1.2);
+        return;
+      }
+    }
     a.hp -= dmg; a.u.uHit.value = 1;
+    if (a.isBot && !m.isDot && a.guardBreakT <= 0 && a.guard > 38 && a.botGuardCd <= 0 && !a.guardOn && a.botWindupT <= 0 && Math.random() < .34) {
+      a.guardOn = true; a.botGuardT = rnd(.9, 1.5); a.botGuardCd = 3.2;
+    }
     if (m.dir && m.k > 0) { a.imp.x += m.dir[0] * m.k * .9; a.imp.z += m.dir[1] * m.k * .9; }
     if (m.st > .12) a.stun = Math.max(a.stun, Math.min(1.1, m.st));
     if (m.sh > .05) a.shockT = Math.max(a.shockT, Math.min(.55, m.sh));
@@ -6541,13 +6872,15 @@ const pvp = {
     this.respawnT = 0;
     this.unlocked = new Set(PVP_BASE_SIGNS);
     this.vipDom = null; this.myDom = 'hands'; this.oppDom = 'hands';
-    this.draftQueue.length = 0; this.activeDraft = null; this.pityMiss = 0;
+    this.draftQueue.length = 0; this.activeDraft = null; this.pendingReplace = null; this.pityMiss = 0;
     this.bossSpawned = false; this.bossDone = false; this.bossNerfAnnounced = false; this.bossNerfMult = 1;
     this.bossDmgHost = 0; this.bossDmgCli = 0; this.pvpBoss = null;
     clearField();
     mods = freshMods();
     mods.hp = 350; mods.ki = 100; mods.regen = 2.5; mods.dash = 2; mods.realm = 1.15; mods.clashPow = 1; mods.dashDr = 0;
-    Object.assign(player, { hp: mods.hp, ki: mods.ki, realm: 0, dash: mods.dash, dashT: 0, dashDrT: 0, inv: 1.5, cd: 0, fcd: 0, sign: 0, prev: 1, alive: true, y: 0, vy: 0, rooted: 0, slowT: 0, burnT: 0, burnTick: 0, amaterasuT: 0, amaterasuTick: 0, frozeT: 0, frozeImmT: 0, stunT: 0, shockT: 0, glide: null, domainType: 'hands', meleeStep: 0, meleeResetT: 0, zoneT: 0, bfStreak: 0, chainWinT: 0, chainDmgT: 0, chaseT: 0, chaseTarget: null, airStep: 0, airHangT: 0, guard: 100, guardOn: false, parryWinT: 0, parryCd: 0, guardBreakT: 0, subWinT: 0, subCd: 0, lastAttacker: null });
+    Object.assign(player, { hp: mods.hp, ki: mods.ki, realm: 0, dash: mods.dash, dashT: 0, dashDrT: 0, inv: 1.5, cd: 0, fcd: 0, sign: 0, prev: 1, alive: true, y: 0, vy: 0, rooted: 0, slowT: 0, burnT: 0, burnTick: 0, amaterasuT: 0, amaterasuTick: 0, frozeT: 0, frozeImmT: 0, stunT: 0, shockT: 0, timeStoppedT: 0, glide: null, domainType: 'hands', meleeStep: 0, meleeResetT: 0, zoneT: 0, bfStreak: 0, chainWinT: 0, chainDmgT: 0, chaseT: 0, chaseTarget: null, lockTarget: null, airStep: 0, airHangT: 0, guard: 100, guardOn: false, parryWinT: 0, parryCd: 0, guardBreakT: 0, subWinT: 0, subCd: 0, lastAttacker: null, cards: [], cardEcho: 0 });
+    renderBuildHud();
+    el('pvp-draft-rep')?.classList.remove('on');
     player.imp.set(0, 0, 0);
     const sp = this.spawnPosForSlot(this.mySlot);
     player.pos.set(sp.x, 0, sp.z); player.vel.set(0, 0, 0); player.yaw = sp.yaw; player.pitch = 0;
@@ -6635,14 +6968,12 @@ const pvp = {
     const missing = PVP_RARE_SIGNS.filter(s => !this.unlocked.has(s));
     const chance = this.rollRareChance(item.src);
     const gotRare = missing.length > 0 && Math.random() < chance;
-    const avail = PVP_BOONS.filter(b => !b[4] || b[4]());
-    const pool = (avail.length >= 3 ? avail : PVP_BOONS).slice().sort(() => Math.random() - .5);
     const cards = [];
     if (gotRare) {
       this.pityMiss = 0;
       const sid = pick(missing), S = SIGNS[sid];
       cards.push({
-        k: S.k, title: `★ ${S.name}`, desc: `Mở khóa Thức Đặc Biệt: ${S.spell}`, cls: 'rare',
+        k: S.k, title: `★ ${S.name}`, tag: 'MỞ KHÓA ẤN', formula: `Mở khóa Phím ${sid + 1} · ${S.spell}`, desc: 'Tăng thêm tổ hợp Dung Hợp & thẻ biến chiêu mới.', cls: 'rare',
         apply: () => {
           this.unlocked.add(sid);
           hud.signs();
@@ -6652,12 +6983,17 @@ const pvp = {
     } else if (missing.length > 0) {
       this.pityMiss++;
     }
-    while (cards.length < 3) {
-      const b = pool.pop();
-      cards.push({ k: b[0], title: b[1], desc: b[2], cls: '', apply: b[3] });
+    const need = 3 - cards.length;
+    const rolled = rollCardChoices({ ownedIds: player.cards, unlockedSet: this.unlocked, count: need });
+    for (const c of rolled) {
+      const cat = CARD_CATS[c.cat];
+      cards.push({ k: c.k, title: c.name, tag: cat.label, formula: c.formula, desc: c.desc, cls: cat.cls, skillCard: c });
     }
+    if (!cards.length) { this.showNextDraft(); return; }
     cards.sort(() => Math.random() - .5);
     this.activeDraft = { kind: 'cards', cards };
+    this.pendingReplace = null;
+    el('pvp-draft-rep')?.classList.remove('on');
     const lbl = item.src === 'camp' ? 'THƯỞNG BÃI QUÁI' : item.src === 'start' ? 'THẺ KHỞI ĐẦU' : 'THẺ MỖI PHÚT';
     el('pvp-draft-title').textContent = isTouch ? `${lbl} · CHẠM ĐỂ CHỌN 1` : `${lbl} · CHỌN 1 (Phím Z / X / C)`;
     this.renderDraftCards(cards);
@@ -6666,7 +7002,7 @@ const pvp = {
     const keys = ['Z', 'X', 'C'];
     const box = el('pvp-draft-cards');
     box.style.gridTemplateColumns = `repeat(${cards.length},1fr)`;
-    box.innerHTML = cards.map((c, i) => `<button type="button" class="pcard ${c.cls}" data-i="${i}"><u>${keys[i]}</u><b>${c.k}</b><strong>${c.title}</strong><span>${c.desc}</span></button>`).join('');
+    box.innerHTML = cards.map((c, i) => `<button type="button" class="pcard ${c.cls}" data-i="${i}"><u>${keys[i]}</u>${c.tag ? `<em class="cat-tag">${c.tag}</em>` : ''}<b>${c.k}</b><strong>${c.title}</strong>${c.formula ? `<div class="card-formula">${c.formula}</div>` : ''}<span class="card-desc">${c.desc}</span></button>`).join('');
     [...box.children].forEach((n, i) => n.onclick = () => this.pickDraft(i));
     this.updateDraftQueueBadge();
     el('pvp-draft').classList.add('on');
@@ -6675,10 +7011,48 @@ const pvp = {
     if (!this.activeDraft) return;
     const c = this.activeDraft.cards[idx];
     if (!c) return;
-    c.apply();
+    if (c.skillCard) {
+      if (player.cards.length >= MAX_BUILD_SLOTS) {
+        this.pendingReplace = c.skillCard;
+        this.renderReplaceBar();
+        return;
+      }
+      equipCard(c.skillCard);
+    } else if (c.apply) {
+      c.apply();
+    }
     sfx.ready();
+    this.pendingReplace = null;
+    el('pvp-draft-rep')?.classList.remove('on');
     this.activeDraft = null;
     this.showNextDraft();
+  },
+  renderReplaceBar() {
+    const box = el('pvp-draft-rep');
+    const card = this.pendingReplace;
+    if (!box || !card) return;
+    const slotsHtml = player.cards.map((id, i) => {
+      const old = CARD_BY_ID[id];
+      const cat = old ? CARD_CATS[old.cat] : CARD_CATS.synergy;
+      return `<button type="button" class="rep-btn ${cat.cls}" data-s="${i}"><u>${i + 1}</u><b>${old?.k || '?'}</b><span>${old?.name || id}</span></button>`;
+    }).join('');
+    box.innerHTML = `<div class="rep-hd">ĐÃ ĐẦY 5 Ô · Chọn ô để đổi đè bằng <b>${card.name}</b> (Phím 1–5 hoặc Esc hủy)</div><div class="rep-row">${slotsHtml}<button type="button" class="rep-cancel">Hủy (Esc)</button></div>`;
+    box.querySelectorAll('.rep-btn').forEach(n => n.onclick = () => this.confirmReplace(+n.dataset.s));
+    box.querySelector('.rep-cancel').onclick = () => this.cancelReplace();
+    box.classList.add('on');
+  },
+  confirmReplace(slotIdx) {
+    if (!this.pendingReplace || slotIdx < 0 || slotIdx >= player.cards.length) return;
+    equipCard(this.pendingReplace, slotIdx);
+    sfx.ready();
+    this.pendingReplace = null;
+    el('pvp-draft-rep')?.classList.remove('on');
+    this.activeDraft = null;
+    this.showNextDraft();
+  },
+  cancelReplace() {
+    this.pendingReplace = null;
+    el('pvp-draft-rep')?.classList.remove('on');
   },
   claimVipDomain(dom, iPicked) {
     this.vipDom = dom; this.myDom = dom;
@@ -6729,13 +7103,38 @@ const pvp = {
   applyLocalHit(m) {
     if (!this.roundLive || !player.alive) return;
     const from = m.from ? V3(m.from[0], 0, m.from[1]) : null;
+    if (m.exec || m.pctDmg > 0) {
+      if (shinraCine.on) return;
+      const dmg = m.exec ? (player.hp + 999) : Math.max(1, mods.hp * m.pctDmg);
+      if (m.dir) {
+        const edge = ARENA - 2;
+        const rNow = Math.hypot(player.pos.x, player.pos.z) || 1;
+        player.imp.x += m.dir[0] * 38; player.imp.z += m.dir[1] * 38;
+        player.pos.x = clamp(player.pos.x + m.dir[0] * Math.max(8, edge - rNow), -edge, edge);
+        player.pos.z = clamp(player.pos.z + m.dir[1] * Math.max(8, edge - rNow), -edge, edge);
+        clampArena(player.pos, edge);
+      }
+      player.vy = Math.max(player.vy, 6.5); if (player.y < .08) player.y = .08;
+      player.stunT = Math.max(player.stunT || 0, 1.5);
+      shake(.95); feel.aberr = 1; feel.white = .35;
+      hitPlayer(dmg, from, true);
+      return;
+    }
+    if (m.vd) {
+      hitPlayer(m.d, from, true);
+      feel.aberr = Math.max(feel.aberr, .82);
+      feel.blur = Math.max(feel.blur, .45);
+      return;
+    }
     const res = hitPlayer(m.d, from, false, { fromSlot: m.fromSlot, guardDmg: m.gb || 0 });
     if (res === 'parry') return;
     const gMul = res === 'guard' ? .45 : 1;
+    const ironMul = hasCard('phys_iron') ? .65 : 1;
     if (m.dir && m.k > 0) {
-      player.imp.x += m.dir[0] * m.k * .95 * gMul;
-      player.imp.z += m.dir[1] * m.k * .95 * gMul;
-      feel.fov = Math.max(feel.fov, Math.min(14, m.k * .55 * gMul));
+      if (ironMul < 1) procCard('phys_iron');
+      player.imp.x += m.dir[0] * m.k * .95 * gMul * ironMul;
+      player.imp.z += m.dir[1] * m.k * .95 * gMul * ironMul;
+      feel.fov = Math.max(feel.fov, Math.min(14, m.k * .55 * gMul * ironMul));
     }
     if (res === 'guard') return;
     if (m.lf > 1.5) { player.vy = Math.max(player.vy, Math.min(10.5, m.lf * 1.05)); if (player.y < .08) player.y = .08; }
@@ -6758,9 +7157,9 @@ const pvp = {
   respawnLocal() {
     if (!this.roundLive || (this.slotLives[this.mySlot] || 0) <= 0) return;
     this.respawnT = 0; el('pvp-respawn').classList.remove('on');
-    player.alive = true; player.hp = mods.hp; player.ki = mods.ki; player.dash = mods.dash; player.meleeStep = 0; player.meleeResetT = 0; player.zoneT = 0; player.bfStreak = 0; player.chainWinT = 0; player.chainDmgT = 0; player.chaseT = 0; player.chaseTarget = null; player.airStep = 0; player.airHangT = 0; player.guard = 100; player.guardOn = false; player.parryWinT = 0; player.parryCd = 0; player.guardBreakT = 0; player.subWinT = 0; player.subCd = 0; player.lastAttacker = null; bfWin.on = false; hideBfRing();
+    player.alive = true; player.hp = mods.hp; player.ki = mods.ki; player.dash = mods.dash; player.meleeStep = 0; player.meleeResetT = 0; player.zoneT = 0; player.bfStreak = 0; player.chainWinT = 0; player.chainDmgT = 0; player.chaseT = 0; player.chaseTarget = null; player.lockTarget = null; player.airStep = 0; player.airHangT = 0; player.guard = mods.guardMax || 100; player.guardOn = false; player.parryWinT = 0; player.parryCd = 0; player.guardBreakT = 0; player.subWinT = 0; player.subCd = 0; player.lastAttacker = null; bfWin.on = false; hideBfRing();
     player.inv = 2.5; player.y = 0; player.vy = 0; player.vel.set(0, 0, 0); player.imp.set(0, 0, 0);
-    player.rooted = 0; player.slowT = 0; player.burnT = 0; player.amaterasuT = 0; player.frozeT = 0; player.frozeImmT = 0; player.stunT = 0; player.shockT = 0; player.pullT = 0;
+    player.rooted = 0; player.slowT = 0; player.burnT = 0; player.amaterasuT = 0; player.frozeT = 0; player.frozeImmT = 0; player.stunT = 0; player.shockT = 0; player.pullT = 0; player.timeStoppedT = 0;
     el('void-overload')?.classList.remove('on');
     // Spawn on the side opposite to opponent within current safe radius
     const op = this.opp?.pos || V3(0, 0, 0);
@@ -6904,6 +7303,10 @@ const pvp = {
             PT.add(player.pos.x + Math.cos(ang) * rad, rnd(.4, 15), player.pos.z + Math.sin(ang) * rad, 0, rnd(5, 13), 0, rnd(.45, 1.0), .14, .03, P_SPARK, COL.white, 9, COL.ice, 2.5, 1, { st: .45 });
           }
         }
+        if (t > .25 && t < 8.65 && !this.clash.on && player.alive) {
+          feel.aberr = Math.max(feel.aberr, .78);
+          feel.blur = Math.max(feel.blur, .42);
+        }
       } else {
         moon.color.setRGB(lerp(.66, 1, G.uRealmK.value), lerp(.77, .42, G.uRealmK.value), lerp(1, .20, G.uRealmK.value));
         for (const i of [0, 1]) {
@@ -6950,6 +7353,11 @@ const pvp = {
       const oldP = m.old ? V3(m.old[0], 0, m.old[1]) : p.clone();
       substitutionFx(oldP);
       sfx.whoosh(oldP);
+      return;
+    }
+    if (m.k === 'shinraFin') {
+      spawnShinraSandstormFx(p.clone().setY(0));
+      hud.announce('神羅', 'ĐẠI THẦN LA THIÊN CHINH!', 1.8, 'Sóng gió cát quét sạch chiến trường');
       return;
     }
     if (m.k === 'airchase') {
@@ -7240,6 +7648,12 @@ const pvp = {
       this.applyLocalHit(m);
     } else if (m.t === 'parried') {
       if (this.isHost && m.toSlot != null && m.toSlot !== this.mySlot) {
+        const ba = this.actors.get(m.toSlot);
+        if (ba?.isBot && !ba.dead) {
+          ba.stun = Math.max(ba.stun, 1.35);
+          ba.guardOn = false; ba.botGuardT = 0; ba.botWindupT = 0;
+          return;
+        }
         const s = this.slots[m.toSlot]; if (s?.pid) this.send(m, s.pid);
         return;
       }
@@ -7259,11 +7673,19 @@ const pvp = {
       player.imp.z += clamp(m.fz || 0, -24, 24);
       if (m.fy) player.vy += clamp(m.fy, -8, 8);
       if (m.tag === 'pull') player.pullT = .28;
-    } else if (m.t === 'timeSlow') {
-      if (!this.roundLive || !player.alive) return;
-      player.slowT = Math.max(player.slowT || 0, Math.min(2.5, m.dur || 2.0));
+    } else if (m.t === 'timeStop' || m.t === 'timeSlow') {
+      const dur = Math.min(4.0, m.dur || 3.2);
+      if (this.isHost) {
+        for (const b of this.actors.values()) if (b.isBot && !b.dead && b.pvpSlot !== fromSlot) b.timeStoppedT = Math.max(b.timeStoppedT || 0, dur);
+        for (const [cpid, c] of this.clients.entries()) {
+          if (cpid === pid) continue;
+          if (c.rel?.open) try { c.rel.send({ t: 'timeStop', dur, fromSlot }); } catch {}
+        }
+      }
+      if (!this.roundLive || !player.alive || fromSlot === this.mySlot) return;
+      player.timeStoppedT = Math.max(player.timeStoppedT || 0, dur);
       sfx.stopTime();
-      hud.hint('Đối thủ kích hoạt Ngưng Đọng Thời Gian!', 2.0);
+      hud.announce('時', 'NGƯNG ĐỌNG THỜI GIAN!', 1.6, 'Bị đóng băng mọi hành động');
     } else if (m.t === 'npcHit') {
       if (this.roundLive && player.alive) hitPlayer(m.d || 18, m.from ? V3(m.from[0], 0, m.from[1]) : null);
     } else if (m.t === 'npcOrb') {
@@ -7422,16 +7844,40 @@ const pvp = {
           const sp = this.spawnPosForSlot(b.pvpSlot);
           b.pos.set(sp.x, 0, sp.z); b.vel.set(0, 0, 0); b.imp.set(0, 0, 0);
           b.hp = b.hpMax; b.dead = false; b.root.visible = true;
-          b.froze = 0; b.frozeImmT = 0; b.stun = 0; b.shockT = 0; b.burn = 0; b.amatT = 0; b.slow = 0;
+          b.froze = 0; b.frozeImmT = 0; b.stun = 0; b.shockT = 0; b.burn = 0; b.amatT = 0; b.slow = 0; b.timeStoppedT = 0;
+          b.guard = b.guardMax || 100; b.guardOn = false; b.guardBreakT = 0;
+          b.botMode = 'poke'; b.botModeT = rnd(1.8, 3.2); b.botMeleeCd = 0; b.botMeleeStep = 0; b.botWindupT = 0; b.botGuardT = 0; b.botGuardCd = 0;
         }
+        continue;
+      }
+      // Hard freeze under Unlimited Void or Time Stop (cannot move, jump, guard, or cast!)
+      if ((b.timeStoppedT || 0) > 0) b.timeStoppedT = Math.max(0, b.timeStoppedT - rt);
+      const botVoidLocked = isLocalVoidActive() && b.pvpTeam !== this.myTeam;
+      const botTimeStopped = (b.timeStoppedT || 0) > 0 || (still.t > 0 && b.pvpSlot !== this.mySlot);
+      if (botVoidLocked || botTimeStopped) {
+        b.vel.set(0, 0, 0); b.imp.set(0, 0, 0); b.vy = 0;
+        b.guardOn = false; b.botGuardT = 0; b.botWindupT = 0;
+        if (botVoidLocked && Math.random() < .45) {
+          const bc = b.center();
+          PT.add(bc.x + rnd(-.8, .8), bc.y + .7, bc.z + rnd(-.8, .8), rnd(-1, 1), rnd(.5, 2.4), rnd(-1, 1), .35, .18, .04, P_GLOW, COL.white, 6, COL.ice, 1.2, 1);
+        }
+        const flags = (b.froze > 0 ? 1 : 0) | (b.stun > 0 ? 2 : 0) | ((b.amatT || 0) > 0 ? 4 : 0) | (b.burn > 0 ? 8 : 0) | 16;
+        const arr = [+b.pos.x.toFixed(2), +b.y.toFixed(2), +b.pos.z.toFixed(2), 0, 0, +b.yaw.toFixed(3), 0, b.castSign || 0, 0, Math.round(b.hp), Math.round(b.hpMax), 0, b.dead ? 0 : 1, flags, b.pvpSlot];
+        this.actorStates.set(b.pvpSlot, { x: arr[0], y: arr[1], z: arr[2], vx: 0, vz: 0, yaw: arr[5], pitch: 0, sign: arr[7], dash: 0, hp: arr[9], maxHp: arr[10], realm: 0, alive: arr[12] !== 0, flags, ts: performance.now() });
+        this.sendFast(arr);
         continue;
       }
       // Status ticks
       b.froze = Math.max(0, b.froze - rt); b.frozeImmT = Math.max(0, (b.frozeImmT || 0) - rt);
       b.stun = Math.max(0, b.stun - rt); b.shockT = Math.max(0, (b.shockT || 0) - rt);
       b.slow = Math.max(0, b.slow - rt);
-      if (b.burn > 0) { b.burn -= rt; if ((b.burnTick = (b.burnTick || 0) - rt) <= 0) { b.burnTick = .55; this.hitActor(b, 5, {}); if (b.dead) continue; } }
-      if (b.amatT > 0) { b.amatT -= rt; if ((b.amatTick = (b.amatTick || 0) - rt) <= 0) { b.amatTick = .48; this.hitActor(b, 8, {}); if (b.dead) continue; } }
+      b.guardBreakT = Math.max(0, (b.guardBreakT || 0) - rt);
+      b.botGuardCd = Math.max(0, (b.botGuardCd || 0) - rt);
+      b.botMeleeCd = Math.max(0, (b.botMeleeCd || 0) - rt);
+      b.botDashCd = Math.max(0, (b.botDashCd || 0) - rt);
+      if (!b.guardOn && b.guardBreakT <= 0 && b.guard < (b.guardMax || 100)) b.guard = Math.min(b.guardMax || 100, b.guard + 20 * rt);
+      if (b.burn > 0) { b.burn -= rt; if ((b.burnTick = (b.burnTick || 0) - rt) <= 0) { b.burnTick = .55; this.hitActor(b, 5, { isDot: true }); if (b.dead) continue; } }
+      if (b.amatT > 0) { b.amatT -= rt; if ((b.amatTick = (b.amatTick || 0) - rt) <= 0) { b.amatTick = .48; this.hitActor(b, 8, { isDot: true }); if (b.dead) continue; } }
       // Pick closest enemy (or boss if very close)
       let tgt = null, tgtSlot = -1, bestD = Infinity, isBossTgt = false;
       if (b.pvpTeam !== this.myTeam && player.alive) {
@@ -7447,51 +7893,120 @@ const pvp = {
         tgt = boss.pos; isBossTgt = true; bestD = b.pos.distanceTo(boss.pos);
       }
       const hardCC = b.froze > 0 || b.stun > 0;
+      if (hardCC) { b.guardOn = false; b.botGuardT = 0; b.botWindupT = 0; }
       if (tgt && !hardCC) {
         const dx = tgt.x - b.pos.x, dz = tgt.z - b.pos.z, dist = Math.hypot(dx, dz) || 1;
         const nx = dx / dist, nz = dz / dist;
         b.yaw = Math.atan2(-nx, -nz);
-        const want = isBossTgt ? 14 : 16;
-        let mx = 0, mz = 0;
-        if (dist > want + 4) { mx += nx; mz += nz; }
-        else if (dist < want - 5) { mx -= nx; mz -= nz; }
-        if (Math.random() < rt * .4) b.botStrafe *= -1;
-        mx += -nz * b.botStrafe * .78; mz += nx * b.botStrafe * .78;
-        if (Math.hypot(b.pos.x, b.pos.z) > this.arenaR - 6) {
-          mx -= b.pos.x / Math.max(1, Math.hypot(b.pos.x, b.pos.z)) * 1.4;
-          mz -= b.pos.z / Math.max(1, Math.hypot(b.pos.x, b.pos.z)) * 1.4;
-        }
-        const ml = Math.hypot(mx, mz) || 1;
-        const spd = 5.6 * (b.slow > 0 ? .55 : 1) * (b.shockT > 0 ? .82 : 1);
-        b.vel.x = damp(b.vel.x, (mx / ml) * spd, 8, rt);
-        b.vel.z = damp(b.vel.z, (mz / ml) * spd, 8, rt);
-        if ((b.botCastT -= rt) <= 0 && dist < 34) {
-          b.botCastT = rnd(1.0, 1.85);
-          const botSigns = [0, 1, 2, 4];
-          const sId = botSigns[b.botSignIdx++ % botSigns.length];
-          b.castSign = sId; b.castAnimT = .42;
-          const p = b.pos.clone().setY(1.38);
-          const dVec = V3(dx, 0.05, dz).normalize();
-          const tg = tgt.clone().setY(1.2);
-          const cMsg = { t: 'cast', fromSlot: b.pvpSlot, k: 'sign', id: sId, pct: 1, p: [+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2)], d: [+dVec.x.toFixed(3), +dVec.y.toFixed(3), +dVec.z.toFixed(3)], tg: [+tg.x.toFixed(2), +tg.y.toFixed(2), +tg.z.toFixed(2)] };
-          this.spawnRemoteCast(cMsg); this.send(cMsg);
-          // Delayed hit check so opponent can dodge
-          const hitDelay = sId === 1 ? .12 : clamp(dist / 32, .18, .75);
-          after(hitDelay, () => {
-            if (!this.active || !this.roundLive || b.dead) return;
-            if (isBossTgt && boss && !boss.dead) {
-              const dmg = sId === 0 ? 44 : sId === 2 ? 32 : 20;
-              boss.hp -= dmg; boss.u.uHit.value = 1; this.onNpcDamaged(boss, dmg, b.pvpSlot);
-              if (boss.hp <= 0) { boss.pvpKiller = b.pvpSlot; kill(boss, {}); }
-              return;
+        // Active melee windup -> release strike (telegraphed so players can practice Parry!)
+        if (b.botWindupT > 0) {
+          b.botWindupT -= rt;
+          b.vel.x = damp(b.vel.x, nx * 2.6, 10, rt);
+          b.vel.z = damp(b.vel.z, nz * 2.6, 10, rt);
+          if (b.botWindupT <= 0) {
+            const step = b.botMeleeStep;
+            b.botMeleeStep = (step + 1) % 3;
+            b.botMeleeCd = step === 2 ? 1.15 : .56;
+            const p = b.pos.clone().setY(1.35), dVec = V3(nx, 0, nz);
+            const cMsg = { t: 'cast', fromSlot: b.pvpSlot, k: 'melee', id: step, pct: 1, p: [+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2)], d: [+dVec.x.toFixed(3), 0, +dVec.z.toFixed(3)], tg: [+tgt.x.toFixed(2), 1.2, +tgt.z.toFixed(2)] };
+            this.spawnRemoteCast(cMsg); this.send(cMsg);
+            const tSlot = b.botWindupTgt;
+            const tPos = tSlot === this.mySlot ? (player.alive ? player.pos : null) : (this.actors.get(tSlot)?.dead ? null : this.actors.get(tSlot)?.pos);
+            if (tPos && Math.hypot(tPos.x - b.pos.x, tPos.z - b.pos.z) < 3.65) {
+              const heavy = step === 2;
+              const hm = { t: 'hit', toSlot: tSlot, fromSlot: b.pvpSlot, d: heavy ? 17 : 11, k: heavy ? 10 : 4.5, lf: heavy ? 3.5 : 0, st: heavy ? .26 : 0, sh: 0, fr: 0, sl: 0, bn: 0, am: false, gb: heavy ? 34 : 20, dir: [nx, nz], from: [+b.pos.x.toFixed(2), +b.pos.z.toFixed(2)] };
+              this.routeHit(hm, tSlot);
             }
-            const tPos = tgtSlot === this.mySlot ? (player.alive ? player.pos : null) : (this.actors.get(tgtSlot)?.dead ? null : this.actors.get(tgtSlot)?.pos);
-            if (tPos && Math.hypot(tPos.x - tg.x, tPos.z - tg.z) < 3.6) {
-              const dmg = sId === 0 ? 15 : sId === 2 ? 12 : sId === 1 ? 8 : 10;
-              const hm = { t: 'hit', toSlot: tgtSlot, fromSlot: b.pvpSlot, d: dmg, k: sId === 4 ? 7 : 3, lf: 0, st: 0, sh: sId === 1 ? .45 : 0, fr: sId === 2 ? 1.1 : 0, sl: 0, bn: sId === 0 ? 2.5 : 0, am: false, dir: [nx, nz], from: [+b.pos.x.toFixed(2), +b.pos.z.toFixed(2)] };
-              this.routeHit(hm, tgtSlot);
+            if (step === 2) {
+              if (b.guard > 40 && b.guardBreakT <= 0 && b.botGuardCd <= 0 && Math.random() < .45) {
+                b.guardOn = true; b.botGuardT = rnd(1.0, 1.6); b.botGuardCd = 3.2; b.botMode = 'guard'; b.botModeT = b.botGuardT;
+              } else {
+                b.botMode = 'poke'; b.botModeT = rnd(2.2, 3.6);
+              }
             }
-          });
+          }
+        } else {
+          // Reactive X-guard when player attacks or charges nearby
+          const playerThreat = tgtSlot === this.mySlot && (inp.fire || inp.melee || charge.on || fcharge.on);
+          if (!b.guardOn && !isBossTgt && b.guardBreakT <= 0 && b.guard > 40 && b.botGuardCd <= 0 && dist < 13 && playerThreat && Math.random() < rt * 2.2) {
+            b.guardOn = true; b.botGuardT = rnd(.85, 1.55); b.botGuardCd = 3.4;
+          }
+          // Tactical mode switching: poke (spells) / rush (melee CQC) / guard (X-guard)
+          if (b.guardOn) {
+            b.botGuardT -= rt;
+            if (b.botGuardT <= 0 || b.guardBreakT > 0 || b.guard < 10) { b.guardOn = false; b.botGuardT = 0; }
+          }
+          if ((b.botModeT -= rt) <= 0) {
+            if (isBossTgt) { b.botMode = 'poke'; b.botModeT = 2.6; }
+            else if (b.botMode === 'rush') {
+              if (b.guard > 45 && b.guardBreakT <= 0 && b.botGuardCd <= 0 && dist < 9 && Math.random() < .42) {
+                b.botMode = 'guard'; b.guardOn = true; b.botGuardT = rnd(1.1, 1.75); b.botGuardCd = 3.4; b.botModeT = b.botGuardT;
+              } else { b.botMode = 'poke'; b.botModeT = rnd(2.2, 3.8); }
+            } else {
+              b.botMode = Math.random() < .58 ? 'rush' : 'poke';
+              b.botModeT = b.botMode === 'rush' ? rnd(3.2, 5.0) : rnd(2.0, 3.4);
+            }
+          }
+          const want = isBossTgt ? 14 : b.botMode === 'rush' ? 2.2 : b.guardOn ? 6.5 : 15;
+          let mx = 0, mz = 0;
+          if (dist > want + (b.botMode === 'rush' ? .6 : 3.5)) { mx += nx; mz += nz; }
+          else if (dist < want - (b.botMode === 'rush' ? .8 : 4.5)) { mx -= nx; mz -= nz; }
+          if (Math.random() < rt * .55) b.botStrafe *= -1;
+          const strafeW = b.botMode === 'rush' ? .42 : .78;
+          mx += -nz * b.botStrafe * strafeW; mz += nx * b.botStrafe * strafeW;
+          if (Math.hypot(b.pos.x, b.pos.z) > this.arenaR - 6) {
+            mx -= b.pos.x / Math.max(1, Math.hypot(b.pos.x, b.pos.z)) * 1.4;
+            mz -= b.pos.z / Math.max(1, Math.hypot(b.pos.x, b.pos.z)) * 1.4;
+          }
+          const ml = Math.hypot(mx, mz) || 1;
+          const baseSpd = b.botMode === 'rush' ? 6.6 : 5.5;
+          const spd = baseSpd * (b.guardOn ? .48 : 1) * (b.slow > 0 ? .55 : 1) * (b.shockT > 0 ? .82 : 1);
+          b.vel.x = damp(b.vel.x, (mx / ml) * spd, 9, rt);
+          b.vel.z = damp(b.vel.z, (mz / ml) * spd, 9, rt);
+          // Gap-closer dash when rushing
+          if (b.botMode === 'rush' && !b.guardOn && b.botDashCd <= 0 && dist > 5.5 && dist < 16) {
+            b.botDashCd = rnd(3.2, 4.6);
+            b.imp.x += nx * 13; b.imp.z += nz * 13;
+            PT.add(b.pos.x, .4, b.pos.z, -nx * 2, .8, -nz * 2, .38, .55, 1.1, P_SMOKE, COL.dust, 1, COL.smoke, .4, 0);
+            sfx.dash();
+          }
+          // Start melee windup in close range
+          if (!isBossTgt && !b.guardOn && dist < 3.35 && b.botMeleeCd <= 0 && (b.botMode === 'rush' || dist < 2.9)) {
+            const heavy = b.botMeleeStep === 2;
+            b.botWindupDur = heavy ? .44 : .30;
+            b.botWindupT = b.botWindupDur;
+            b.botWindupTgt = tgtSlot;
+            b.castAnimT = b.botWindupDur;
+            const wp = b.pos.clone().setY(1.32);
+            burst(heavy ? 10 : 5, wp, { t: P_SPARK, a: heavy ? COL.redHot : COL.gold, ka: 7, b: COL.gold, kb: 2, s0: .03, s1: .08, e: .01, v0: 2, v1: 6, st: .2, l0: .12, l1: .26 });
+            sfx.whoosh(wp);
+          } else if (!b.guardOn && (b.botCastT -= rt) <= 0 && dist < 34 && (b.botMode === 'poke' || dist > 7.5)) {
+            b.botCastT = rnd(1.15, 1.95);
+            const botSigns = [0, 1, 2, 4];
+            const sId = botSigns[b.botSignIdx++ % botSigns.length];
+            b.castSign = sId; b.castAnimT = .42;
+            const p = b.pos.clone().setY(1.38);
+            const dVec = V3(dx, 0.05, dz).normalize();
+            const tg = tgt.clone().setY(1.2);
+            const cMsg = { t: 'cast', fromSlot: b.pvpSlot, k: 'sign', id: sId, pct: 1, p: [+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2)], d: [+dVec.x.toFixed(3), +dVec.y.toFixed(3), +dVec.z.toFixed(3)], tg: [+tg.x.toFixed(2), +tg.y.toFixed(2), +tg.z.toFixed(2)] };
+            this.spawnRemoteCast(cMsg); this.send(cMsg);
+            const hitDelay = sId === 1 ? .12 : clamp(dist / 32, .18, .75);
+            after(hitDelay, () => {
+              if (!this.active || !this.roundLive || b.dead) return;
+              if (isBossTgt && boss && !boss.dead) {
+                const dmg = sId === 0 ? 44 : sId === 2 ? 32 : 20;
+                boss.hp -= dmg; boss.u.uHit.value = 1; this.onNpcDamaged(boss, dmg, b.pvpSlot);
+                if (boss.hp <= 0) { boss.pvpKiller = b.pvpSlot; kill(boss, {}); }
+                return;
+              }
+              const tPos = tgtSlot === this.mySlot ? (player.alive ? player.pos : null) : (this.actors.get(tgtSlot)?.dead ? null : this.actors.get(tgtSlot)?.pos);
+              if (tPos && Math.hypot(tPos.x - tg.x, tPos.z - tg.z) < 3.6) {
+                const dmg = sId === 0 ? 15 : sId === 2 ? 12 : sId === 1 ? 8 : 10;
+                const hm = { t: 'hit', toSlot: tgtSlot, fromSlot: b.pvpSlot, d: dmg, k: sId === 4 ? 7 : 3, lf: 0, st: 0, sh: sId === 1 ? .45 : 0, fr: sId === 2 ? 1.1 : 0, sl: 0, bn: sId === 0 ? 2.5 : 0, am: false, gb: sId === 0 ? 22 : 16, dir: [nx, nz], from: [+b.pos.x.toFixed(2), +b.pos.z.toFixed(2)] };
+                this.routeHit(hm, tgtSlot);
+              }
+            });
+          }
         }
       } else {
         b.vel.x = damp(b.vel.x, 0, 8, rt); b.vel.z = damp(b.vel.z, 0, 8, rt);
@@ -7500,7 +8015,7 @@ const pvp = {
       b.imp.multiplyScalar(Math.exp(-4.5 * rt));
       clampArena(b.pos, ARENA - 1);
       resolveColliders(b.pos, .6);
-      const flags = (b.froze > 0 ? 1 : 0) | (b.stun > 0 ? 2 : 0) | ((b.amatT || 0) > 0 ? 4 : 0) | (b.burn > 0 ? 8 : 0);
+      const flags = (b.froze > 0 ? 1 : 0) | (b.stun > 0 ? 2 : 0) | ((b.amatT || 0) > 0 ? 4 : 0) | (b.burn > 0 ? 8 : 0) | (b.guardOn ? 32 : 0) | (b.botWindupT > 0 ? 64 : 0);
       const arr = [+b.pos.x.toFixed(2), +b.y.toFixed(2), +b.pos.z.toFixed(2), +b.vel.x.toFixed(2), +b.vel.z.toFixed(2), +b.yaw.toFixed(3), 0, b.castSign || 0, 0, Math.round(b.hp), Math.round(b.hpMax), 0, b.dead ? 0 : 1, flags, b.pvpSlot];
       this.actorStates.set(b.pvpSlot, { x: arr[0], y: arr[1], z: arr[2], vx: arr[3], vz: arr[4], yaw: arr[5], pitch: 0, sign: arr[7], dash: 0, hp: arr[9], maxHp: arr[10], realm: 0, alive: arr[12] !== 0, flags, ts: performance.now() });
       this.sendFast(arr);
@@ -7617,7 +8132,7 @@ const pvp = {
         +player.yaw.toFixed(3), +player.pitch.toFixed(3),
         player.sign, player.dashT > 0 ? 1 : 0,
         Math.round(player.hp), Math.round(mods.hp), Math.round(player.realm), player.alive ? 1 : 0,
-        (player.frozeT > 0 ? 1 : 0) | (player.stunT > 0 ? 2 : 0) | (player.amaterasuT > 0 ? 4 : 0) | (player.burnT > 0 ? 8 : 0) | (isOppVoidLocked() ? 16 : 0) | (player.guardOn ? 32 : 0),
+        (player.frozeT > 0 ? 1 : 0) | (player.stunT > 0 ? 2 : 0) | (player.amaterasuT > 0 ? 4 : 0) | (player.burnT > 0 ? 8 : 0) | ((isOppVoidLocked() || (player.timeStoppedT || 0) > 0) ? 16 : 0) | (player.guardOn ? 32 : 0),
         this.mySlot
       ]);
     }
@@ -7658,8 +8173,22 @@ const pvp = {
       e.root.visible = !e.dead;
       e.u.uHit.value = Math.max(0, e.u.uHit.value - rt * 6);
       e.castAnimT = Math.max(0, (e.castAnimT || 0) - rt);
-      const frozen = (flags & 1) !== 0, stunned = (flags & 2) !== 0, amat = (flags & 4) !== 0, burning = (flags & 8) !== 0, voidLocked = (flags & 16) !== 0, guarding = (flags & 32) !== 0;
+      const frozen = (flags & 1) !== 0, stunned = (flags & 2) !== 0, amat = (flags & 4) !== 0, burning = (flags & 8) !== 0, voidLocked = (flags & 16) !== 0, guarding = (flags & 32) !== 0, windup = (flags & 64) !== 0;
       e.iceShell.visible = frozen;
+      if (e.guardXMesh) {
+        e.guardXMesh.visible = !e.dead && guarding;
+        if (guarding) {
+          const gp = 1 + .06 * Math.sin(G.uReal.value * 14);
+          e.guardXMesh.scale.setScalar(gp);
+        }
+      }
+      if (e.windupOrb) {
+        e.windupOrb.visible = !e.dead && windup;
+        if (windup) {
+          const wp = .85 + .45 * Math.sin(G.uReal.value * 26);
+          e.windupOrb.scale.setScalar(wp);
+        }
+      }
       if (e.glbMats.length) {
         const hitK = e.u.uHit.value;
         const er = e.baseEm.r + hitK * .85 + (burning ? .28 : 0) + (voidLocked ? .10 : 0) + (guarding ? .30 : 0);
@@ -7824,6 +8353,9 @@ function continueRun() {
   setWorldMap('shrine', 52);
   if (!sfx.started) { try { sfx.start(); } catch {} } sfx.resume(); applyOpts(); reset();
   mods = { ...freshMods(), ...s.mods };
+  player.cards = Array.isArray(s.cards) ? s.cards.filter(id => !!CARD_BY_ID[id]).slice(0, MAX_BUILD_SLOTS) : [];
+  recalcCardStats();
+  renderBuildHud();
   player.hp = clamp(s.player?.hp ?? mods.hp, 1, mods.hp);
   player.ki = clamp(s.player?.ki ?? mods.ki, 0, mods.ki);
   player.realm = clamp(s.player?.realm ?? 0, 0, 100);
@@ -7839,9 +8371,9 @@ function continueRun() {
   show(null); game.mode = 'play'; hands.group.visible = true; focusGame(); lockPointer(); sfx.ui();
   after(1.0, () => startWave(s.wave));
 }
-function clearField() { el('void-overload')?.classList.remove('on'); cancelFcharge(); charge.on = false; charge.t = 0; charge.sign = -1; charge.announced = false; if (chargeM) chargeM.visible = false; if (redTipM) redTipM.visible = false; if (fugaHand) fugaHand.visible = false; if (purpleHand) { handScene.remove(purpleHand); purpleHand.traverse(c => c.material?.dispose()); purpleHand = null; } if (chidoriHand) { handScene.remove(chidoriHand); chidoriHand.traverse(c => c.material?.dispose()); chidoriHand = null; } if (rasenHand) { handScene.remove(rasenHand); rasenHand.traverse(c => c.material?.dispose()); rasenHand = null; } if (amaterasuHand) { handScene.remove(amaterasuHand); amaterasuHand.traverse(c => c.material?.dispose()); amaterasuHand = null; } for (const e of yok) scene.remove(e.root); yok.length = 0; for (const o of orbs) scene.remove(o.m); orbs.length = 0; for (const s of shots) s.hit?.(s, true); shots.length = 0; timers.length = 0; fx.clear(); warps.length = 0; for (const d of dyn) { d.life = 0; d.hold = false; } G.uRealm.value.w = -1; G.uRealmK.value = 0; G.uRealmType.value = 0; realm.on = false; realm.rel = false; realm.shrine = false; realm.type = 'hands'; still.t = 0; world.visible = true; moon.color.set(0xa9c4ff); giants.rigs.forEach(r => r.g.visible = false); if (shrineObj) shrineObj.visible = false; if (voidObj) voidObj.visible = false; hands.auto = true; hands.tremble = 0; }
+function clearField() { if (shinraCine.on) stopShinraCine(true); el('void-overload')?.classList.remove('on'); cancelFcharge(); charge.on = false; charge.t = 0; charge.sign = -1; charge.announced = false; if (chargeM) chargeM.visible = false; if (redTipM) redTipM.visible = false; if (fugaHand) fugaHand.visible = false; if (purpleHand) { handScene.remove(purpleHand); purpleHand.traverse(c => c.material?.dispose()); purpleHand = null; } if (chidoriHand) { handScene.remove(chidoriHand); chidoriHand.traverse(c => c.material?.dispose()); chidoriHand = null; } if (rasenHand) { handScene.remove(rasenHand); rasenHand.traverse(c => c.material?.dispose()); rasenHand = null; } if (amaterasuHand) { handScene.remove(amaterasuHand); amaterasuHand.traverse(c => c.material?.dispose()); amaterasuHand = null; } for (const e of yok) scene.remove(e.root); yok.length = 0; for (const o of orbs) scene.remove(o.m); orbs.length = 0; for (const s of shots) s.hit?.(s, true); shots.length = 0; for (const fw of frostWalls) if (fw.mesh) { scene.remove(fw.mesh); disposeScultaClone(fw.mesh, true); } frostWalls.length = 0; timers.length = 0; fx.clear(); warps.length = 0; for (const d of dyn) { d.life = 0; d.hold = false; } G.uRealm.value.w = -1; G.uRealmK.value = 0; G.uRealmType.value = 0; realm.on = false; realm.rel = false; realm.shrine = false; realm.type = 'hands'; still.t = 0; world.visible = true; moon.color.set(0xa9c4ff); giants.rigs.forEach(r => r.g.visible = false); if (shrineObj) shrineObj.visible = false; if (voidObj) voidObj.visible = false; hands.auto = true; hands.tremble = 0; }
 function reset() {
-  clearField(); mods = freshMods(); Object.assign(player, { hp: 100, ki: 100, realm: 0, dash: 2, dashT: 0, inv: 0, cd: 0, fcd: 0, sign: 0, prev: 3, alive: true, yaw: 0, pitch: .05, y: 0, vy: 0, chain: 0, rooted: 0, slowT: 0, burnT: 0, burnTick: 0, amaterasuT: 0, amaterasuTick: 0, frozeT: 0, frozeImmT: 0, stunT: 0, shockT: 0, pullT: 0, glide: null, domainType: 'shrine', meleeStep: 0, meleeResetT: 0, zoneT: 0, bfStreak: 0, chainWinT: 0, chainDmgT: 0, chaseT: 0, chaseTarget: null, airStep: 0, airHangT: 0, guard: 100, guardOn: false, parryWinT: 0, parryCd: 0, guardBreakT: 0, subWinT: 0, subCd: 0, lastAttacker: null }); bfWin.on = false; hideBfRing(); player.pos.set(0, 0, 13); player.vel.set(0, 0, 0); player.imp.set(0, 0, 0); Object.assign(game, { wave: 0, kills: 0, left: 0, queue: [], endless: false, boss: null, won: false, time: 0, hintF: 0, hintR: 0, rainTo: 0 }); hands.setSign(0); hud.last = {}; el('bossbar').classList.remove('on'); FXU.uSealK.value = 0; game.sealTo = 0; PU.uShard.value = 0;
+  clearField(); mods = freshMods(); Object.assign(player, { hp: 100, ki: 100, realm: 0, dash: 2, dashT: 0, inv: 0, cd: 0, fcd: 0, sign: 0, prev: 3, alive: true, yaw: 0, pitch: .05, y: 0, vy: 0, chain: 0, rooted: 0, slowT: 0, burnT: 0, burnTick: 0, amaterasuT: 0, amaterasuTick: 0, frozeT: 0, frozeImmT: 0, stunT: 0, shockT: 0, pullT: 0, timeStoppedT: 0, glide: null, domainType: 'shrine', meleeStep: 0, meleeResetT: 0, zoneT: 0, bfStreak: 0, chainWinT: 0, chainDmgT: 0, chaseT: 0, chaseTarget: null, lockTarget: null, airStep: 0, airHangT: 0, guard: 100, guardOn: false, parryWinT: 0, parryCd: 0, guardBreakT: 0, subWinT: 0, subCd: 0, lastAttacker: null, cards: [], cardEcho: 0 }); renderBuildHud(); bfWin.on = false; hideBfRing(); player.pos.set(0, 0, 13); player.vel.set(0, 0, 0); player.imp.set(0, 0, 0); Object.assign(game, { wave: 0, kills: 0, left: 0, queue: [], endless: false, boss: null, won: false, time: 0, hintF: 0, hintR: 0, rainTo: 0 }); hands.setSign(0); hud.last = {}; el('bossbar').classList.remove('on'); FXU.uSealK.value = 0; game.sealTo = 0; PU.uShard.value = 0;
 }
 function pause() { if (!playing()) return; game.mode = 'pause'; inp.keys = {}; inp.fire = false; inp.fuse = false; inp.melee = false; inp.guard = false; player.guardOn = false; cancelFcharge(); charge.on = false; charge.t = 0; charge.sign = -1; charge.announced = false; if (fugaHand) fugaHand.visible = false; inp.lx = inp.ly = inp.ex = 0; el('savemsg').textContent = ''; show('pause'); document.exitPointerLock?.(); if (!pvp.active) sfx.suspend(); }
 function resume() { if (game.mode !== 'pause') return; sfx.resume(); inp.lx = inp.ly = inp.ex = 0; show(null); game.mode = 'play'; focusGame(); lockPointer(); }
@@ -7863,29 +8395,63 @@ function waveDone() {
   if (game.wave === 5 && !game.won) { game.won = true; after(2.6, () => { game.mode = 'over'; document.exitPointerLock?.(); el('win-kills').textContent = `Bạn đã tiêu diệt ${game.kills} ác linh trong ${fmt(game.time)}.`; show('win'); }); } else after(1.7, fortunes);
 }
 const fmt = s => { const m = Math.floor(s / 60), q = Math.floor(s % 60); return `${m}:${String(q).padStart(2, '0')}`; };
-function die() { player.alive = false; inp.fire = false; inp.melee = false; inp.guard = false; player.guardOn = false; player.zoneT = 0; player.bfStreak = 0; player.chainWinT = 0; player.chainDmgT = 0; player.chaseT = 0; player.chaseTarget = null; player.airStep = 0; player.airHangT = 0; player.parryWinT = 0; player.guardBreakT = 0; player.subWinT = 0; player.lastAttacker = null; bfWin.on = false; hideBfRing(); slowmo(.25, 1.6); sfx.over(); snd.level = 0; hands.auto = false; hands.go('down', .7, 0); after(.55, () => { game.mode = 'over'; document.exitPointerLock?.(); const n = Math.max(0, game.wave - 1); el('over-line').textContent = `Bạn đã trấn giữ ngôi đền qua ${n} đợt và tiêu diệt ${game.kills} ác linh.`; syncSaveUI(); show('over'); }); }
+function die() { player.alive = false; inp.fire = false; inp.melee = false; inp.guard = false; player.guardOn = false; player.zoneT = 0; player.bfStreak = 0; player.chainWinT = 0; player.chainDmgT = 0; player.chaseT = 0; player.chaseTarget = null; player.lockTarget = null; player.airStep = 0; player.airHangT = 0; player.parryWinT = 0; player.guardBreakT = 0; player.subWinT = 0; player.lastAttacker = null; bfWin.on = false; hideBfRing(); slowmo(.25, 1.6); sfx.over(); snd.level = 0; hands.auto = false; hands.go('down', .7, 0); after(.55, () => { game.mode = 'over'; document.exitPointerLock?.(); const n = Math.max(0, game.wave - 1); el('over-line').textContent = `Bạn đã trấn giữ ngôi đền qua ${n} đợt và tiêu diệt ${game.kills} ác linh.`; syncSaveUI(); show('over'); }); }
 
-/* quẻ tăng sức mạnh giữa các đợt */
-const BOONS = [
-  ['炎', 'Lửa Cháy Lan', 'Hỏa Liên nổ rộng hơn 30% và thiêu đốt lâu hơn', () => { mods.pyreR *= 1.3; mods.burn *= 1.4; }], ['雷', 'Thiên Lôi Phân Nhánh', 'Thiên Châm nhảy thêm 2 mục tiêu, +15% sát thương', () => { mods.chains += 2; mods.thunder *= 1.15; }], ['氷', 'Hàn Nha Tách Đôi', 'Hàn Nha phóng thêm 2 dải gai băng', () => mods.fangs += 2], ['風', 'Bão Liêm Phong', 'Liêm Phong chém thêm 2 lưỡi gió', () => mods.blades += 2], ['蒼', 'Thương Hấp Lực', 'Tầm hút của Thương tăng thêm 40%', () => mods.pull *= 1.4], ['蒼', 'Liên Hoàn Thương', 'Thương phóng thêm 2 quả cầu hút', () => mods.pearls += 2],
-  ['赫', 'Cực Phiên Hách', 'Hách nổ rộng hơn 35%, đẩy văng và sát thương mạnh hơn', () => mods.redPow *= 1.35],
-  ['茈', 'Vô Hạn Cộng Hưởng', 'Chiêu Dung Hợp mạnh hơn 30% và duy trì lâu hơn 40%', () => { mods.fuseDmg *= 1.3; mods.fuseDur *= 1.4; }],
-  ['六', 'Lục Nhãn', 'Giảm 25% tiêu hao Chú Lực và tụ lực nhanh hơn 30%', () => { mods.kiCost *= .75; mods.chargeSpd *= 1.3; }],
-  ['黒', 'Hắc Thiểm', '+15% tỷ lệ Chí Mạng, bạo kích nổ lớn và hồi 18 Chú Lực', () => { mods.crit += .15; mods.blackFlash++; }],
-  ['癒', 'Phản Chuyển Thuật', 'Hồi phục thụ động 3.5 Sinh Lực mỗi giây', () => mods.hpRegen += 3.5],
-  ['影', 'Ảnh Phân Thân', 'Mỗi vài chiêu tự phóng thêm một bản sao miễn phí', () => mods.echo++],
-  ['仙', 'Tiên Nhân Chế Độ', '+18% tốc độ, +25% hồi Chú Lực, +20% sát thương', () => { mods.speed *= 1.18; mods.regen *= 1.25; mods.dmg *= 1.2; }],
-  ['誓', 'Huyết Chú', '+45% sát thương, hồi Dung Hợp nhanh hơn 25%, -20 Sinh Lực tối đa', () => { mods.dmg *= 1.45; mods.fcd *= .75; mods.hp = Math.max(40, mods.hp - 20); player.hp = Math.min(player.hp, mods.hp); }],
-  ['合', 'Tâm Ấn Liền Mạch', 'Chiêu Dung Hợp hồi nhanh hơn 30%', () => mods.fcd *= .7], ['気', 'Tụ Khí', 'Hồi Chú Lực nhanh hơn 35%', () => mods.regen *= 1.35], ['命', 'Thiết Thệ', '+40 Sinh Lực tối đa và hồi đầy máu ngay', () => { mods.hp += 40; player.hp = mods.hp; }], ['疾', 'Ảnh Bộ', 'Thêm 1 lần Lướt', () => { mods.dash++; player.dash++; }], ['砕', 'Băng Hồn', 'Phá vỡ kẻ địch đóng băng hồi 6 Sinh Lực', () => mods.leech += 6], ['力', 'Trọng Ấn', 'Toàn bộ chiêu thức mạnh hơn 18%', () => mods.dmg *= 1.18], ['界', 'Biển Rộng', 'Nạp Lãnh Địa nhanh hơn 35%', () => mods.realm *= 1.35], ['眼', 'Thiên Nhãn', '+10% tỷ lệ đánh chí mạng gấp đôi sát thương', () => mods.crit += .10],
-];
+/* chọn thẻ kỹ năng giữa các đợt (PvE dùng chung bộ CARDS) */
+let fortuneReplaceCard = null;
+function finishFortunePick() {
+  fortuneReplaceCard = null;
+  el('fortune-rep')?.classList.remove('on');
+  saveRun(game.wave + 1, true);
+  sfx.ready(); show(null); game.mode = 'play'; focusGame(); lockPointer(); hud.last = {};
+  after(1.2, () => startWave(game.wave + 1));
+}
+function confirmFortuneReplace(slotIdx) {
+  if (!fortuneReplaceCard || slotIdx < 0 || slotIdx >= player.cards.length) return;
+  equipCard(fortuneReplaceCard, slotIdx);
+  finishFortunePick();
+}
+function cancelFortuneReplace() {
+  fortuneReplaceCard = null;
+  el('fortune-rep')?.classList.remove('on');
+}
 function fortunes() {
-  if (!player.alive || game.mode !== 'play') return; game.mode = 'fortune'; inp.fire = false; document.exitPointerLock?.(); sfx.draw(); const L = BOONS.slice().sort(() => Math.random() - .5).slice(0, 3);
-  el('slips').innerHTML = L.map((b, i) => `<button class="slip" id="slip-${i}" style="--i:${i}"><u>${i + 1}</u><b>${b[0]}</b><strong>${b[1]}</strong><span>${b[2]}</span></button>`).join(''); [...el('slips').children].forEach((n, i) => n.onclick = () => { L[i][3](); saveRun(game.wave + 1, true); sfx.ready(); show(null); game.mode = 'play'; focusGame(); lockPointer(); hud.last = {}; after(1.2, () => startWave(game.wave + 1)); }); show('fortune');
+  if (!player.alive || game.mode !== 'play') return;
+  const L = rollCardChoices({ ownedIds: player.cards, count: 3 });
+  if (!L.length) { after(1.0, () => startWave(game.wave + 1)); return; }
+  game.mode = 'fortune'; inp.fire = false; fortuneReplaceCard = null; el('fortune-rep')?.classList.remove('on');
+  document.exitPointerLock?.(); sfx.draw();
+  el('slips').innerHTML = L.map((c, i) => {
+    const cat = CARD_CATS[c.cat];
+    return `<button class="slip ${cat.cls}" id="slip-${i}" style="--i:${i}"><u>${i + 1}</u><em class="cat-tag">${cat.label}</em><b>${c.k}</b><strong>${c.name}</strong><div class="card-formula">${c.formula}</div><span class="card-desc">${c.desc}</span></button>`;
+  }).join('');
+  [...el('slips').children].forEach((n, i) => n.onclick = () => {
+    const card = L[i];
+    if (player.cards.length >= MAX_BUILD_SLOTS) {
+      fortuneReplaceCard = card;
+      const box = el('fortune-rep');
+      if (box) {
+        const slotsHtml = player.cards.map((id, si) => {
+          const old = CARD_BY_ID[id], cat = old ? CARD_CATS[old.cat] : CARD_CATS.synergy;
+          return `<button type="button" class="rep-btn ${cat.cls}" data-s="${si}"><u>${si + 1}</u><b>${old?.k || '?'}</b><span>${old?.name || id}</span></button>`;
+        }).join('');
+        box.innerHTML = `<div class="rep-hd">ĐÃ ĐẦY 5 Ô · Chọn ô để đổi đè bằng <b>${card.name}</b> (Phím 1–5)</div><div class="rep-row">${slotsHtml}<button type="button" class="rep-cancel">Hủy (Esc)</button></div>`;
+        box.querySelectorAll('.rep-btn').forEach(b => b.onclick = () => confirmFortuneReplace(+b.dataset.s));
+        box.querySelector('.rep-cancel').onclick = () => cancelFortuneReplace();
+        box.classList.add('on');
+      }
+      return;
+    }
+    equipCard(card);
+    finishFortunePick();
+  });
+  show('fortune');
 }
 
 /* ---------- spirits' minds ---------- */
 function hitPlayer(d, from, isDot = false, hOpts = null) {
   if (!player.alive || realm.on && realm.t < 2) return 'none';
+  if (shinraCine.on) return 'inv';
   if (!isDot && player.inv > 0) { if (player.dashT > -.12 && !player.perf) { player.perf = 1; slowmo(.3, .55); sfx.perfect(); player.ki = Math.min(mods.ki, player.ki + 30); player.dash = Math.min(mods.dash, player.dash + 1); player.realm = Math.min(100, player.realm + 5); hud.announce('避', 'Né Hoàn Hảo', .9); feel.lines = .7; } return 'inv'; }
   // Parry (Tap F within 0.22s of impact)
   if (!isDot && player.parryWinT > 0 && player.guardBreakT <= 0) {
@@ -7919,16 +8485,44 @@ function hitPlayer(d, from, isDot = false, hOpts = null) {
     } else if (pvp.active && hOpts?.fromSlot != null) {
       pvp.send({ t: 'parried', toSlot: hOpts.fromSlot, fromSlot: pvp.mySlot });
       const oppAct = pvp.actors.get(hOpts.fromSlot);
-      if (oppAct && !oppAct.dead && oppAct.pos.distanceTo(player.pos) < 5.6) {
-        const fwd = V3(FW.x, 0, FW.z).normalize();
-        Object.assign(bfWin, { on: true, t: 0, targets: [{ e: oppAct, d: oppAct.pos.distanceTo(player.pos), p: oppAct.center().clone() }], pos: oppAct.center().clone(), fwd, dmg: 46, knock: 12, lift: 2.5, stun: .85 });
+      if (oppAct && !oppAct.dead) {
+        if (oppAct.isBot && pvp.isHost) {
+          oppAct.stun = Math.max(oppAct.stun, 1.35);
+          oppAct.guardOn = false; oppAct.botGuardT = 0; oppAct.botWindupT = 0;
+        }
+        if (oppAct.pos.distanceTo(player.pos) < 5.6) {
+          const fwd = V3(FW.x, 0, FW.z).normalize();
+          Object.assign(bfWin, { on: true, t: 0, targets: [{ e: oppAct, d: oppAct.pos.distanceTo(player.pos), p: oppAct.center().clone() }], pos: oppAct.center().clone(), fwd, dmg: 46, knock: 12, lift: 2.5, stun: .85 });
+        }
       }
+    }
+    if (hasCard('vow_parry')) {
+      player.dash = mods.dash;
+      procCard('vow_parry');
+      spawnVowSealFx(handPoint(), 1.1);
+      blast(player.pos, 4.5, 24, { knock: 11, stun: .45, col: COL.gold });
+    }
+    if (hasCard('parry_bolt')) {
+      procCard('parry_bolt');
+      const boltTargets = [];
+      if (att && !att.dead) boltTargets.push(att);
+      else if (pvp.active && hOpts?.fromSlot != null) { const oa = pvp.actors.get(hOpts.fromSlot); if (oa && !oa.dead) boltTargets.push(oa); }
+      for (const e of yok) {
+        if (boltTargets.length >= 2) break;
+        if (!e.dead && !(e.isPvp && e.isAlly) && !boltTargets.includes(e) && e.pos.distanceTo(player.pos) < 24) boltTargets.push(e);
+      }
+      const hp = handPoint();
+      for (const bt of boltTargets) {
+        bolts.add(hp, bt.center(), { w: .13, life: .24, k: 3.6, forks: 2 });
+        hurt(bt, 24, { sign: 1, stun: .45, col: COL.bolt, knock: 3 });
+      }
+      if (boltTargets.length) sfx.zap();
     }
     hud.hint('弾 · PHẢN ĐÒN! (+25 Chú Lực · Bấm đấm để Phản Công Hắc Thiểm!)', 1.8);
     return 'parry';
   }
   // Guard (Hold F: -75% damage, consumes Guard bar; Guard Break if bar hits 0)
-  if (!isDot && player.guardOn && player.guard > 0) {
+  if (!isDot && player.guardOn && player.guard > 0 && !hasCard('vow_parry')) {
     const gCost = hOpts?.guardDmg || Math.max(14, d * 1.15);
     player.guard = Math.max(0, player.guard - gCost);
     if (player.guard <= 0) {
@@ -8070,23 +8664,334 @@ function bossThink(e, D) {
 /* ---------- step ---------- */
 const SIGN_LIFT = [2.2, 4.2, 3.4, 3.8, 3.0, 5.6, 3.6];
 const lookD = { x: 0, y: 0 }; let handLight;
-const isOppVoidLocked = () => Boolean(pvp.active && pvp.oppDomain.on && !realm.on && !pvp.clash.on && pvp.oppDomain.type === 'void' && pvp.oppDomain.t > .35 && pvp.oppDomain.t < 8.65);
+const _lockP = V3();
+function pickLockTarget(maxDist = 44) {
+  let best = null, bs = 1e9;
+  const o = camera.position;
+  for (const e of yok) {
+    if (e.dead || (e.isPvp && e.isAlly)) continue;
+    e.center(_lockP);
+    const to = _lockP.sub(o);
+    const d = to.length();
+    if (d > maxDist || d < .2) continue;
+    const ang = Math.acos(clamp(to.dot(FW) / d, -1, 1));
+    if (ang > 1.05) continue;
+    const score = ang * 11 + d * .08 - (e.isPvp ? 1.8 : 0);
+    if (score < bs) { bs = score; best = e; }
+  }
+  return best;
+}
+function toggleSoftLock() {
+  if (!playing() || !player.alive) return;
+  if (player.lockTarget && !player.lockTarget.dead) {
+    player.lockTarget = null;
+    sfx.ui();
+    hud.hint('Đã mở khóa mục tiêu', 1.1);
+    return;
+  }
+  const t = pickLockTarget(44);
+  if (t) {
+    player.lockTarget = t;
+    sfx.ui();
+    const nm = t.pvpName || (t.K?.boss ? 'Ác Linh Đa Diện' : 'Mục tiêu');
+    hud.hint(`鎖 · Khóa mềm: ${nm} (Tab / Chuột giữa để mở)`, 1.6);
+  } else {
+    hud.hint('Không có mục tiêu trong tầm nhìn để khóa', 1.1);
+  }
+}
+function updateLockReticle() {
+  const lr = el('lock-ret'); if (!lr) return;
+  const t = player.lockTarget;
+  if (!t || t.dead || !playing() || !player.alive) {
+    lr.classList.remove('on');
+    return;
+  }
+  t.center(_lockP);
+  const dist = _lockP.distanceTo(camera.position);
+  _lockP.project(camera);
+  if (_lockP.z > 1 || _lockP.z < -1) {
+    lr.classList.remove('on');
+    return;
+  }
+  const sx = (_lockP.x * .5 + .5) * innerWidth;
+  const sy = (-_lockP.y * .5 + .5) * innerHeight;
+  lr.style.transform = `translate3d(${sx.toFixed(1)}px,${sy.toFixed(1)}px,0)`;
+  const sp = lr.querySelector('span');
+  if (sp) sp.textContent = `${t.pvpName || (t.K?.boss ? 'BOSS' : 'ĐỊCH')} · ${Math.round(dist)}m`;
+  lr.classList.add('on');
+}
+const isLocalVoidActive = () => Boolean(realm.on && realm.type === 'void' && realm.t > .25 && realm.t < 8.65);
+const isOppVoidLocked = () => Boolean(pvp.active && pvp.oppDomain.on && !realm.on && !pvp.clash.on && pvp.oppDomain.type === 'void' && pvp.oppDomain.t > .25 && pvp.oppDomain.t < 8.65);
+
+/* ---------- Đại Thần La Thiên Chinh (Pain Shinra Tensei Cinematic Finisher) ---------- */
+const shinraCine = { on: false, t: 0, dur: 3.15, origin: V3(), startY: 0, blastDone: false, avatar: null, camAngle: 0, coreOrb: null };
+function hasShinraExecTarget() {
+  for (const e of yok) {
+    if (e.dead || (e.isPvp && e.isAlly)) continue;
+    if (e.hp > 0 && e.hp / Math.max(1, e.hpMax) <= .10) return true;
+  }
+  return false;
+}
+function canShinraFinisher() {
+  return playing() && player.alive && !shinraCine.on && fuseKey(player.sign, player.prev) === '4-6' && player.fcd <= 0 && (realm.on || player.ki >= 34 * mods.kiCost) && hasShinraExecTarget();
+}
+function createShinraAvatar() {
+  const g = new THREE.Group();
+  const cloakM = new THREE.MeshStandardMaterial({ color: 0x101118, roughness: .72, metalness: .15, emissive: 0x220408, emissiveIntensity: .6 });
+  const trimM = new THREE.MeshBasicMaterial({ color: 0xd82828 });
+  const skinM = new THREE.MeshStandardMaterial({ color: 0xdcb99c, roughness: .6 });
+  const hairM = new THREE.MeshStandardMaterial({ color: 0xd96828, roughness: .55, emissive: 0x441604, emissiveIntensity: .35 });
+  const eyeM = new THREE.MeshBasicMaterial({ color: 0xcfb8ff });
+  const body = new THREE.Mesh(new THREE.ConeGeometry(.56, 1.52, 12), cloakM);
+  body.position.y = .76;
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(.25, .32, .26, 10, 1, true), cloakM);
+  collar.position.y = 1.46;
+  const cloud1 = new THREE.Mesh(new THREE.TorusGeometry(.16, .035, 6, 12), trimM);
+  cloud1.position.set(.20, .82, .26); cloud1.scale.set(1.2, .75, 1);
+  const cloud2 = cloud1.clone(); cloud2.position.set(-.18, .48, .36);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.20, 12, 10), skinM);
+  head.position.y = 1.66;
+  const hair = new THREE.Mesh(new THREE.ConeGeometry(.24, .28, 7), hairM);
+  hair.position.set(0, 1.82, -.02);
+  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(.032, 8, 6), eyeM); eyeL.position.set(-.07, 1.67, .175);
+  const eyeR = eyeL.clone(); eyeR.position.x = .07;
+  const armL = new THREE.Group(); armL.position.set(-.30, 1.38, 0);
+  const armLM = new THREE.Mesh(new THREE.CapsuleGeometry(.09, .58, 5, 8), cloakM);
+  armLM.position.y = -.28; armL.add(armLM);
+  const armR = new THREE.Group(); armR.position.set(.30, 1.38, 0);
+  const armRM = new THREE.Mesh(new THREE.CapsuleGeometry(.09, .58, 5, 8), cloakM);
+  armRM.position.y = -.28; armR.add(armRM);
+  const coreOrb = mesh('sph', fx.mat('shell'), V3(0, 1.25, .28), .35);
+  coreOrb.material.uniforms.uCol.value.copy(COL.wind);
+  coreOrb.material.uniforms.uPow.value = 1.8;
+  coreOrb.material.uniforms.uK.value = 2.5;
+  const halo = new THREE.Mesh(new THREE.RingGeometry(.65, .78, 32), new THREE.MeshBasicMaterial({ color: 0xe6d4ff, transparent: true, opacity: .68, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  halo.position.set(0, 1.35, -.28);
+  g.add(body, collar, cloud1, cloud2, head, hair, eyeL, eyeR, armL, armR, coreOrb, halo);
+  g.userData = { armL, armR, coreOrb, halo };
+  return g;
+}
+function spawnShinraSandstormFx(origin) {
+  const c = origin.clone().setY(1.2);
+  sfx.clap(); sfx.boom(c, 2.2); sfx.wind(c);
+  impactFrame(null, COL.wind, .22); hitStop(.12); shake(1.1); feel.white = .65; feel.fov = 26; feel.lines = 1; feel.aberr = 1;
+  // 3 expanding atmospheric pressure domes (Pain Almighty Push wave)
+  const sandCol = C(.86, .68, .42), sandDark = C(.62, .45, .26);
+  for (let w = 0; w < 3; w++) {
+    after(w * .08, () => {
+      const sh = mesh('sph', fx.mat('shell'), origin.clone().setY(1.5));
+      sh.material.uniforms.uCol.value.copy(w === 0 ? COL.white : w === 1 ? sandCol : COL.wind);
+      sh.material.uniforms.uPow.value = 1.4;
+      fx.add(sh, 1.05, k => {
+        sh.scale.setScalar(2 + 56 * easeOut(k));
+        sh.material.uniforms.uK.value = (w === 0 ? 4.2 : 2.6) * (1 - k) ** 1.3;
+      });
+    });
+  }
+  decals.add(D_SHOCK, origin.x, origin.z, 54, 1.35, sandCol, 4.5);
+  decals.add(D_SHOCK, origin.x, origin.z, 34, .95, COL.white, 3.8);
+  flashLight(origin.clone().setY(12), sandCol, 320, .8);
+  warp(origin.clone().setY(4), .65, 36, 2.2, .9);
+  // Sweeping 360-degree sandstorm & dust hurricane rolling from center to arena edge (without destroying buildings)
+  for (let ring = 0; ring < 3; ring++) {
+    after(ring * .10, () => {
+      const count = 42;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * TAU + rnd(-.06, .06);
+        const r0 = 1.8 + ring * 3.5;
+        const spd = rnd(26, 44);
+        PT.add(
+          origin.x + Math.cos(a) * r0, rnd(.3, 3.2), origin.z + Math.sin(a) * r0,
+          Math.cos(a) * spd, rnd(.6, 4.2), Math.sin(a) * spd,
+          rnd(.85, 1.55), 1.8 + ring * .5, 6.2,
+          P_SMOKE, sandCol, 1.25, sandDark, .45, .35, { drag: 1.15, turb: 2.2 }
+        );
+        if (i % 2 === 0) {
+          PT.add(
+            origin.x + Math.cos(a) * r0, rnd(.6, 4.5), origin.z + Math.sin(a) * r0,
+            Math.cos(a) * spd * 1.25, rnd(-.5, 3.0), Math.sin(a) * spd * 1.25,
+            rnd(.45, .95), .08, .02,
+            P_SPARK, COL.white, 6, sandCol, 2, 1, { st: .65, drag: .9 }
+          );
+        }
+      }
+    });
+  }
+}
+function startShinraFinisher() {
+  if (shinraCine.on) return;
+  shinraCine.on = true;
+  shinraCine.t = 0;
+  shinraCine.dur = 3.15;
+  shinraCine.origin.copy(player.pos);
+  shinraCine.startY = player.y;
+  shinraCine.blastDone = false;
+  shinraCine.camAngle = player.yaw;
+  player.inv = 4.2;
+  player.vel.set(0, 0, 0);
+  player.imp.set(0, 0, 0);
+  player.vy = 0;
+  player.guardOn = false;
+  hands.group.visible = false;
+  const av = createShinraAvatar();
+  av.position.set(player.pos.x, player.y, player.pos.z);
+  av.rotation.y = player.yaw + Math.PI;
+  scene.add(av);
+  shinraCine.avatar = av;
+  sfx.implode(player.pos.clone().setY(2));
+  hud.announce('神羅', 'ĐẠI THẦN LA THIÊN CHINH', 2.4, 'Thế giới này sẽ biết thế nào là đau khổ...');
+}
+function stopShinraCine(aborted = false) {
+  if (!shinraCine.on) return;
+  shinraCine.on = false;
+  if (shinraCine.avatar) {
+    scene.remove(shinraCine.avatar);
+    shinraCine.avatar.traverse(o => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
+    shinraCine.avatar = null;
+  }
+  hands.group.visible = true;
+  if (!aborted) {
+    player.y = 0; player.vy = 0; player.inv = Math.max(player.inv, 1.0);
+  }
+}
+function stepShinraCine(rt) {
+  if (!shinraCine.on) return;
+  shinraCine.t += rt;
+  const t = shinraCine.t, o = shinraCine.origin, av = shinraCine.avatar;
+  player.inv = Math.max(player.inv, 1.5);
+  player.vel.set(0, 0, 0); player.imp.set(0, 0, 0); player.vy = 0;
+  // Phase 1 (0 -> 1.35s): Ascend high into the sky like Pain above Konoha
+  const peakY = 26;
+  if (t < 1.35) {
+    const u = easeOut(clamp(t / 1.35));
+    player.y = lerp(shinraCine.startY, peakY, u);
+    if (Math.random() < .65) {
+      const a = rnd(TAU), r = rnd(2, 14);
+      PT.add(o.x + Math.cos(a) * r, rnd(.2, 4), o.z + Math.sin(a) * r, -Math.cos(a) * 3, rnd(8, 18), -Math.sin(a) * 3, .65, .35, .12, P_SMOKE, C(.82, .68, .48), .7, COL.wind, .3, .3);
+    }
+  } else if (t < 1.85) {
+    // Phase 2 (1.35 -> 1.85s): Hover at zenith, compress atmosphere
+    player.y = peakY + Math.sin((t - 1.35) * 8) * .22;
+    feel.trauma = Math.max(feel.trauma, .28 * ((t - 1.35) / .5));
+    feel.aberr = Math.max(feel.aberr, .55 * ((t - 1.35) / .5));
+  } else {
+    // Phase 3 (1.85 -> 3.15s): Almighty Push detonation + sandstorm sweep
+    if (!shinraCine.blastDone) {
+      shinraCine.blastDone = true;
+      spawnShinraSandstormFx(o);
+      if (pvp.active) pvp.sendCast('shinraFin', '4-6', 1);
+      for (const orb of orbs) orb.dead = true;
+      const edge = ARENA - 1.8;
+      for (const e of yok.slice()) {
+        if (e.dead || (e.isPvp && e.isAlly)) continue;
+        const dx = e.pos.x - o.x, dz = e.pos.z - o.z;
+        const L = Math.hypot(dx, dz) || 1;
+        const nx = L > .05 ? dx / L : Math.cos(rnd(TAU)), nz = L > .05 ? dz / L : Math.sin(rnd(TAU));
+        const isExec = (e.hp / Math.max(1, e.hpMax)) <= .10;
+        if (e.isPvp) {
+          if (e.isBot && pvp.isHost) {
+            e.pos.x = nx * edge; e.pos.z = nz * edge; clampArena(e.pos, edge);
+            e.imp.set(nx * 26, 0, nz * 26); e.stun = Math.max(e.stun, 1.8); e.guardOn = false;
+            const dmg = isExec ? (e.hp + 999) : Math.max(1, e.hpMax * .50);
+            pvp.hitActor(e, dmg, { isDot: true });
+          } else {
+            pvp.sendHit(isExec ? 9999 : e.hpMax * .50, { exec: isExec, pctDmg: isExec ? 0 : .50, dir: V3(nx, 0, nz), knock: 28, lift: 6.5, stun: 1.8 }, e.pvpSlot);
+          }
+          continue;
+        }
+        // Push PvE/NPC target to the edge of the map (without breaking buildings)
+        e.pos.x = nx * edge; e.pos.z = nz * edge; clampArena(e.pos, edge); resolveColliders(e.pos, e.r || .6);
+        if (e.imp) e.imp.set(nx * 24, 0, nz * 24);
+        e.vy = Math.max(e.vy || 0, 7.5); if (e.y < .1) e.y = .1;
+        e.stun = Math.max(e.stun || 0, 1.8);
+        if (isExec) {
+          if (pvp.active && e.pvpNpcId && !pvp.isHost) {
+            pvp.send({ t: 'npcDmg', id: e.pvpNpcId, d: 99999, st: 1.8, fr: 0, bn: 0 });
+          } else {
+            e.hp = 0; kill(e, { col: COL.wind });
+          }
+        } else {
+          const halfDmg = Math.max(1, e.hpMax * .50);
+          if (pvp.active && e.pvpNpcId && !pvp.isHost) {
+            pvp.send({ t: 'npcDmg', id: e.pvpNpcId, d: Math.round(halfDmg), st: 1.8, fr: 0, bn: 0 });
+          } else {
+            e.hp = Math.max(1, e.hp - halfDmg);
+            e.u.uHit.value = 1;
+            if (pvp.active && e.pvpNpcId && pvp.isHost) pvp.onNpcDamaged(e, halfDmg, 'host');
+          }
+        }
+      }
+      hud.hit(true);
+    }
+    const downU = smooth(2.45, 3.15, t);
+    player.y = lerp(peakY, 0, downU);
+  }
+  if (av) {
+    av.position.set(o.x, player.y, o.z);
+    av.rotation.y = shinraCine.camAngle + Math.PI;
+    const { armL, armR, coreOrb, halo } = av.userData;
+    const spread = t < 1.35 ? lerp(.25, 1.15, clamp(t / 1.35)) : t < 1.85 ? 1.35 : 1.55;
+    armL.rotation.z = -spread; armR.rotation.z = spread;
+    halo.rotation.z += rt * 2.4;
+    if (t < 1.85) {
+      const s = t < 1.35 ? (.3 + t * .4) : lerp(1.1, .28, (t - 1.35) / .5);
+      coreOrb.scale.setScalar(s);
+    } else {
+      coreOrb.scale.setScalar(lerp(1.5, 22, easeOut(clamp((t - 1.85) / .45))));
+      coreOrb.material.uniforms.uK.value = Math.max(0, 4 * (1 - clamp((t - 1.85) / .45)));
+    }
+  }
+  if (t >= shinraCine.dur) stopShinraCine(false);
+}
+
 function stepPlayer(dt, rt) {
+  if (shinraCine.on) {
+    inp.lx = inp.ly = inp.vx = inp.vz = 0;
+    return;
+  }
   const K = inp.keys, s = opts.sens; if (inp.free && inp.ex) inp.lx += inp.ex * 1.9 * rt;
   const oppVoidLock = isOppVoidLocked();
+  const timeStopped = (player.timeStoppedT || 0) > 0;
   el('void-overload')?.classList.toggle('on', oppVoidLock);
-  const hardCC = (player.frozeT || 0) > 0 || (player.stunT || 0) > 0 || oppVoidLock;
-  if (oppVoidLock) {
-    inp.vx = inp.vz = 0; player.vel.x = 0; player.vel.z = 0;
+  const hardCC = (player.frozeT || 0) > 0 || (player.stunT || 0) > 0 || oppVoidLock || timeStopped;
+  if (oppVoidLock || timeStopped) {
+    inp.vx = inp.vz = 0; player.vel.x = 0; player.vel.z = 0; player.imp.set(0, 0, 0); player.vy = 0;
     cancelFcharge();
     if (charge.on) { if (charge.sign === 0) hands.auto = true; charge.on = false; charge.t = 0; charge.sign = -1; charge.announced = false; if (fugaHand) fugaHand.visible = false; }
-    feel.aberr = Math.max(feel.aberr, .55);
+    if (oppVoidLock) { feel.aberr = Math.max(feel.aberr, .78); feel.blur = Math.max(feel.blur, .42); }
   }
-  const lookMul = oppVoidLock ? 0 : player.frozeT > 0 ? .22 : (player.stunT > 0 || player.rooted > 0) ? .40 : (player.shockT > 0 ? .88 : 1);
+  const lookMul = (oppVoidLock || timeStopped) ? 0 : player.frozeT > 0 ? .22 : (player.stunT > 0 || player.rooted > 0) ? .40 : (player.shockT > 0 ? .88 : 1);
   lookD.x = clamp(-inp.lx * s * lookMul, -.45, .45); lookD.y = clamp(-inp.ly * s * lookMul, -.45, .45); inp.lx = inp.ly = 0; player.yaw += lookD.x; player.pitch = clamp(player.pitch + lookD.y, -1.35, 1.35);
+  // Soft Lock-On camera assist (tracks smoothly during CQC strafing & air combat without fighting mouse aim)
+  if (player.lockTarget) {
+    const lt = player.lockTarget;
+    if (lt.dead || (lt.isPvp && lt.isAlly) || !player.alive) {
+      player.lockTarget = null;
+    } else {
+      lt.center(_lockP);
+      const dx = _lockP.x - player.pos.x, dz = _lockP.z - player.pos.z;
+      const hd = Math.hypot(dx, dz);
+      if (hd > 48) {
+        player.lockTarget = null;
+      } else if (!oppVoidLock && hd > .25) {
+        const wantYaw = Math.atan2(-dx, -dz);
+        const eyeY = 1.66 + player.y;
+        const wantPitch = clamp(Math.atan2(_lockP.y - eyeY, hd), -1.15, 1.15);
+        let dYaw = wantYaw - player.yaw;
+        dYaw = Math.atan2(Math.sin(dYaw), Math.cos(dYaw));
+        const dPitch = wantPitch - player.pitch;
+        const closeOrAir = hd < 10 || player.y > .35 || (lt.y || 0) > .35;
+        const mousePull = Math.hypot(lookD.x, lookD.y) > .014 ? .24 : 1;
+        const yawRate = (closeOrAir ? 8.5 : 5.2) * mousePull * lookMul;
+        const pitchRate = (closeOrAir ? 6.5 : 4.2) * mousePull * lookMul;
+        player.yaw += dYaw * (1 - Math.exp(-yawRate * rt));
+        player.pitch = clamp(player.pitch + dPitch * (1 - Math.exp(-pitchRate * rt)), -1.35, 1.35);
+      }
+    }
+  }
   inp.vx = clamp((K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0) + inp.mx, -1, 1); inp.vz = clamp((K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0) + inp.my, -1, 1); if (!player.alive || hardCC) inp.vx = inp.vz = 0;
   RT.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw)); const F = FWf(); let x = RT.x * inp.vx + F.x * inp.vz, z = RT.z * inp.vx + F.z * inp.vz; const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; }
-  const canGuard = inp.guard && player.alive && !hardCC && player.guardBreakT <= 0 && player.guard > 0 && !charge.on && !fcharge.on;
+  const canGuard = !hasCard('vow_parry') && inp.guard && player.alive && !hardCC && player.guardBreakT <= 0 && player.guard > 0 && !charge.on && !fcharge.on;
   if (canGuard && !player.guardOn) { hands.q.length = 0; hands.wait = 0; hands.go('guardX', .08, 1); }
   else if (!canGuard && player.guardOn && hands.name === 'guardX') hands.go(hands.rest(), .18, 0);
   player.guardOn = canGuard;
@@ -8099,6 +9004,7 @@ function stepPlayer(dt, rt) {
   player.stunT = Math.max(0, (player.stunT || 0) - ud);
   player.shockT = Math.max(0, (player.shockT || 0) - ud);
   player.pullT = Math.max(0, (player.pullT || 0) - ud);
+  if ((player.timeStoppedT || 0) > 0) player.timeStoppedT = Math.max(0, player.timeStoppedT - rt);
   // Active DoT effects (Burn & Amaterasu)
   if (player.alive && player.burnT > 0) {
     player.burnT = Math.max(0, player.burnT - ud);
@@ -8124,14 +9030,15 @@ function stepPlayer(dt, rt) {
   }
   if (player.dashT > -.2) { player.dashT -= ud; if (player.dashT <= -.2) player.perf = 0; }
   if (player.airHangT > 0) player.airHangT = Math.max(0, player.airHangT - ud);
-  if (player.y > 0) { player.vy -= (player.airHangT > 0 ? 4.2 : 18) * ud; player.y += player.vy * ud; if (player.y <= 0) { player.y = 0; player.airStep = 0; player.airHangT = 0; shake(.06); feel.land = .10; sfx.foot(); } }
+  if (player.y > 0 && !oppVoidLock && !timeStopped) { player.vy -= (player.airHangT > 0 ? 4.2 : 18) * ud; player.y += player.vy * ud; if (player.y <= 0) { player.y = 0; player.airStep = 0; player.airHangT = 0; shake(.06); feel.land = .10; sfx.foot(); } }
   clampArena(player.pos); resolveColliders(player.pos, .42);
   const v = Math.hypot(player.vel.x, player.vel.z); if (player.y <= 0 && v > 1) { player.stepT += v * ud; if (player.stepT > 2.5) { player.stepT = 0; sfx.foot(); } }
   player.inv -= ud; player.cd -= ud; player.fcd = Math.max(0, player.fcd - ud); if (player.dashDrT > 0) player.dashDrT -= ud;
   if (player.parryWinT > 0) player.parryWinT = Math.max(0, player.parryWinT - ud);
   if (player.parryCd > 0) player.parryCd = Math.max(0, player.parryCd - ud);
   if (player.guardBreakT > 0) player.guardBreakT = Math.max(0, player.guardBreakT - ud);
-  if (!player.guardOn && player.guardBreakT <= 0 && player.guard < 100) player.guard = Math.min(100, player.guard + 24 * ud);
+  const gMax = mods.guardMax || 100;
+  if (!player.guardOn && player.guardBreakT <= 0 && player.guard < gMax) player.guard = Math.min(gMax, player.guard + 24 * (hasCard('phys_iron') ? 1.35 : 1) * ud);
   if (player.subWinT > 0) { player.subWinT = Math.max(0, player.subWinT - ud); if (player.subWinT <= 0) player.lastAttacker = null; }
   if (player.subCd > 0) player.subCd = Math.max(0, player.subCd - ud);
   stepBlackFlashWin(ud);
@@ -8196,6 +9103,8 @@ function stepPlayer(dt, rt) {
         if (pvp.active) pvp.sendCast('sign', cs, pct, isFuga ? { fuga: 1 } : null);
         player.castN = (player.castN || 0) + 1;
         if (mods.echo > 0 && !isFuga && player.castN % Math.max(2, 5 - mods.echo) === 0) after(.14, () => CAST[cs](pct * .5));
+        if (player.cardEcho > 0 && !isFuga) { player.cardEcho = 0; procCard('bf_free_sign'); after(.13, () => CAST[cs](pct * .55)); }
+        if (player.chainDmgT > 0 && hasCard('vow_cqc')) { procCard('vow_cqc'); blast(player.pos.clone().addScaledVector(FWf(), 2.2), 4.2, 22, { knock: 9, stun: .3, guardDmg: 40, col: COL.gold, quiet: true }); }
       } else sfx.empty();
     }
   } else {
@@ -8210,18 +9119,60 @@ function stepPlayer(dt, rt) {
         if (pvp.active) pvp.sendCast('sign', player.sign, 1);
         player.castN = (player.castN || 0) + 1;
         if (mods.echo > 0 && player.castN % Math.max(2, 5 - mods.echo) === 0) after(.12, () => CAST[player.sign]());
+        if (player.cardEcho > 0) { const sCopy = player.sign; player.cardEcho = 0; procCard('bf_free_sign'); after(.13, () => CAST[sCopy]()); }
+        if (linked && hasCard('vow_cqc')) { procCard('vow_cqc'); blast(player.pos.clone().addScaledVector(FWf(), 2.2), 4.2, 22, { knock: 9, stun: .3, guardDmg: 40, col: COL.gold, quiet: true }); }
       } else if (canCast) { doMelee(); }
     }
   }
 }
 function placeCamera(rt) {
+  if (shinraCine.on) {
+    const t = shinraCine.t, o = shinraCine.origin, py = player.y + 1.3;
+    const ang = shinraCine.camAngle + (t < 1.35 ? t * .55 : t < 1.85 ? .74 + (t - 1.35) * .3 : .89 + (t - 1.85) * .25);
+    const dist = t < 1.35 ? lerp(5.5, 11.5, easeOut(t / 1.35)) : t < 1.85 ? lerp(11.5, 15.5, (t - 1.35) / .5) : lerp(15.5, 24.5, easeOut(clamp((t - 1.85) / .8)));
+    const camY = t < 1.35 ? lerp(2.2, py - 3.8, easeOut(t / 1.35)) : t < 1.85 ? lerp(py - 3.8, py + 4.5, (t - 1.35) / .5) : py + 6.5;
+    camera.position.set(o.x + Math.sin(ang) * dist, Math.max(1.8, camY), o.z + Math.cos(ang) * dist);
+    const lookY = t < 1.85 ? py : lerp(py, 2.5, easeOut(clamp((t - 1.85) / .55)));
+    camera.lookAt(o.x, lookY, o.z);
+    camera.fov = camera.userData.fov + (t < 1.85 ? 8 : 16) + feel.fov * .4;
+    camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    FW.set(0, 0, -1).applyQuaternion(camera.quaternion);
+    updateLockReticle();
+    return;
+  }
   const v = Math.hypot(player.vel.x, player.vel.z), t = G.uReal.value, tr = feel.trauma ** 2; feel.land = damp(feel.land || 0, 0, 9, rt); feel.roll = damp(feel.roll, 0, 6, rt); const bob = player.y > 0 ? 0 : clamp(v / 6.4);
+  const vDizzy = isOppVoidLocked();
+  const dzRoll = vDizzy ? Math.sin(t * 3.7) * .085 + Math.cos(t * 6.3) * .035 : 0;
+  const dzPitch = vDizzy ? Math.sin(t * 2.9 + 1.1) * .048 : 0;
+  const dzYaw = vDizzy ? Math.cos(t * 2.3) * .055 : 0;
+  const dzFov = vDizzy ? Math.sin(t * 4.4) * 4.5 : 0;
   camera.position.set(player.pos.x, 1.66 + player.y + Math.sin(hands.bob * 2) * .022 * bob - feel.land + (player.alive ? 0 : -.9 * smooth(0, 1, (player.dieT = (player.dieT || 0) + rt))), player.pos.z); if (player.alive) player.dieT = 0; const n = (a, b) => Math.sin(t * a) * .6 + Math.sin(t * b + 1.7) * .4;
-  camera.rotation.set(player.pitch + n(47, 71) * .035 * tr, player.yaw + n(53, 67) * .035 * tr, -inp.vx * .012 * bob + feel.roll + n(41, 59) * .05 * tr + (player.alive ? 0 : .5 * smooth(0, 1, player.dieT))); camera.position.x += n(61, 83) * .06 * tr; camera.position.y += n(57, 79) * .06 * tr;
-  camera.fov = camera.userData.fov + feel.fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); FW.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  camera.rotation.set(player.pitch + dzPitch + n(47, 71) * .035 * tr, player.yaw + dzYaw + n(53, 67) * .035 * tr, -inp.vx * .012 * bob + feel.roll + dzRoll + n(41, 59) * .05 * tr + (player.alive ? 0 : .5 * smooth(0, 1, player.dieT))); camera.position.x += n(61, 83) * .06 * tr; camera.position.y += n(57, 79) * .06 * tr;
+  camera.fov = camera.userData.fov + feel.fov + dzFov; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); FW.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  updateLockReticle();
 }
 function stepShots(dt) {
-  for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i]; s.life -= dt; if (s.free) { s.upd(s, dt); if (s.life <= 0) { s.hit(s); shots.splice(i, 1); } continue; } let gone = s.life <= 0; const n = Math.ceil(s.v.length() * dt / .7); for (let k = 0; k < n && !gone; k++) { s.p.addScaledVector(s.v, dt / n); for (const e of yok) { if (e.dead || s.hs?.has(e)) continue; const dy = clamp(s.p.y - e.y, .1, e.h), d = Math.hypot(e.pos.x - s.p.x, e.pos.z - s.p.z, e.y + dy - s.p.y); if (d < e.r + (s.r || .35)) { if (s.pierce) { s.hs.add(e); s.touch(e, s); } else { gone = true; break; } } } if (s.p.y < .08) { s.p.y = .08; gone = true; } if (Math.hypot(s.p.x, s.p.z) > ARENA + 4) gone = true; } s.upd(s, dt); if (gone) { s.hit(s); shots.splice(i, 1); } }
+  for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i]; s.life -= dt; if (s.free) { s.upd(s, dt); if (s.life <= 0) { s.hit(s); shots.splice(i, 1); } continue; } let gone = s.life <= 0; const n = Math.ceil(s.v.length() * dt / .7); for (let k = 0; k < n && !gone; k++) { s.p.addScaledVector(s.v, dt / n); for (const e of yok) { if (e.dead || s.hs?.has(e)) continue; const dy = clamp(s.p.y - e.y, .1, e.h), d = Math.hypot(e.pos.x - s.p.x, e.pos.z - s.p.z, e.y + dy - s.p.y); if (d < e.r + (s.r || .35)) { if (s.pierce) { s.hs.add(e); s.touch(e, s); } else { gone = true; break; } } } if (s.p.y < .08) { s.p.y = .08; if (s.bounces > 0) { s.bounces--; s.bounced = true; s.v.y = Math.max(6, Math.abs(s.v.y) * .85); procCard('red_ricochet'); sfx.crack(s.p); burst(8, s.p, { t: P_SPARK, a: COL.redHot, ka: 7, b: COL.red, kb: 2, s0: .03, s1: .07, e: .01, v0: 3, v1: 10, st: .3, l0: .14, l1: .3 }); } else gone = true; } if (Math.hypot(s.p.x, s.p.z) > ARENA + 4) { if (s.bounces > 0) { s.bounces--; s.bounced = true; const rL = Math.hypot(s.p.x, s.p.z) || 1, nx = -s.p.x / rL, nz = -s.p.z / rL, dot = s.v.x * nx + s.v.z * nz; s.v.x -= 2 * dot * nx; s.v.z -= 2 * dot * nz; procCard('red_ricochet'); sfx.crack(s.p); } else gone = true; } } s.upd(s, dt); if (gone) { s.hit(s); shots.splice(i, 1); } }
+  for (let i = frostWalls.length - 1; i >= 0; i--) {
+    const fw = frostWalls[i]; fw.t -= dt; fw.age = (fw.age || 0) + dt;
+    if (fw.mesh) {
+      const rise = easeOut(clamp(fw.age * 5.5));
+      const sink = fw.t < .35 ? smooth(0, .35, .35 - fw.t) : 0;
+      fw.mesh.position.y = lerp(-1.6, 0, rise) - sink * 1.4;
+    }
+    let shattered = false;
+    for (const o of orbs) if (!o.dead && !o.back && Math.hypot(o.p.x - fw.p.x, o.p.z - fw.p.z) < 1.65) { o.dead = true; sfx.crack(o.p); procCard('frost_wall'); }
+    for (const e of yok) if (!e.dead && !(e.isPvp && e.isAlly) && Math.hypot(e.pos.x - fw.p.x, e.pos.z - fw.p.z) < 1.85 && (Math.hypot(e.imp?.x || 0, e.imp?.z || 0) > 3.5 || (e.stun || 0) > .1)) {
+      hurt(e, 20, { sign: 2, stun: .7, col: COL.ice }); sfx.shatter(fw.p); procCard('frost_wall'); shattered = true; break;
+    }
+    if (fw.t <= 0 || shattered) {
+      if (fw.mesh) {
+        if (shattered) burst(14, V3(fw.p.x, 1.0, fw.p.z), { t: P_SHARD, a: COL.ice, ka: 2.2, b: COL.frost, kb: 1, add: .5, s0: .06, s1: .14, e: .03, v0: 4, v1: 11, g: 12, l0: .35, l1: .75, up: 1 });
+        scene.remove(fw.mesh); disposeScultaClone(fw.mesh, true);
+      }
+      frostWalls.splice(i, 1);
+    }
+  }
   for (let i = orbs.length - 1; i >= 0; i--) { const o = orbs[i]; o.life -= dt; const P = _v1.set(player.pos.x, 1.35 + player.y, player.pos.z); if (!o.back && o.life > 3.6) { const sp = o.v.length(); o.v.lerp(_v2.subVectors(P, o.p).setLength(sp), 1 - Math.exp(-.9 * dt)).setLength(sp); } o.p.addScaledVector(o.v, dt); o.m.position.copy(o.p); faceCam(o.r); PT.add(o.p.x + rnd(-.1, .1), o.p.y + rnd(-.1, .1), o.p.z + rnd(-.1, .1), 0, .2, 0, .45, .34, .05, P_GLOW, o.back ? COL.wind : o.col, 2.4, o.col, .3, 1); if (Math.random() < .4) PT.add(o.p.x, o.p.y, o.p.z, rnd(-.5, .5), rnd(-.3, .6), rnd(-.5, .5), .7, .25, .6, P_INK, COL.ink, 1, COL.ink, 1, 0);
     if (!o.dead && !o.back && o.p.distanceTo(P) < .62 + o.s) { const res = hitPlayer(o.dmg, o.p, false, { attacker: o.from, orb: o, guardDmg: 16 }); if (res !== 'parry') o.dead = true; } if (o.back) for (const e of yok) if (!e.dead && e.center(_v2).distanceTo(o.p) < e.r + .7) { hurt(e, 44, { stun: .8, col: COL.wind, dir: _v3.copy(o.v).normalize().clone(), knock: 6 }); o.dead = true; break; } if (o.dead || o.life <= 0 || o.p.y < .05) { burst(9, o.p, { t: P_SPARK, a: o.col, ka: 5, b: o.col, kb: 1, s0: .03, s1: .07, e: .01, v0: 2, v1: 6, st: .4, l0: .2, l1: .5 }); scene.remove(o.m); o.m.traverse(c => c.material?.dispose()); orbs.splice(i, 1); } }
 }
@@ -8333,8 +9284,8 @@ function frame(rt) {                         // rt: real seconds
   G.uTime.value += dt; G.uReal.value += rt; if (live) game.time += rt;
   if (live) {
     for (let i = timers.length - 1; i >= 0; i--) { const t = timers[i]; if ((t.t -= dt) <= 0) { timers.splice(i, 1); t.f(); } }
-    if (game.mode === 'play' || game.mode === 'over' || (pvp.active && game.mode === 'pause')) { stepPlayer(dt, rt); placeCamera(rt); updateRealm(dt, rt); const was = still.t; if (still.t > 0) { still.t -= dt; if (still.t <= 0) { sfx.startTime(); shake(.5); for (const e of yok.slice()) if (e.bank && !e.dead) { const b = e.bank; e.bank = 0; const c = e.center(), q = mesh('plane', fx.mat('cut'), c); q.material.uniforms.uCol.value.copy(COL.ice); faceCam(q); q.rotateZ(rnd(TAU)); q.scale.set(3.4, .5, 1); fx.add(q, .3, z => q.material.uniforms.uK.value = 2 * (1 - z)); hurt(e, b / mods.dmg, { bank: 1, col: COL.ice, stun: .5 }); } impactFrame(null, COL.ice, .08); } }
-      const voidFreeze = realm.on && realm.type === 'void' && realm.t > .35;
+    if (game.mode === 'play' || game.mode === 'over' || (pvp.active && game.mode === 'pause')) { if (shinraCine.on) stepShinraCine(rt); stepPlayer(dt, rt); placeCamera(rt); updateRealm(dt, rt); const was = still.t; if (still.t > 0) { still.t -= dt; if (still.t <= 0) { sfx.startTime(); shake(.5); for (const e of yok.slice()) if (e.bank && !e.dead) { const b = e.bank; e.bank = 0; const c = e.center(), q = mesh('plane', fx.mat('cut'), c); q.material.uniforms.uCol.value.copy(COL.ice); faceCam(q); q.rotateZ(rnd(TAU)); q.scale.set(3.4, .5, 1); fx.add(q, .3, z => q.material.uniforms.uK.value = 2 * (1 - z)); hurt(e, b / mods.dmg, { bank: 1, col: COL.ice, stun: .5 }); } impactFrame(null, COL.ice, .08); } }
+      const voidFreeze = isLocalVoidActive();
       if (pvp.active) pvp.step(dt, rt);
       const ed = (was > 0 || voidFreeze) ? 0 : dt; for (let i = yok.length - 1; i >= 0; i--) { const e = yok[i]; if (e.isPvp || (pvp.active && !pvp.isHost && e.pvpNpcId)) continue; if (ed === 0) { e.u.uHit.value = Math.max(0, e.u.uHit.value - dt * (voidFreeze ? 1.2 : 5)); if (e.dead && think(e, dt)) { if (e.pvpNpcId) pvp.npcMap.delete(e.pvpNpcId); scene.remove(e.root); e.root.traverse(o => { o.skeleton?.dispose(); }); yok.splice(i, 1); } continue; } if (think(e, ed)) { if (e.pvpNpcId) pvp.npcMap.delete(e.pvpNpcId); scene.remove(e.root); e.root.traverse(o => { o.skeleton?.dispose(); }); yok.splice(i, 1); } }
       stepShots(dt); if (was > 0 || voidFreeze) for (const o of orbs) o.p.addScaledVector(o.v, -dt);
@@ -8348,7 +9299,7 @@ function frame(rt) {                         // rt: real seconds
   if (!paused && activeMapId === 'shibuya' && shibuyaMixers.length) { for (const mx of shibuyaMixers) mx.update(rt); }
   updateLights(paused ? 0 : dt, G.uReal.value); if (!paused) { { const idle = hands.name === hands.rest() && hands.t > .5; hands.liftTo = game.mode === 'title' ? .6 : !player.alive ? 0 : hands.name === 'realm' ? -3 : idle ? (innerWidth < innerHeight ? -10 : -8.6) + SIGN_LIFT[player.sign] : -5.2; } { const tall = innerWidth < innerHeight && game.mode !== 'title'; hands.ox = damp(hands.ox || 0, tall ? -2.4 : 0, 6, rt); hands.oz = damp(hands.oz || 0, tall ? -7 : 0, 6, rt); } hands.update(rt * (k < .5 ? .5 : 1), rt, lookD, Math.hypot(player.vel.x, player.vel.z) * (live ? 1 : 0), player.y > 0); handFx(rt); } updateVfx(dt);
   // screen feel
-  feel.trauma = Math.max(0, feel.trauma - rt * 1.5); feel.fov = damp(feel.fov, 0, 7, rt); feel.lines = damp(feel.lines, 0, 6, rt); feel.white = damp(feel.white, 0, 9, rt); feel.aberr = damp(feel.aberr, 0, 5, rt); feel.blur = damp(feel.blur, 0, 9, rt); feel.impact = Math.max(0, feel.impact - rt * (feel.impactD || 12)); const U = PU; U.uImpact.value = feel.impact; U.uHurt.value = damp(U.uHurt.value, 0, 3.4, rt); U.uLow.value = live && player.hp < mods.hp * .3 ? 1 - player.hp / (mods.hp * .3) : 0; U.uLines.value = feel.lines; U.uWhite.value = feel.white; U.uAberr.value = feel.aberr; U.uBlur.value = feel.blur; U.uStop.value = damp(U.uStop.value, (still.t > 0 || player.frozeT > 0 || (pvp.active && pvp.oppDomain.on && !realm.on && pvp.oppDomain.type === 'void')) ? 1 : 0, 10, rt); if (U.uShard.value > 0) { U.uShard.value += rt * 1.15; if (U.uShard.value > 1.15) U.uShard.value = 0; }
+  feel.trauma = Math.max(0, feel.trauma - rt * 1.5); feel.fov = damp(feel.fov, 0, 7, rt); feel.lines = damp(feel.lines, 0, 6, rt); feel.white = damp(feel.white, 0, 9, rt); feel.aberr = damp(feel.aberr, 0, 5, rt); feel.blur = damp(feel.blur, 0, 9, rt); feel.impact = Math.max(0, feel.impact - rt * (feel.impactD || 12)); const U = PU; U.uImpact.value = feel.impact; U.uHurt.value = damp(U.uHurt.value, 0, 3.4, rt); U.uLow.value = live && player.hp < mods.hp * .3 ? 1 - player.hp / (mods.hp * .3) : 0; U.uLines.value = feel.lines; U.uWhite.value = feel.white; U.uAberr.value = feel.aberr; U.uBlur.value = feel.blur; U.uStop.value = damp(U.uStop.value, (still.t > 0 || (player.timeStoppedT || 0) > 0 || player.frozeT > 0 || isOppVoidLocked()) ? 1 : 0, 10, rt); if (U.uShard.value > 0) { U.uShard.value += rt * 1.15; if (U.uShard.value > 1.15) U.uShard.value = 0; }
   // light the hands from the world around them
   const inv = _q.copy(camera.quaternion).invert(); handMoon.position.copy(MOON).applyQuaternion(inv).multiplyScalar(60).add(handMoon.target.position); handMoon.color.copy(moon.color); handKey.color.setRGB(1, lerp(.84, .62, G.uRealmK.value), lerp(.70, .34, G.uRealmK.value)); handKey.intensity = 3.1 - .7 * G.uRealmK.value; handLight.color.copy(HU.uEnCol.value); { const c = hands.name === hands.rest() ? SPELL_AT[player.sign] : hands.name === 'realm' ? [0, 6, -33] : [0, -3, -46]; _lp.x = damp(_lp.x, c[0], 12, rt); _lp.y = damp(_lp.y, c[1], 12, rt); _lp.z = damp(_lp.z, c[2], 12, rt); handLight.position.copy(_lp).add(hands.group.position); } handLight.intensity = (14 + 150 * Math.max(0, Math.min(2.4, hands.energy) - .12)) * (.88 + .12 * Math.sin(G.uReal.value * 27) * Math.sin(G.uReal.value * 11.3)); handScene.environmentRotation.setFromQuaternion(inv);
   let nr = 0; for (const d of dyn) if (d.life > 0) { const q = d.l.intensity / (6 + d.l.position.distanceToSquared(camera.position)); if (q > nr) { nr = q; handSpell.position.copy(d.l.position).sub(camera.position).applyQuaternion(inv).normalize().multiplyScalar(40).add(handMoon.target.position); handSpell.color.copy(d.l.color); } } handSpell.intensity = damp(handSpell.intensity, Math.min(5, nr * 1.6), 20, rt);
