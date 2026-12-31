@@ -57,6 +57,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:none;
 .sfx-chip.dom{border-left-color:#ff3648;background:#2b080ef0;color:#ffd4da}
 .sfx-chip.zone{border-left-color:#ff1e3c;background:linear-gradient(90deg,#1a0308f5,#3a0612f0);color:#ffd8de;box-shadow:0 0 12px #ff1e3c66;animation:beat .45s infinite alternate}
 .sfx-chip.melee{border-left-color:#ff9b3d;background:#261608f0;color:#ffd6a6}
+.sfx-chip.chain{border-left-color:#ffd86b;background:#241c08f0;color:#fff0b8;box-shadow:0 0 10px #ffd86b55}
+.sfx-chip.chase{border-left-color:#7ce8ff;background:#081c26f0;color:#ccf6ff}
 #bars.melee-mode #kib{background:linear-gradient(90deg,#b84818,#ff9b3d)}
 #bars.zone-mode{box-shadow:0 0 0 1px #ff1e3c88,0 8px 26px #ff1e3c44}
 #void-overload{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .22s ease;display:flex;justify-content:space-between;align-items:flex-start;background:radial-gradient(ellipse at center,rgba(12,48,88,.22) 0%,rgba(2,10,24,.74) 100%)}
@@ -86,7 +88,12 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:none;
 /* Tâm ngắm & chỉ báo nguy hiểm */
 #ret{position:absolute;left:50%;top:50%;width:0;height:0}
 #ret>i{position:absolute;left:-2.5px;top:-2.5px;width:5px;height:5px;border-radius:50%;background:var(--paper);box-shadow:0 0 0 1px #0008}
-#ret>svg{position:absolute;left:-18px;top:-18px;width:36px;height:36px;stroke:var(--sign);fill:none;stroke-width:1.5;opacity:.82}
+#ret>svg{position:absolute;left:-18px;top:-18px;width:36px;height:36px;stroke:var(--sign);fill:none;stroke-width:1.5;opacity:.82;transition:transform .12s,stroke .12s,filter .12s}
+#ret.chain-ready>svg{stroke:#ffd86b;transform:scale(1.22);filter:drop-shadow(0 0 6px #ffd86b)}
+#ret.chase-ready>i{background:#7ce8ff;transform:scale(1.5);box-shadow:0 0 8px #7ce8ff}
+#bf-ring{position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 0 12px #ff1e3caa,inset 0 0 8px #000c;opacity:0;pointer-events:none;transform:scale(2.4)}
+#bf-ring.on{opacity:.95}
+#bf-ring.sweet{border-color:#ff1e3c;box-shadow:0 0 18px #ff1e3c,0 0 6px #fff,inset 0 0 12px #ff1e3c88}
 #hitm{position:absolute;left:-15px;top:-15px;width:30px;height:30px;opacity:0;background:linear-gradient(45deg,transparent 46%,#fff 46% 54%,transparent 54%),linear-gradient(-45deg,transparent 46%,#fff 46% 54%,transparent 54%);-webkit-mask:radial-gradient(circle,transparent 6px,#000 7px);mask:radial-gradient(circle,transparent 6px,#000 7px)}
 #hitm.go{animation:hit .22s}#hitm.big{filter:drop-shadow(0 0 0 #ff5a34) sepia(1) saturate(9) hue-rotate(-28deg)}
 @keyframes hit{0%{opacity:1;transform:scale(1.45)}100%{opacity:0;transform:scale(.9)}}

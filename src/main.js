@@ -2394,6 +2394,8 @@ const sleeveMat = () => patch(new THREE.MeshStandardMaterial({ color: 0xffffff, 
 /* ---------- controller ---------- */
 const hands = {
   t: 1, dur: .1, q: [], sway: V3(), swayV: V3(), bob: 0, kick: 0, tremble: 0, lift: 0, liftTo: 0, energy: .12, energyTo: .12, sign: 0, name: 'down', sw: {}, s0: {}, apart: 2,
+  strike: { t: 1, dur: .22, ax: 0, ay: 0, az: 0, bx: 0, by: 0, bz: 0, rx: 0, ry: 0, rz: 0, brx: 0, bry: 0, brz: 0 },
+  swing(c) { Object.assign(this.strike, { t: 0, dur: .22, ax: 0, ay: 0, az: 0, bx: 0, by: 0, bz: 0, rx: 0, ry: 0, rz: 0, brx: 0, bry: 0, brz: 0 }, c); },
   build() {
     const sg = buildSleeve(), sm = sleeveMat();
     this.rigs = [new HandRig(Q.hand, handMaterial(1), false), new HandRig(Q.hand, handMaterial(-1), true)];
@@ -2427,9 +2429,25 @@ const hands = {
     this.bob += dt * (4 + speed * 1.15); const bk = clamp(speed / 7) * (air ? .2 : 1);
     this.kick = damp(this.kick, 0, 9, dt); this.lift = damp(this.lift, this.liftTo, this.liftTo < this.lift ? 5 : 16, dt);
     this.energy = damp(this.energy, this.energyTo, 5, rt); HU.uEn.value = this.energy * (1 + .12 * Math.sin(G.uReal.value * 31));
-    const g = this.group, tr = this.tremble, R = G.uReal.value;
-    g.position.set((this.ox || 0) + this.sway.x + Math.sin(this.bob) * .55 * bk + Math.sin(R * 47) * .10 * tr, this.sway.y + this.lift - Math.abs(Math.cos(this.bob)) * .75 * bk + Math.sin(R * 1.5) * .16 + Math.sin(R * 53) * .10 * tr, this.kick * 4.5 + (this.oz || 0));
-    g.rotation.set(this.sway.y * .016 + this.kick * .07, -this.sway.x * .016, this.sway.x * .018 + Math.sin(this.bob) * .012 * bk);
+    const g = this.group, tr = this.tremble, R = G.uReal.value, S = this.strike;
+    let sx = 0, sy = 0, sz = 0, srx = 0, sry = 0, srz = 0;
+    if (S.t < 1) {
+      S.t = Math.min(1, S.t + dt / S.dur);
+      const k = S.t;
+      if (k < .22) {
+        const u = k / .22;
+        sx = S.ax * u; sy = S.ay * u; sz = S.az * u; srx = S.rx * u; sry = S.ry * u; srz = S.rz * u;
+      } else if (k < .52) {
+        const u = easeOut((k - .22) / .30);
+        sx = lerp(S.ax, S.bx, u); sy = lerp(S.ay, S.by, u); sz = lerp(S.az, S.bz, u);
+        srx = lerp(S.rx, S.brx, u); sry = lerp(S.ry, S.bry, u); srz = lerp(S.rz, S.brz, u);
+      } else {
+        const u = 1 - smooth(.52, 1, k);
+        sx = S.bx * u; sy = S.by * u; sz = S.bz * u; srx = S.brx * u; sry = S.bry * u; srz = S.brz * u;
+      }
+    }
+    g.position.set((this.ox || 0) + sx + this.sway.x + Math.sin(this.bob) * .55 * bk + Math.sin(R * 47) * .10 * tr, sy + this.sway.y + this.lift - Math.abs(Math.cos(this.bob)) * .75 * bk + Math.sin(R * 1.5) * .16 + Math.sin(R * 53) * .10 * tr, sz + this.kick * 4.5 + (this.oz || 0));
+    g.rotation.set(srx + this.sway.y * .016 + this.kick * .07, sry - this.sway.x * .016, srz + this.sway.x * .018 + Math.sin(this.bob) * .012 * bk);
     this.free = damp(this.free ?? 0, touch || this.t < 1 ? 0 : 1, touch ? 60 : 4, rt); const fr = this.free;   // fingers only drift when they are not pressed against the other hand
     // a held sign does not deform, so its skin is only rebuilt while something moves; drifting hands take turns
     const held = this.t >= 1; this.still = held && fr < .01 ? (this.still || 0) + 1 : 0; this.tick = (this.tick || 0) + 1;
@@ -2593,7 +2611,7 @@ const shots = [];               // player projectiles and standing effects
 const orbs = [];                // hostile projectiles
 const timers = [];
 const after = (s, f) => timers.push({ t: s, f });
-const player = { pos: V3(0, 0, 13), vel: V3(), imp: V3(), yaw: 0, pitch: .04, y: 0, vy: 0, hp: 100, ki: 100, realm: 0, dash: 2, dashT: 0, dashCd: 0, inv: 0, cd: 0, fcd: 0, sign: 0, prev: 3, alive: true, chain: 0, chainT: 0, stepT: 0, rooted: 0, slowT: 0, burnT: 0, burnTick: 0, amaterasuT: 0, amaterasuTick: 0, frozeT: 0, frozeImmT: 0, stunT: 0, shockT: 0, pullT: 0, domainType: 'shrine', meleeStep: 0, meleeResetT: 0, zoneT: 0, bfStreak: 0 };
+const player = { pos: V3(0, 0, 13), vel: V3(), imp: V3(), yaw: 0, pitch: .04, y: 0, vy: 0, hp: 100, ki: 100, realm: 0, dash: 2, dashT: 0, dashCd: 0, inv: 0, cd: 0, fcd: 0, sign: 0, prev: 3, alive: true, chain: 0, chainT: 0, stepT: 0, rooted: 0, slowT: 0, burnT: 0, burnTick: 0, amaterasuT: 0, amaterasuTick: 0, frozeT: 0, frozeImmT: 0, stunT: 0, shockT: 0, pullT: 0, domainType: 'shrine', meleeStep: 0, meleeResetT: 0, zoneT: 0, bfStreak: 0, chainWinT: 0, chainDmgT: 0, chaseT: 0, chaseTarget: null };
 let mods; const freshMods = () => ({ hp: 100, ki: 100, regen: 2.5, dash: 2, fcd: 1, dmg: 1, speed: 1, realm: 1, leech: 0, crit: .06, pyreR: 1, burn: 1, chains: 2, thunder: 1, fangs: 1, freeze: 1, blades: 1, pull: 1, pearls: 1, kiCost: 1, chargeSpd: 1, blackFlash: 0, hpRegen: 0, redPow: 1, fuseDmg: 1, fuseDur: 1, echo: 0, clashPow: 1, dashDr: 0 });
 const FW = V3(), RT = V3(), HANDP = V3();
 const realm = { on: false, t: 0, type: 'hands', shrine: false, slashT: 0, dmgT: 0 }, still = { t: 0 }, charge = { on: false, sign: -1, t: 0, max: 1.35, announced: false };
@@ -2644,7 +2662,8 @@ function hurt(e, dmg, o = {}) {
     const now = G.uReal.value;
     if (o.quiet && now - (e.pvpTickT || 0) < (o.fuse ? .32 : .24)) return;
     if (o.quiet) e.pvpTickT = now;
-    let raw = dmg * mods.dmg * (o.fuse ? mods.fuseDmg : 1);
+    let raw = dmg * mods.dmg * (o.fuse ? mods.fuseDmg : 1) * (!o.melee && player.chainDmgT > 0 ? 1.25 : 1);
+    if (!o.melee && !o.quiet && !e.dead) { player.chaseTarget = e; player.chaseT = 1.25; }
     let big = !!o.blackFlash;
     if (!o.melee && Math.random() < mods.crit) {
       big = true;
@@ -2667,7 +2686,8 @@ function hurt(e, dmg, o = {}) {
     return;
   }
   if (pvp.active && e.pvpNpcId) {
-    let raw = dmg * mods.dmg * (o.fuse ? mods.fuseDmg : 1);
+    let raw = dmg * mods.dmg * (o.fuse ? mods.fuseDmg : 1) * (!o.melee && player.chainDmgT > 0 ? 1.25 : 1);
+    if (!o.melee && !o.quiet && !e.dead) { player.chaseTarget = e; player.chaseT = 1.25; }
     let big = !!o.blackFlash;
     if (!o.melee && Math.random() < mods.crit) { big = true; raw *= mods.blackFlash > 0 ? 1.65 : 1.5; }
     if (e.froze > 0 && o.sign !== 2) { raw *= 1.5; shatter(e); big = true; }
@@ -2692,7 +2712,9 @@ function hurt(e, dmg, o = {}) {
     if (e.hp <= 0) { e.pvpKiller = 'host'; kill(e, o); }
     return;
   }
-  dmg *= mods.dmg; if (o.fuse) dmg *= mods.fuseDmg; let big = !!o.blackFlash;
+  dmg *= mods.dmg * (!o.melee && player.chainDmgT > 0 ? 1.25 : 1); if (o.fuse) dmg *= mods.fuseDmg;
+  if (!o.melee && !o.quiet && !e.dead) { player.chaseTarget = e; player.chaseT = 1.25; }
+  let big = !!o.blackFlash;
   if (!o.melee && Math.random() < mods.crit) {
     big = true;
     if (mods.blackFlash > 0) {
@@ -5039,12 +5061,17 @@ const hud = {
     this.set('hpt', `${Math.ceil(player.hp)} / ${Math.round(mods.hp)}`, v => { const n = el('hp-txt'); if (n) n.textContent = v; });
     this.set('kit', `${Math.floor(player.ki)} / ${Math.round(mods.ki)}`, v => { const n = el('ki-txt'); if (n) n.textContent = v; });
     const lowKi = !realm.on && player.ki < SIGNS[player.sign].cost * mods.kiCost;
+    const chaseOk = player.chaseT > 0 && player.chaseTarget && !player.chaseTarget.dead;
     this.set('low', player.hp < mods.hp * .3, v => el('bars').classList.toggle('low', v));
     this.set('mmode', lowKi, v => el('bars').classList.toggle('melee-mode', v));
     this.set('zmode', player.zoneT > 0, v => el('bars').classList.toggle('zone-mode', v));
+    this.set('chret', player.chainWinT > 0, v => el('ret')?.classList.toggle('chain-ready', v));
+    this.set('csret', !!chaseOk, v => el('ret')?.classList.toggle('chase-ready', v));
     const fxChips = [];
     const voidLockedNow = isOppVoidLocked();
     if (player.zoneT > 0) fxChips.push(`<span class="sfx-chip zone">ZONE 120% · ${player.zoneT.toFixed(1)}s</span>`);
+    if (player.chainWinT > 0) fxChips.push('<span class="sfx-chip chain">LIÊN HOÀN · Xả Nhẫn Thuật +25%</span>');
+    if (chaseOk) fxChips.push('<span class="sfx-chip chase">TRUY KÍCH · W + Shift</span>');
     if (lowKi) fxChips.push('<span class="sfx-chip melee">Cạn Chú Lực · Đấm Tay (LMB)</span>');
     if (voidLockedNow) fxChips.push('<span class="sfx-chip dom">Vô Lượng · Cứng đơ</span>');
     if (player.frozeT > 0) fxChips.push('<span class="sfx-chip ice">Đóng băng</span>');
@@ -5068,7 +5095,7 @@ const hud = {
             ? `Loa Toàn Hoàn · Tụ lực ${pct}%`
             : `Hư Thức Tử · Tụ lực ${pct}%`;
       } else if (lowKi) {
-        el('sname').textContent = 'Thể Thuật · Đấm tay (Hồi Chú Lực)';
+        el('sname').textContent = 'Thể Thuật · Đấm tay (WASD + Chuột)';
       } else {
         el('sname').textContent = player.sign === 0 && realm.on && realm.type === 'shrine' ? 'Hỏa · Giữ chuột: Khai Táo (Fūga)' : SIGNS[player.sign].spell;
       }
@@ -5178,41 +5205,183 @@ function blackFlashFx(p) {
   flashLight(p, COL.blood, 180, .32);
   warp(p, .22, 4.6, 1.35, .32);
 }
-const MELEE_COMBO = [
-  { pose: 'slashA', cd: .27, dmg: 22, ki: 6,  knock: 3.5, lift: 0,   stun: .10, range: 3.7, bf: .15, roll: -.035 },
-  { pose: 'slashB', cd: .27, dmg: 26, ki: 7,  knock: 4.5, lift: 0,   stun: .12, range: 3.8, bf: .15, roll:  .035 },
-  { pose: 'crush',  cd: .42, dmg: 42, ki: 10, knock: 11.5, lift: 2.8, stun: .45, range: 4.2, bf: .28, roll:  .05  },
-];
-function doMelee() {
-  const step = player.meleeStep % 3, M = MELEE_COMBO[step];
+function divergentFx(p) {
+  for (let i = 0; i < 4; i++) {
+    const d = dirR().multiplyScalar(rnd(.9, 2.0));
+    bolts.add(p.clone(), p.clone().add(d), { w: .07, life: .20, col: COL.void, k: 4.5, jag: .18 });
+  }
+  const sh = mesh('sph', fx.mat('shell'), p.clone());
+  sh.material.uniforms.uCol.value.copy(COL.void);
+  fx.add(sh, .26, k => { sh.scale.setScalar(.35 + 1.8 * easeOut(k)); sh.material.uniforms.uK.value = 4.2 * (1 - k) ** 1.4; });
+  burst(16, p, { t: P_SPARK, a: COL.voidHot, ka: 8, b: COL.ink, kb: 1, s0: .04, s1: .10, e: .01, v0: 4, v1: 13, st: .4, l0: .18, l1: .40 });
+  burst(8, p, { t: P_INK, a: COL.ink, ka: 1, b: COL.void, kb: 2, add: 0, s0: .18, s1: .42, e: .55, v0: 2, v1: 7, l0: .20, l1: .42 });
+  flashLight(p, COL.void, 95, .22);
+  warp(p, .16, 2.6, .85, .22);
+}
+function meleeSlashFx(origin, fwd, style) {
+  const p = origin.clone().addScaledVector(fwd, 1.35);
+  if (style === 'palm') {
+    const sh = mesh('sph', fx.mat('shell'), p);
+    sh.material.uniforms.uCol.value.copy(COL.white);
+    fx.add(sh, .20, k => { sh.position.addScaledVector(fwd, .09); sh.scale.setScalar(.25 + 1.45 * easeOut(k)); sh.material.uniforms.uK.value = 3.6 * (1 - k) ** 1.5; });
+    return;
+  }
+  const m = mesh('cres', fx.mat('cres'), p, style === 'heavy' ? 1.55 : style === 'upper' ? 1.35 : 1.15);
+  m.material.uniforms.uCol.value.copy(style === 'heavy' ? COL.hot : COL.white);
+  m.lookAt(p.clone().add(fwd));
+  const roll = style === 'jab' ? -.32 : style === 'hook' ? .26 : style === 'sideL' ? -.15 : style === 'sideR' ? .15 : style === 'upper' ? Math.PI * .5 : -.12;
+  m.rotateZ(roll);
+  const startPos = p.clone();
+  fx.add(m, .16, k => {
+    m.position.copy(startPos).addScaledVector(fwd, k * (style === 'heavy' ? 2.4 : 1.7));
+    m.scale.setScalar((style === 'heavy' ? 1.55 : 1.15) * (.85 + .45 * k));
+    m.material.uniforms.uK.value = (style === 'heavy' ? 4.2 : 2.8) * (1 - k);
+  });
+}
+const bfWin = { on: false, t: 0, dur: .26, sweetMin: .05, sweetMax: .24, targets: null, pos: null, fwd: null, dmg: 0, knock: 0, lift: 0, stun: 0 };
+function hideBfRing() {
+  const r = el('bf-ring');
+  if (r) { r.classList.remove('on', 'sweet'); r.style.transform = 'scale(2.4)'; }
+}
+function triggerBlackFlashPayload(targets, leadPos, fwd, baseDmg, knock, lift, stun, inZone) {
+  player.ki = Math.min(mods.ki, player.ki + 40);
+  player.realm = Math.min(100, player.realm + (realm.on ? 0 : 14 * mods.realm));
+  player.zoneT = 6.0;
+  player.chainWinT = 1.25;
+  player.bfStreak = (player.bfStreak || 0) + 1;
+  hitStop(.13);
+  impactFrame(leadPos, COL.blood, .14);
+  shake(.62);
+  feel.aberr = Math.max(feel.aberr, .95);
+  feel.fov = Math.max(feel.fov, 12);
+  feel.lines = Math.max(feel.lines, .95);
+  blackFlashFx(leadPos);
+  sfx.blackFlash(leadPos);
+  hud.announce('黒閃', player.bfStreak > 1 ? `HẮC THIỂM x${player.bfStreak}` : 'HẮC THIỂM', 1.3, '+40 Chú Lực · Zone 120% · Liên Hoàn');
+  HU.uEnCol.value.copy(COL.blood);
+  after(1.1, () => { if (player.zoneT <= 0) HU.uEnCol.value.copy(SIGNS[player.sign].col); });
+  for (const h of targets) {
+    if (h.e.dead) continue;
+    hurt(h.e, baseDmg * 2.3 * (inZone ? 1.2 : 1), {
+      melee: true, blackFlash: true, col: COL.blood, dir: fwd,
+      knock: knock * 1.7, lift: Math.max(lift, 3.6), stun: Math.max(stun, .85),
+    });
+  }
+  if (pvp.active) pvp.sendCast('melee', 3, 1, { bf: 1 });
+}
+function resolveBlackFlash(perfect) {
+  if (!bfWin.on) return;
+  const { targets, pos, fwd, dmg, knock, lift, stun } = bfWin;
+  bfWin.on = false; bfWin.targets = null;
+  hideBfRing();
   const inZone = player.zoneT > 0;
+  if (perfect) {
+    triggerBlackFlashPayload(targets, pos, fwd, dmg, knock, lift, stun, inZone);
+  } else {
+    // Kính Đình Quyền (Divergent Fist): delayed 2nd cursed-energy shockwave
+    player.chainWinT = 1.2;
+    after(.14, () => {
+      if (!player.alive) return;
+      let hitAny = false;
+      for (const h of targets) {
+        if (h.e.dead) continue;
+        hitAny = true;
+        const c = h.e.center();
+        divergentFx(c);
+        hurt(h.e, dmg * .80 * (inZone ? 1.2 : 1), {
+          melee: true, col: COL.void, dir: fwd,
+          knock: knock * .85, lift: 1.4, stun: .55,
+        });
+      }
+      if (hitAny) {
+        player.ki = Math.min(mods.ki, player.ki + 12);
+        player.realm = Math.min(100, player.realm + (realm.on ? 0 : 4 * mods.realm));
+        hitStop(.045);
+        shake(.28);
+        sfx.hit(pos, true);
+        hud.announce('逕庭拳', 'Kính Đình Quyền', .95, '+12 Chú Lực · Liên Hoàn');
+      }
+    });
+  }
+}
+function tryBlackFlashConfirm() {
+  if (!bfWin.on) return false;
+  const perfect = bfWin.t >= bfWin.sweetMin && bfWin.t <= bfWin.sweetMax;
+  resolveBlackFlash(perfect);
+  return true;
+}
+function stepBlackFlashWin(dt) {
+  if (!bfWin.on) return;
+  bfWin.t += dt;
+  const k = clamp(bfWin.t / bfWin.dur);
+  const r = el('bf-ring');
+  if (r) {
+    r.classList.add('on');
+    r.classList.toggle('sweet', bfWin.t >= bfWin.sweetMin && bfWin.t <= bfWin.sweetMax);
+    r.style.transform = `scale(${(2.45 - 1.50 * k).toFixed(3)})`;
+  }
+  if (bfWin.t >= bfWin.dur) resolveBlackFlash(false);
+}
+const MELEE_MOVES = {
+  0: { pose: 'slashA', style: 'jab',   cd: .23, dmg: 20, ki: 6,  knock: 3.2, lift: 0,   stun: .10, range: 3.8, roll: -.04, swing: { dur: .20, ax: -7, ay: -2, az: 3,  bx: 4,   by: 1,  bz: -14, rx: -.08, ry: .16, rz: -.24, brx: .06, bry: -.18, brz: .14 } },
+  1: { pose: 'slashB', style: 'hook',  cd: .24, dmg: 24, ki: 7,  knock: 4.4, lift: 0,   stun: .12, range: 3.9, roll:  .045, swing: { dur: .21, ax: 11, ay: -1, az: 2,  bx: -11, by: 1,  bz: -12, rx: -.05, ry: -.34, rz: .28, brx: .05, bry: .42,  brz: -.24 } },
+  2: { pose: 'push',   style: 'palm',  cd: .26, dmg: 28, ki: 8,  knock: 7.5, lift: .8,  stun: .24, range: 4.1, roll:  .02, swing: { dur: .22, ax: 0,  ay: -3, az: 6,  bx: 0,   by: 2,  bz: -17, rx: -.20, ry: 0,    rz: 0,   brx: .22, bry: 0,    brz: 0 } },
+  3: { pose: 'crush',  style: 'heavy', cd: .44, dmg: 44, ki: 10, knock: 12,  lift: 2.6, stun: .45, range: 4.3, roll:  .06, finisher: true, swing: { dur: .28, ax: 5, ay: -3, az: 8, bx: -3, by: 2, bz: -20, rx: -.24, ry: -.18, rz: .22, brx: .20, bry: .14, brz: -.28 } },
+  sideL: { pose: 'slashB', style: 'sideL', cd: .28, dmg: 26, ki: 8, knock: 5.5, lift: 0, stun: .18, range: 4.0, roll: -.07, side: -1, swing: { dur: .22, ax: 12, ay: -2, az: 2, bx: -13, by: 1, bz: -13, rx: -.06, ry: -.35, rz: .25, brx: .08, bry: .45, brz: -.26 } },
+  sideR: { pose: 'slashA', style: 'sideR', cd: .28, dmg: 26, ki: 8, knock: 5.5, lift: 0, stun: .18, range: 4.0, roll:  .07, side:  1, swing: { dur: .22, ax: -12, ay: -2, az: 2, bx: 13, by: 1, bz: -13, rx: -.06, ry: .35, rz: -.25, brx: .08, bry: -.45, brz: .26 } },
+  upper: { pose: 'raise',  style: 'upper', cd: .36, dmg: 32, ki: 9, knock: 5.5, lift: 7.4, stun: .45, range: 4.1, roll: -.03, launcher: true, swing: { dur: .25, ax: 2, ay: -12, az: 4, bx: -1, by: 11, bz: -13, rx: -.46, ry: -.10, rz: .12, brx: .55, bry: .08, brz: -.10 } },
+};
+function doMelee() {
+  if (bfWin.on) { tryBlackFlashConfirm(); return; }
+  const inZone = player.zoneT > 0;
+  let moveKey = player.meleeStep % 4;
+  if (inp.vz < -.45) {
+    moveKey = 'upper';
+    player.meleeStep = 0;
+  } else if (Math.abs(inp.vx) > .5 && Math.abs(inp.vz) < .45) {
+    moveKey = inp.vx < 0 ? 'sideL' : 'sideR';
+    player.meleeStep = (player.meleeStep + 1) % 4;
+  } else {
+    player.meleeStep = (moveKey + 1) % 4;
+  }
+  const M = MELEE_MOVES[moveKey];
   player.cd = M.cd * (inZone ? .82 : 1);
-  player.meleeStep = (step + 1) % 3;
-  player.meleeResetT = 1.15;
-  hands.go(M.pose, step === 2 ? .10 : .08, 1);
-  hands.kick = step === 2 ? 1.55 : 1.0;
-  hands.energy = inZone ? 2.4 : 1.45;
+  player.meleeResetT = 1.2;
+  hands.go(M.pose, M.finisher ? .09 : .07, 1);
+  hands.swing(M.swing);
+  hands.kick = M.finisher ? 1.4 : .8;
+  hands.energy = inZone ? 2.4 : 1.5;
   feel.roll = M.roll;
-  feel.fov = Math.max(feel.fov, step === 2 ? 5.5 : 2.5);
-  sfx.punch(step);
+  feel.fov = Math.max(feel.fov, M.finisher ? 7 : M.launcher ? 5.5 : 3.2);
+  sfx.punch(M.finisher || M.launcher ? 2 : 0);
+
+  const fwd = V3(FW.x, 0, FW.z).normalize();
+  meleeSlashFx(camera.position, FW, M.style);
+
+  // Directional sidestep impulse for A/D hooks
+  if (M.side && player.rooted <= 0) {
+    player.imp.x += RT.x * M.side * 10.5;
+    player.imp.z += RT.z * M.side * 10.5;
+    player.inv = Math.max(player.inv, .14);
+  }
 
   // Mini-lunge toward closest forward target in close-mid range
   const o = camera.position;
-  let lungeTarget = null, bestD = 7.2;
+  let lungeTarget = null, bestD = 7.4;
   for (const e of yok) {
     if (e.dead || (e.isPvp && e.isAlly)) continue;
     const c = e.center(_p);
     const dx = c.x - o.x, dy = c.y - o.y, dz = c.z - o.z;
     const d = Math.hypot(dx, dy, dz);
-    if (d < bestD && d > 1.8) {
+    if (d < bestD && d > 1.7) {
       const dot = (dx * FW.x + dy * FW.y + dz * FW.z) / d;
-      if (dot > .58) { bestD = d; lungeTarget = e; }
+      if (dot > .56) { bestD = d; lungeTarget = e; }
     }
   }
   if (lungeTarget && player.rooted <= 0) {
     const dx = lungeTarget.pos.x - player.pos.x, dz = lungeTarget.pos.z - player.pos.z;
     const L = Math.hypot(dx, dz) || 1;
-    const sp = step === 2 ? 11.5 : 8.2;
+    const sp = M.finisher ? 12 : M.launcher ? 9.5 : 8.5;
     player.imp.x += (dx / L) * sp;
     player.imp.z += (dz / L) * sp;
   }
@@ -5227,55 +5396,89 @@ function doMelee() {
     const maxR = M.range + (e.r || .55);
     if (d > maxR) continue;
     const dot = d > .01 ? (dx * FW.x + dy * FW.y + dz * FW.z) / d : 1;
-    if (dot > .42 || d < 1.9) hits.push({ e, d, p: c.clone() });
+    if (dot > .40 || d < 2.0) hits.push({ e, d, p: c.clone() });
   }
   hits.sort((a, b) => a.d - b.d);
   const targets = hits.slice(0, 3);
   let didBF = false;
   if (targets.length) {
-    const bfRate = Math.min(.65, M.bf + (inZone ? .10 : 0) + (mods.blackFlash > 0 ? .06 * mods.blackFlash : 0));
-    didBF = Math.random() < bfRate;
-    const fwd = V3(FW.x, 0, FW.z).normalize();
     const leadPos = targets[0].p;
-    if (didBF) {
-      player.ki = Math.min(mods.ki, player.ki + 40);
-      player.realm = Math.min(100, player.realm + (realm.on ? 0 : 12 * mods.realm));
-      player.zoneT = 6.0;
-      player.bfStreak = (player.bfStreak || 0) + 1;
-      hitStop(.11);
-      impactFrame(leadPos, COL.blood, .11);
-      shake(.52);
-      feel.aberr = Math.max(feel.aberr, .85);
-      feel.fov = Math.max(feel.fov, 10);
-      feel.lines = Math.max(feel.lines, .85);
-      blackFlashFx(leadPos);
-      sfx.blackFlash(leadPos);
-      hud.announce('黒閃', player.bfStreak > 1 ? `HẮC THIỂM x${player.bfStreak}` : 'HẮC THIỂM', 1.25, '+40 Chú Lực · Zone 120%');
-      HU.uEnCol.value.copy(COL.blood);
-      after(1.1, () => { if (player.zoneT <= 0) HU.uEnCol.value.copy(SIGNS[player.sign].col); });
-    } else {
-      player.ki = Math.min(mods.ki, player.ki + M.ki);
-      player.realm = Math.min(100, player.realm + (realm.on ? 0 : 2.5 * mods.realm));
-      hitStop(step === 2 ? .055 : .026);
-      shake(step === 2 ? .24 : .10);
-      burst(step === 2 ? 12 : 6, leadPos, { t: P_SPARK, a: COL.white, ka: 7, b: COL.gold, kb: 2, s0: .03, s1: .08, e: .01, v0: 3, v1: 11, st: .35, l0: .14, l1: .32 });
+    // Cut flash on target
+    const cut = mesh('plane', fx.mat('cut'), leadPos.clone());
+    faceCam(cut); cut.rotateZ(rnd(-.9, .9)); cut.scale.set(1.3, 1.3, 1);
+    cut.material.uniforms.uCol.value.copy(COL.white);
+    fx.add(cut, .14, k => { cut.material.uniforms.uK.value = 3.2 * (1 - k); });
+
+    if (M.finisher) {
+      // Finisher Nhịp 1 (physical impact) + opens 0.26s Active Black Flash Timing Ring!
+      hitStop(.035);
+      shake(.22);
+      burst(10, leadPos, { t: P_SPARK, a: COL.white, ka: 8, b: COL.gold, kb: 2, s0: .03, s1: .09, e: .01, v0: 4, v1: 12, st: .35, l0: .14, l1: .32 });
+      for (const h of targets) {
+        hurt(h.e, M.dmg * .55 * (inZone ? 1.2 : 1), {
+          melee: true, col: COL.white, dir: fwd, knock: M.knock * .35, lift: 0, stun: .28,
+        });
+      }
+      Object.assign(bfWin, { on: true, t: 0, targets, pos: leadPos.clone(), fwd: fwd.clone(), dmg: M.dmg, knock: M.knock, lift: M.lift, stun: M.stun });
+      if (pvp.active) pvp.sendCast('melee', 3, 1, { bf: 0 });
+      return;
     }
+
+    // Normal hits + Launcher + Sidestep: small spontaneous Black Flash chance (8%, 16% in Zone)
+    const spontRate = Math.min(.40, (inZone ? .16 : .08) + (mods.blackFlash > 0 ? .05 * mods.blackFlash : 0));
+    didBF = Math.random() < spontRate;
+    if (didBF) {
+      triggerBlackFlashPayload(targets, leadPos, fwd, M.dmg, M.knock, M.lift, M.stun, inZone);
+      return;
+    }
+
+    player.ki = Math.min(mods.ki, player.ki + M.ki);
+    player.realm = Math.min(100, player.realm + (realm.on ? 0 : 2.8 * mods.realm));
+    if (M.launcher) {
+      player.chainWinT = 1.25;
+      hud.announce('昇', 'Hất Tung · Liên Hoàn', .85);
+    }
+    hitStop(M.launcher ? .05 : .026);
+    shake(M.launcher ? .24 : .11);
+    burst(M.launcher ? 12 : 6, leadPos, { t: P_SPARK, a: COL.white, ka: 7, b: COL.gold, kb: 2, s0: .03, s1: .08, e: .01, v0: 3, v1: 11, st: .35, l0: .14, l1: .32 });
     for (const h of targets) {
-      const dmg = M.dmg * (didBF ? 2.2 : 1) * (inZone ? 1.2 : 1);
-      hurt(h.e, dmg, {
-        melee: true,
-        blackFlash: didBF,
-        col: didBF ? COL.blood : COL.white,
-        dir: fwd,
-        knock: didBF ? M.knock * 1.6 : M.knock,
-        lift: didBF ? Math.max(M.lift, 3.2) : M.lift,
-        stun: didBF ? Math.max(M.stun, .75) : M.stun,
+      hurt(h.e, M.dmg * (inZone ? 1.2 : 1), {
+        melee: true, col: COL.white, dir: fwd, knock: M.knock, lift: M.lift, stun: M.stun,
       });
     }
   }
-  if (pvp.active) pvp.sendCast('melee', step, 1, { bf: didBF ? 1 : 0 });
+  if (pvp.active) pvp.sendCast('melee', typeof moveKey === 'number' ? moveKey : 2, 1, { bf: didBF ? 1 : 0 });
 }
-function dash() { if (!playing() || !player.alive || player.dash < 1 || player.dashT > 0 || player.rooted > 0 || isOppVoidLocked() || (player.frozeT || 0) > 0 || (player.stunT || 0) > 0) return; player.dash--; player.dashT = .20; player.inv = Math.max(player.inv, .32); if (mods.dashDr > 0) player.dashDrT = 2.0; let x = RT.x * inp.vx + FWf().x * inp.vz, z = RT.z * inp.vx + FWf().z * inp.vz; if (Math.hypot(x, z) < .2) { x = FWf().x; z = FWf().z; } const l = Math.hypot(x, z); player.dd = V3(x / l, 0, z / l); feel.fov = Math.max(feel.fov, 11); feel.lines = Math.max(feel.lines, .55); feel.blur = .5; feel.roll = -inp.vx * .035; sfx.dash(); burst(8, V3(player.pos.x, .25, player.pos.z), { t: P_SMOKE, a: COL.dust, ka: 1, b: COL.dust, kb: .5, add: 0, s0: .4, s1: .8, e: 1.6, v0: .5, v1: 2.5, l0: .4, l1: .8, flat: .2 }); }
+function dash() {
+  if (!playing() || !player.alive || player.dash < 1 || player.dashT > 0 || player.rooted > 0 || isOppVoidLocked() || (player.frozeT || 0) > 0 || (player.stunT || 0) > 0) return;
+  // Thuấn Bộ Truy Kích (W + Shift within 1.25s after Ninjutsu hit)
+  const ct = player.chaseTarget;
+  if (inp.vz > .2 && player.chaseT > 0 && ct && !ct.dead) {
+    const dx = ct.pos.x - player.pos.x, dz = ct.pos.z - player.pos.z, dist = Math.hypot(dx, dz);
+    if (dist > 2.3 && dist < 28) {
+      player.dash--;
+      player.dashT = .14;
+      player.inv = Math.max(player.inv, .36);
+      player.cd = 0;
+      player.chaseT = 0;
+      player.chaseTarget = null;
+      if (mods.dashDr > 0) player.dashDrT = 2.0;
+      burst(14, V3(player.pos.x, 1.0, player.pos.z), { t: P_SMOKE, a: COL.white, ka: 1.4, b: COL.dust, kb: .6, add: .2, s0: .35, s1: .75, e: 1.4, v0: 1, v1: 4, l0: .3, l1: .6 });
+      const nx = dx / dist, nz = dz / dist;
+      const dest = V3(ct.pos.x - nx * 2.1, 0, ct.pos.z - nz * 2.1);
+      clampArena(dest); resolveColliders(dest, .42);
+      player.pos.x = dest.x; player.pos.z = dest.z;
+      player.yaw = Math.atan2(-nx, -nz);
+      player.dd = V3(nx, 0, nz);
+      feel.fov = Math.max(feel.fov, 14); feel.lines = Math.max(feel.lines, .9); feel.blur = .65;
+      sfx.dash();
+      burst(10, V3(player.pos.x, 1.0, player.pos.z), { t: P_SPARK, a: COL.white, ka: 7, b: COL.bolt, kb: 2, s0: .03, s1: .08, e: .01, v0: 3, v1: 10, st: .35, l0: .16, l1: .35 });
+      hud.announce('瞬', 'Thuấn Bộ Truy Kích', .85);
+      return;
+    }
+  }
+  player.dash--; player.dashT = .20; player.inv = Math.max(player.inv, .32); if (mods.dashDr > 0) player.dashDrT = 2.0; let x = RT.x * inp.vx + FWf().x * inp.vz, z = RT.z * inp.vx + FWf().z * inp.vz; if (Math.hypot(x, z) < .2) { x = FWf().x; z = FWf().z; } const l = Math.hypot(x, z); player.dd = V3(x / l, 0, z / l); feel.fov = Math.max(feel.fov, 11); feel.lines = Math.max(feel.lines, .55); feel.blur = .5; feel.roll = -inp.vx * .035; sfx.dash(); burst(8, V3(player.pos.x, .25, player.pos.z), { t: P_SMOKE, a: COL.dust, ka: 1, b: COL.dust, kb: .5, add: 0, s0: .4, s1: .8, e: 1.6, v0: .5, v1: 2.5, l0: .4, l1: .8, flat: .2 });
+}
 function jump() { if (playing() && player.y <= .001 && player.alive && !isOppVoidLocked() && (player.frozeT || 0) <= 0 && (player.stunT || 0) <= 0) { player.vy = 6.6; player.y = .002; sfx.jump(); } }
 const _ff = V3(), FWf = () => _ff.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
 function lockPointer() {
@@ -5297,8 +5500,8 @@ function bindInput() {
     if (e.repeat) return; const k = e.code;
     if (k === 'F3') { e.preventDefault(); opts.showPerf = !opts.showPerf; document.querySelectorAll('[data-opt="showPerf"]').forEach(o => o.checked = opts.showPerf); applyOpts(); saveOpts(); return; }
     if (k === 'KeyT' && pvp.active && game.mode === 'play') { e.preventDefault(); pvp.openChat(); return; }
-    inp.keys[k] = 1; if (pvp.active && pvp.activeDraft && (k === 'KeyZ' || k === 'KeyX' || k === 'KeyC')) { pvp.pickDraft(k === 'KeyZ' ? 0 : k === 'KeyX' ? 1 : 2); return; } if (pvp.active && pvp.clash.on && (k === 'Space' || k === 'KeyQ')) { pvp.tapClash(); e.preventDefault(); return; } if (k === 'Space') { jump(); if (playing()) e.preventDefault(); } if (k.startsWith('Shift')) dash(); if (k === 'KeyV') inp.melee = true; if (k === 'KeyQ') castIf(); if (k === 'KeyR') cycleDomain(); if (k === 'KeyE' || k === 'KeyF') { inp.fuse = true; startFuse(); } if (k === 'KeyP' || (k === 'Escape' && !pvp.active)) { if (playing()) pause(); else if (game.mode === 'pause' && (k === 'KeyP' || k === 'Escape')) resume(); } if (k === 'KeyM') setSound(!opts.sound); });
-  addEventListener('keyup', e => { inp.keys[e.code] = 0; if (e.code === 'KeyV') inp.melee = false; if (e.code === 'KeyE' || e.code === 'KeyF') { inp.fuse = false; releaseFuse(); } }); addEventListener('pointerdown', () => { if (sfx.started) sfx.resume(); if (!document.hasFocus()) window.focus(); }, true); addEventListener('blur', () => { inp.keys = {}; inp.fire = false; inp.fuse = false; inp.melee = false; cancelFcharge(); if (playing() && !DEV?.manual && !pvp.active) pause(); });
+    inp.keys[k] = 1; if (pvp.active && pvp.activeDraft && (k === 'KeyZ' || k === 'KeyX' || k === 'KeyC')) { pvp.pickDraft(k === 'KeyZ' ? 0 : k === 'KeyX' ? 1 : 2); return; } if (pvp.active && pvp.clash.on && (k === 'Space' || k === 'KeyQ')) { pvp.tapClash(); e.preventDefault(); return; } if (k === 'Space') { jump(); if (playing()) e.preventDefault(); } if (k.startsWith('Shift')) dash(); if (k === 'KeyV') { if (bfWin.on) tryBlackFlashConfirm(); else inp.melee = true; } if (k === 'KeyQ') castIf(); if (k === 'KeyR') cycleDomain(); if (k === 'KeyE') { if (player.chainWinT > 0) { player.cd = 0; player.chainDmgT = 1.6; player.chainWinT = 0; } inp.fuse = true; startFuse(); } if (k === 'KeyP' || (k === 'Escape' && !pvp.active)) { if (playing()) pause(); else if (game.mode === 'pause' && (k === 'KeyP' || k === 'Escape')) resume(); } if (k === 'KeyM') setSound(!opts.sound); });
+  addEventListener('keyup', e => { inp.keys[e.code] = 0; if (e.code === 'KeyV') inp.melee = false; if (e.code === 'KeyE') { inp.fuse = false; releaseFuse(); } }); addEventListener('pointerdown', () => { if (sfx.started) sfx.resume(); if (!document.hasFocus()) window.focus(); }, true); addEventListener('blur', () => { inp.keys = {}; inp.fire = false; inp.fuse = false; inp.melee = false; cancelFcharge(); if (playing() && !DEV?.manual && !pvp.active) pause(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (playing() && !pvp.active) pause(); sfx.suspend(); } else if (game.mode !== 'load') sfx.resume(); });
   document.addEventListener('pointerlockchange', () => { const was = inp.locked; inp.locked = document.pointerLockElement === canvas; inp.lx = inp.ly = inp.ex = 0; if (inp.locked) { inp.free = false; inp.skip = 2; } if (was && !inp.locked && playing() && !pvp.active) pause(); }); document.addEventListener('pointerlockerror', () => { inp.free = true; });
   if (!isTouch) {
@@ -5312,7 +5515,7 @@ function bindInput() {
       }
       inp.ex = inp.free ? (e.clientX < 40 ? -1 : e.clientX > innerWidth - 40 ? 1 : 0) : 0;
     });
-    canvas.addEventListener('mousedown', e => { if (!playing()) return; if (pvp.chatOpen) pvp.closeChat(true); if (!inp.locked) lockPointer(); if (pvp.active && pvp.clash.on && e.button === 0) { pvp.tapClash(); return; } if (e.button === 0) inp.fire = true; if (e.button === 2) { inp.fuse = true; startFuse(); } }); addEventListener('mouseup', e => { if (e.button === 0) inp.fire = false; if (e.button === 2) { inp.fuse = false; releaseFuse(); } }); addEventListener('contextmenu', e => e.preventDefault());
+    canvas.addEventListener('mousedown', e => { if (!playing()) return; if (pvp.chatOpen) pvp.closeChat(true); if (!inp.locked) lockPointer(); if (pvp.active && pvp.clash.on && e.button === 0) { pvp.tapClash(); return; } if ((e.button === 0 || e.button === 2) && bfWin.on) { tryBlackFlashConfirm(); return; } if (e.button === 0) inp.fire = true; if (e.button === 2) inp.melee = true; }); addEventListener('mouseup', e => { if (e.button === 0) inp.fire = false; if (e.button === 2) inp.melee = false; }); addEventListener('contextmenu', e => e.preventDefault());
     addEventListener('wheel', e => { if (!playing() || pvp.chatOpen) return; const n = performance.now(); if (n - (inp.wt || 0) < 90 || Math.abs(e.deltaY) < 4) return; inp.wt = n; const dir = e.deltaY > 0 ? 1 : -1; let next = (player.sign + dir + SIGNS.length) % SIGNS.length; if (pvp.active) { for (let step = 0; step < SIGNS.length; step++) { if (pvp.unlocked.has(next)) break; next = (next + dir + SIGNS.length) % SIGNS.length; } } chooseSign(next); }, { passive: true });
   }
   // touch: left half walks, right half looks
@@ -6197,7 +6400,7 @@ const pvp = {
     clearField();
     mods = freshMods();
     mods.hp = 350; mods.ki = 100; mods.regen = 2.5; mods.dash = 2; mods.realm = 1.15; mods.clashPow = 1; mods.dashDr = 0;
-    Object.assign(player, { hp: mods.hp, ki: mods.ki, realm: 0, dash: mods.dash, dashT: 0, dashDrT: 0, inv: 1.5, cd: 0, fcd: 0, sign: 0, prev: 1, alive: true, y: 0, vy: 0, rooted: 0, slowT: 0, burnT: 0, burnTick: 0, amaterasuT: 0, amaterasuTick: 0, frozeT: 0, frozeImmT: 0, stunT: 0, shockT: 0, glide: null, domainType: 'hands', meleeStep: 0, meleeResetT: 0, zoneT: 0, bfStreak: 0 });
+    Object.assign(player, { hp: mods.hp, ki: mods.ki, realm: 0, dash: mods.dash, dashT: 0, dashDrT: 0, inv: 1.5, cd: 0, fcd: 0, sign: 0, prev: 1, alive: true, y: 0, vy: 0, rooted: 0, slowT: 0, burnT: 0, burnTick: 0, amaterasuT: 0, amaterasuTick: 0, frozeT: 0, frozeImmT: 0, stunT: 0, shockT: 0, glide: null, domainType: 'hands', meleeStep: 0, meleeResetT: 0, zoneT: 0, bfStreak: 0, chainWinT: 0, chainDmgT: 0, chaseT: 0, chaseTarget: null });
     player.imp.set(0, 0, 0);
     const sp = this.spawnPosForSlot(this.mySlot);
     player.pos.set(sp.x, 0, sp.z); player.vel.set(0, 0, 0); player.yaw = sp.yaw; player.pitch = 0;
@@ -6405,7 +6608,7 @@ const pvp = {
   respawnLocal() {
     if (!this.roundLive || (this.slotLives[this.mySlot] || 0) <= 0) return;
     this.respawnT = 0; el('pvp-respawn').classList.remove('on');
-    player.alive = true; player.hp = mods.hp; player.ki = mods.ki; player.dash = mods.dash; player.meleeStep = 0; player.meleeResetT = 0; player.zoneT = 0; player.bfStreak = 0;
+    player.alive = true; player.hp = mods.hp; player.ki = mods.ki; player.dash = mods.dash; player.meleeStep = 0; player.meleeResetT = 0; player.zoneT = 0; player.bfStreak = 0; player.chainWinT = 0; player.chainDmgT = 0; player.chaseT = 0; player.chaseTarget = null; bfWin.on = false; hideBfRing();
     player.inv = 2.5; player.y = 0; player.vy = 0; player.vel.set(0, 0, 0); player.imp.set(0, 0, 0);
     player.rooted = 0; player.slowT = 0; player.burnT = 0; player.amaterasuT = 0; player.frozeT = 0; player.frozeImmT = 0; player.stunT = 0; player.shockT = 0; player.pullT = 0;
     el('void-overload')?.classList.remove('on');
@@ -7439,7 +7642,7 @@ function focusGame() { try { document.activeElement?.blur?.(); window.focus(); c
 function begin() {
   setWorldMap('shrine', 52);
   if (!sfx.started) { try { sfx.start(); } catch {} } sfx.resume(); applyOpts(); reset(); inp.lx = inp.ly = inp.ex = 0; show(null); game.mode = 'play'; hands.group.visible = true; focusGame(); lockPointer(); sfx.ui(); hud.signs();
-  hud.hint(isTouch ? 'Ngón trái di chuyển. Giữ nút Chiêu để tung đòn' : 'WASD di chuyển, LMB tung chiêu. Cạn Chú Lực: LMB tự Đấm Tay (hoặc phím V) nổ Hắc Thiểm hồi Chú Lực', 7); after(1.6, () => startWave(1)); after(9, () => hud.hint(isTouch ? 'Chạm phím 1 đến 7 để đổi ấn chú' : 'Phím 1-7 đổi ấn chú · Chuột phải / E để Dung Hợp · Q mở Lãnh Địa', 6));
+  hud.hint(isTouch ? 'Ngón trái di chuyển. Giữ nút Chiêu để tung đòn' : 'LMB: Nhẫn thuật (cạn mana tự Đấm) · RMB + WASD: Thể thuật biến chiêu · E: Dung Hợp · W+Shift: Truy kích', 8); after(1.6, () => startWave(1)); after(10, () => hud.hint(isTouch ? 'Chạm phím 1 đến 7 để đổi ấn chú' : 'Đòn 4 hiện vòng sáng: bấm đúng nhịp để nổ HẮC THIỂM 100% · Phím 1-7 đổi ấn · Q mở Lãnh Địa', 7));
 }
 function continueRun() {
   const s = loadSave(); if (!s) return begin();
@@ -7463,7 +7666,7 @@ function continueRun() {
 }
 function clearField() { el('void-overload')?.classList.remove('on'); cancelFcharge(); charge.on = false; charge.t = 0; charge.sign = -1; charge.announced = false; if (chargeM) chargeM.visible = false; if (redTipM) redTipM.visible = false; if (fugaHand) fugaHand.visible = false; if (purpleHand) { handScene.remove(purpleHand); purpleHand.traverse(c => c.material?.dispose()); purpleHand = null; } if (chidoriHand) { handScene.remove(chidoriHand); chidoriHand.traverse(c => c.material?.dispose()); chidoriHand = null; } if (rasenHand) { handScene.remove(rasenHand); rasenHand.traverse(c => c.material?.dispose()); rasenHand = null; } if (amaterasuHand) { handScene.remove(amaterasuHand); amaterasuHand.traverse(c => c.material?.dispose()); amaterasuHand = null; } for (const e of yok) scene.remove(e.root); yok.length = 0; for (const o of orbs) scene.remove(o.m); orbs.length = 0; for (const s of shots) s.hit?.(s, true); shots.length = 0; timers.length = 0; fx.clear(); warps.length = 0; for (const d of dyn) { d.life = 0; d.hold = false; } G.uRealm.value.w = -1; G.uRealmK.value = 0; G.uRealmType.value = 0; realm.on = false; realm.rel = false; realm.shrine = false; realm.type = 'hands'; still.t = 0; world.visible = true; moon.color.set(0xa9c4ff); giants.rigs.forEach(r => r.g.visible = false); if (shrineObj) shrineObj.visible = false; if (voidObj) voidObj.visible = false; hands.auto = true; hands.tremble = 0; }
 function reset() {
-  clearField(); mods = freshMods(); Object.assign(player, { hp: 100, ki: 100, realm: 0, dash: 2, dashT: 0, inv: 0, cd: 0, fcd: 0, sign: 0, prev: 3, alive: true, yaw: 0, pitch: .05, y: 0, vy: 0, chain: 0, rooted: 0, slowT: 0, burnT: 0, burnTick: 0, amaterasuT: 0, amaterasuTick: 0, frozeT: 0, frozeImmT: 0, stunT: 0, shockT: 0, pullT: 0, glide: null, domainType: 'shrine', meleeStep: 0, meleeResetT: 0, zoneT: 0, bfStreak: 0 }); player.pos.set(0, 0, 13); player.vel.set(0, 0, 0); player.imp.set(0, 0, 0); Object.assign(game, { wave: 0, kills: 0, left: 0, queue: [], endless: false, boss: null, won: false, time: 0, hintF: 0, hintR: 0, rainTo: 0 }); hands.setSign(0); hud.last = {}; el('bossbar').classList.remove('on'); FXU.uSealK.value = 0; game.sealTo = 0; PU.uShard.value = 0;
+  clearField(); mods = freshMods(); Object.assign(player, { hp: 100, ki: 100, realm: 0, dash: 2, dashT: 0, inv: 0, cd: 0, fcd: 0, sign: 0, prev: 3, alive: true, yaw: 0, pitch: .05, y: 0, vy: 0, chain: 0, rooted: 0, slowT: 0, burnT: 0, burnTick: 0, amaterasuT: 0, amaterasuTick: 0, frozeT: 0, frozeImmT: 0, stunT: 0, shockT: 0, pullT: 0, glide: null, domainType: 'shrine', meleeStep: 0, meleeResetT: 0, zoneT: 0, bfStreak: 0, chainWinT: 0, chainDmgT: 0, chaseT: 0, chaseTarget: null }); bfWin.on = false; hideBfRing(); player.pos.set(0, 0, 13); player.vel.set(0, 0, 0); player.imp.set(0, 0, 0); Object.assign(game, { wave: 0, kills: 0, left: 0, queue: [], endless: false, boss: null, won: false, time: 0, hintF: 0, hintR: 0, rainTo: 0 }); hands.setSign(0); hud.last = {}; el('bossbar').classList.remove('on'); FXU.uSealK.value = 0; game.sealTo = 0; PU.uShard.value = 0;
 }
 function pause() { if (!playing()) return; game.mode = 'pause'; inp.keys = {}; inp.fire = false; inp.fuse = false; inp.melee = false; cancelFcharge(); charge.on = false; charge.t = 0; charge.sign = -1; charge.announced = false; if (fugaHand) fugaHand.visible = false; inp.lx = inp.ly = inp.ex = 0; el('savemsg').textContent = ''; show('pause'); document.exitPointerLock?.(); if (!pvp.active) sfx.suspend(); }
 function resume() { if (game.mode !== 'pause') return; sfx.resume(); inp.lx = inp.ly = inp.ex = 0; show(null); game.mode = 'play'; focusGame(); lockPointer(); }
@@ -7485,7 +7688,7 @@ function waveDone() {
   if (game.wave === 5 && !game.won) { game.won = true; after(2.6, () => { game.mode = 'over'; document.exitPointerLock?.(); el('win-kills').textContent = `Bạn đã tiêu diệt ${game.kills} ác linh trong ${fmt(game.time)}.`; show('win'); }); } else after(1.7, fortunes);
 }
 const fmt = s => { const m = Math.floor(s / 60), q = Math.floor(s % 60); return `${m}:${String(q).padStart(2, '0')}`; };
-function die() { player.alive = false; inp.fire = false; inp.melee = false; player.zoneT = 0; player.bfStreak = 0; slowmo(.25, 1.6); sfx.over(); snd.level = 0; hands.auto = false; hands.go('down', .7, 0); after(.55, () => { game.mode = 'over'; document.exitPointerLock?.(); const n = Math.max(0, game.wave - 1); el('over-line').textContent = `Bạn đã trấn giữ ngôi đền qua ${n} đợt và tiêu diệt ${game.kills} ác linh.`; syncSaveUI(); show('over'); }); }
+function die() { player.alive = false; inp.fire = false; inp.melee = false; player.zoneT = 0; player.bfStreak = 0; player.chainWinT = 0; player.chainDmgT = 0; player.chaseT = 0; player.chaseTarget = null; bfWin.on = false; hideBfRing(); slowmo(.25, 1.6); sfx.over(); snd.level = 0; hands.auto = false; hands.go('down', .7, 0); after(.55, () => { game.mode = 'over'; document.exitPointerLock?.(); const n = Math.max(0, game.wave - 1); el('over-line').textContent = `Bạn đã trấn giữ ngôi đền qua ${n} đợt và tiêu diệt ${game.kills} ác linh.`; syncSaveUI(); show('over'); }); }
 
 /* quẻ tăng sức mạnh giữa các đợt */
 const BOONS = [
@@ -7674,13 +7877,17 @@ function stepPlayer(dt, rt) {
   clampArena(player.pos); resolveColliders(player.pos, .42);
   const v = Math.hypot(player.vel.x, player.vel.z); if (player.y <= 0 && v > 1) { player.stepT += v * ud; if (player.stepT > 2.5) { player.stepT = 0; sfx.foot(); } }
   player.inv -= ud; player.cd -= ud; player.fcd = Math.max(0, player.fcd - ud); if (player.dashDrT > 0) player.dashDrT -= ud;
+  stepBlackFlashWin(ud);
   if (player.meleeResetT > 0) { player.meleeResetT -= ud; if (player.meleeResetT <= 0) player.meleeStep = 0; }
+  if (player.chainWinT > 0) player.chainWinT = Math.max(0, player.chainWinT - ud);
+  if (player.chainDmgT > 0) player.chainDmgT = Math.max(0, player.chainDmgT - ud);
+  if (player.chaseT > 0) { player.chaseT = Math.max(0, player.chaseT - ud); if (player.chaseT <= 0) player.chaseTarget = null; }
   if (player.zoneT > 0) { player.zoneT = Math.max(0, player.zoneT - ud); if (player.zoneT <= 0) { player.bfStreak = 0; HU.uEnCol.value.copy(SIGNS[player.sign].col); } }
   const kiRegen = mods.regen + (player.zoneT > 0 ? 2.5 : 0);
   player.ki = Math.min(mods.ki, player.ki + kiRegen * ud * (inp.fire ? .55 : 1)); if (player.alive && mods.hpRegen > 0 && player.hp < mods.hp) player.hp = Math.min(mods.hp, player.hp + mods.hpRegen * ud); if (player.dash < mods.dash) player.dash = Math.min(mods.dash, player.dash + ud / 1.6); if ((player.chainT -= dt) < 0) player.chain = 0;
   if (inp.want != null && !(realm.on && !realm.rel)) { const w = inp.want; inp.want = null; chooseSign(w); }
   if (fcharge.on) {
-    fcharge.t = Math.min(fcharge.max, fcharge.t + ud * mods.chargeSpd);
+    fcharge.t = Math.min(fcharge.max, fcharge.t + ud * mods.chargeSpd * (player.chainDmgT > 0 ? 1.65 : 1));
     const pct = clamp(fcharge.t / fcharge.max);
     hands.energy = 2.0 + pct * 1.4;
     feel.fov = Math.min(feel.fov, -6 * pct);
@@ -7701,19 +7908,22 @@ function stepPlayer(dt, rt) {
     if (!inp.fuse) releaseFuse();
     return;
   }
-  const canCast = player.alive && player.cd <= 0 && !hardCC && !(player.rooted > 0) && hands.auto !== false, free = realm.on;
+  const canAct = player.alive && !hardCC && !(player.rooted > 0) && hands.auto !== false, free = realm.on;
+  const canCast = canAct && player.cd <= 0;
+  const canSpell = canAct && (player.cd <= 0 || player.chainWinT > 0);
   if (inp.melee && canCast && !charge.on) { doMelee(); return; }
   const canCharge = player.sign === 5 || player.sign === 6 || (player.sign === 0 && realm.on && realm.shrine);
   if (canCharge) {
-    if (inp.fire && canCast && !charge.on) {
+    if (inp.fire && canSpell && !charge.on) {
       const S = SIGNS[player.sign], cost = S.cost * mods.kiCost;
       if (free || player.ki >= cost) {
+        if (player.chainWinT > 0) { player.chainWinT = 0; player.chainDmgT = 1.6; }
         charge.on = true; charge.sign = player.sign; charge.t = 0; charge.announced = false; hands.energy = 1.9;
         if (player.sign === 0) { hands.auto = false; hands.go('fugaDraw', .14, 1); sfx.fugaCharge(); }
       }
-      else { doMelee(); }
+      else if (canCast) { doMelee(); }
     } else if (inp.fire && charge.on) {
-      charge.t = Math.min(charge.max, charge.t + ud * mods.chargeSpd);
+      charge.t = Math.min(charge.max, charge.t + ud * mods.chargeSpd * (player.chainDmgT > 0 ? 1.65 : 1));
       hands.energy = 1.7 + (charge.t / charge.max) * 1.3;
       if (charge.sign === 0 && !charge.announced && charge.t / charge.max >= .28) {
         charge.announced = true;
@@ -7725,7 +7935,7 @@ function stepPlayer(dt, rt) {
       if (cs === 0) { hands.auto = true; if (fugaHand) fugaHand.visible = false; }
       if (free || player.ki >= cost) {
         if (!free) player.ki -= cost;
-        player.cd = S.cd; hands.energy = 1.8 + pct * 1.0; const isFuga = cs === 0 && realm.on && realm.shrine && pct >= .28; CAST[cs](pct);
+        player.cd = S.cd * (player.chainDmgT > 0 ? .65 : 1); hands.energy = 1.8 + pct * 1.0; const isFuga = cs === 0 && realm.on && realm.shrine && pct >= .28; CAST[cs](pct);
         if (pvp.active) pvp.sendCast('sign', cs, pct, isFuga ? { fuga: 1 } : null);
         player.castN = (player.castN || 0) + 1;
         if (mods.echo > 0 && !isFuga && player.castN % Math.max(2, 5 - mods.echo) === 0) after(.14, () => CAST[cs](pct * .5));
@@ -7733,15 +7943,17 @@ function stepPlayer(dt, rt) {
     }
   } else {
     if (charge.on) { if (charge.sign === 0) hands.auto = true; charge.on = false; charge.t = 0; charge.sign = -1; charge.announced = false; if (fugaHand) fugaHand.visible = false; }
-    if (inp.fire && canCast) {
+    if (inp.fire && canSpell) {
       const S = SIGNS[player.sign], cost = S.cost * mods.kiCost;
       if (free || player.ki >= cost) {
+        const linked = player.chainWinT > 0;
+        if (linked) { player.chainWinT = 0; player.chainDmgT = .85; }
         if (!free) player.ki -= cost;
-        player.cd = S.cd; hands.energy = 1.7; CAST[player.sign]();
+        player.cd = S.cd * (linked ? .65 : 1); hands.energy = 1.7; CAST[player.sign]();
         if (pvp.active) pvp.sendCast('sign', player.sign, 1);
         player.castN = (player.castN || 0) + 1;
         if (mods.echo > 0 && player.castN % Math.max(2, 5 - mods.echo) === 0) after(.12, () => CAST[player.sign]());
-      } else { doMelee(); }
+      } else if (canCast) { doMelee(); }
     }
   }
 }
