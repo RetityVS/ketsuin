@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Kết Ấn · Ketsuin</title>
+<meta name="claude:search" content="Ketsuin is a first-person sorcerer action game in 3D. You weave hand signs to cast fire, lightning, ice, wind and void, fuse two signs into bigger spells, and hold a moonlit Japanese shrine against waves of masked spirits and a many-faced boss. Realistic night scene with wet stone, red maples and lanterns. Works with touch or mouse and keyboard. Also: ninja mage FPS, anime magic shooter, Three.js game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;700&family=Spectral:wght@400;700&family=Yuji+Boku&display=swap">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<canvas id="view" tabindex="-1" aria-label="Khung cảnh trò chơi"></canvas>
+<div id="load" role="status"><b lang="ja">結印</b><h1>Kết Ấn</h1><p id="loadt">Đang thắp ngọn đèn đầu tiên...</p><div><i id="loadb"></i></div></div>
+
+<div id="hud">
+  <div id="void-overload" aria-hidden="true"></div>
+  <div id="touch"><div id="pad"><div id="nub"></div></div></div>
+  <div id="bars">
+    <div class="bar">
+      <div class="bar-hd"><b>Sinh lực</b><em id="hp-txt">350 / 350</em></div>
+      <div class="bar-track"><i id="hpb"></i></div>
+    </div>
+    <div class="bar">
+      <div class="bar-hd"><b>Chú lực</b><em id="ki-txt">100 / 100</em></div>
+      <div class="bar-track ki"><i id="kib"></i></div>
+    </div>
+    <div id="status-fx"></div>
+  </div>
+  <div id="info"><div id="wv"></div><div id="left"></div><div id="chain"></div></div>
+  <button id="pausebtn" aria-label="Tạm dừng"><i></i><i></i></button>
+  <div id="bossbar"><p>Ác Linh Đa Diện</p><span><i id="bossb"></i></span></div>
+  <div id="pvphud">
+    <div class="pvp-top">
+      <div class="pvp-side me"><span id="pvp-me-name">Bạn</span><b id="pvp-me-sc">♥ 7</b></div>
+      <div class="pvp-mid"><div id="pvp-rd">00:00</div><div id="pvp-ping">Độ trễ: -- ms</div></div>
+      <div class="pvp-side opp"><b id="pvp-opp-sc">7 ♥</b><span id="pvp-opp-name">Đối thủ</span></div>
+    </div>
+    <div class="pvp-oppbar">
+      <div class="pvp-opp-hd"><span>Máu đối thủ</span><em id="pvp-opphp-txt">350 / 350</em></div>
+      <div class="pvp-hpwrap"><i id="pvp-opphp"></i></div>
+      <div class="pvp-rlmwrap"><i id="pvp-opprlm"></i></div>
+    </div>
+    <div id="pvp-team-bars"></div>
+    <div id="pvp-meta"><span id="pvp-camps-txt">4 bãi quái sẵn sàng</span><span id="pvp-boss-txt">Boss giữa sân: 05:00</span></div>
+  </div>
+  <div id="pvp-respawn"><b id="pvp-resp-n">10</b><span>Đang hồi sinh...</span></div>
+  <div id="pvp-draft">
+    <div class="pvp-draft-hd"><span id="pvp-draft-title">CHỌN 1 THẺ BÀI (Phím Z / X / C)</span><em id="pvp-draft-q"></em></div>
+    <div id="pvp-draft-cards"></div>
+  </div>
+  <div id="pvp-chat" aria-live="polite">
+    <div id="pvp-chat-log"></div>
+    <div id="pvp-chat-bar">
+      <span class="pvp-chat-tag">[Tất cả]</span>
+      <input id="pvp-chat-in" type="text" maxlength="120" autocomplete="off" spellcheck="false" placeholder="Nhập tin nhắn... (Enter gửi, Esc hủy)">
+    </div>
+  </div>
+  <div id="clash-ui">
+    <div class="clash-title">ĐỌ LÃNH ĐỊA</div>
+    <div class="clash-sub">Nhấn liên tục <b>CHUỘT TRÁI / SPACE / Q</b> để áp chế · <span id="clash-t">4.5s</span></div>
+    <div class="clash-bar"><i id="clash-me"></i><i id="clash-opp"></i><em></em></div>
+    <div class="clash-labels"><span id="clash-l">BẠN</span><span id="clash-r">ĐỐI THỦ</span></div>
+  </div>
+  <div id="ret"><svg viewBox="0 0 38 38"><path d="M19 2a17 17 0 0 1 12 5M36 19a17 17 0 0 1-5 12M19 36a17 17 0 0 1-12-5M2 19A17 17 0 0 1 7 7"/></svg><i></i><div id="hitm"></div><div id="threats"></div></div>
+  <div id="ann" aria-live="polite"><span id="annk" lang="ja"></span><span id="annt"></span><span id="anns"></span></div>
+  <div id="hint" role="status"></div>
+  <div id="names"><b id="sname"></b><span>Dung hợp: <span id="fname"></span></span></div>
+  <div id="deck">
+    <button class="act" id="realm" aria-label="Mở Lãnh Địa"><b lang="ja">界</b><em>Lãnh Địa</em></button>
+    <div id="signs"></div>
+    <button class="act" id="fuse" aria-label="Dung hợp hai ấn chú"><b id="fk" lang="ja"></b><em>Dung Hợp</em></button>
+    <button class="act" id="dash" aria-label="Lướt"><b id="dashn">2</b><em>Lướt</em></button>
+    <button class="act" id="jump" aria-label="Nhảy"><b lang="ja">跳</b><em>Nhảy</em></button>
+    <button class="act" id="cast" aria-label="Thi triển"><b lang="ja">印</b><em>Chiêu</em></button>
+  </div>
+</div>
+
+<section class="screen" id="title">
+  <header><b lang="ja">結印</b><div><h1>Kết Ấn</h1><p>Kết ấn chú thuật, trấn giữ ngôi đền dưới ánh trăng.</p></div></header><div></div>
+  <footer>
+    <div id="best"></div>
+    <div class="row"><button class="main" id="cont" style="display:none"></button><button class="main" id="play">Bước vào đền</button><button class="alt" id="pvpbtn">Đấu Trực Tuyến (1v1 / 2v2)</button></div>
+    <ul id="keys">
+      <li class="k"><b>WASD</b> di chuyển</li><li class="k"><b>1 đến 7</b> đổi ấn chú</li><li class="k"><b>Chuột trái</b> tung chiêu</li><li class="k"><b>Chuột phải</b> dung hợp (giữ để tụ lực)</li><li class="k"><b>Shift</b> lướt</li><li class="k"><b>Space</b> nhảy</li><li class="k"><b>Q</b> mở Lãnh Địa</li><li class="k"><b>R</b> đổi Lãnh Địa</li>
+      <li class="t"><b>Ngón trái</b> di chuyển</li><li class="t"><b>Ngón phải</b> xoay góc nhìn và tung chiêu</li><li class="t"><b>1 đến 7</b> đổi ấn chú</li><li class="t"><b>Dung Hợp</b> kết hợp hai ấn gần nhất</li>
+    </ul>
+  </footer>
+</section>
+<section class="screen panel" id="pause"><h2>Tạm Dừng</h2>
+  <div class="set"><label for="o-sens">Tốc độ xoay camera<input id="o-sens" type="range" min=".3" max="2.2" step=".05" data-opt="sens"></label><label for="o-snd">Âm thanh<input id="o-snd" type="checkbox" data-opt="sound"></label><label for="o-vol">Âm lượng tổng<span class="ctl"><input id="o-vol" type="range" min="0" max="1" step=".05" data-opt="vol"><span class="val" data-val="vol">80%</span></span></label><label for="o-bgm">Nhạc nền<span class="ctl"><input id="o-bgm" type="range" min="0" max="1" step=".05" data-opt="bgmVol"><span class="val" data-val="bgmVol">55%</span></span></label><label for="o-sfx">Hiệu ứng<span class="ctl"><input id="o-sfx" type="range" min="0" max="1" step=".05" data-opt="sfxVol"><span class="val" data-val="sfxVol">100%</span></span></label><label for="o-fl">Chớp sáng đòn đánh<input id="o-fl" type="checkbox" data-opt="flashes"></label></div>
+  <p id="savemsg" style="min-height:1.2em;color:var(--gold);font-size:13px"></p>
+  <div class="row"><button class="main" id="resume">Tiếp tục</button><button class="alt" id="savebtn">Lưu tiến trình</button><button class="alt" id="quit">Rời ngôi đền</button></div></section>
+<section class="screen panel" id="fortune"><h2>Rút Quẻ Tăng Sức Mạnh</h2><p>Chọn một quẻ ấn để cường hóa chú thuật cho đợt tiếp theo.</p><div id="slips"></div></section>
+<section class="screen panel" id="over"><h2>Đèn Đền Đã Tắt</h2><p id="over-line"></p><div class="row"><button class="main" id="again">Thử lại</button><button class="alt" id="over-load" style="display:none"></button><button class="alt" id="go-title">Về cổng đền</button></div></section>
+<section class="screen panel" id="win"><h2>Ngôi Đền Vẫn Đứng Vững</h2><p id="win-kills"></p><p>Ác Linh Đa Diện đã bị tiêu diệt, nhưng màn đêm vẫn còn dài.</p><div class="row"><button class="main" id="endless">Tiếp tục chiến đấu</button></div></section>
+<section class="screen panel" id="pvp-lobby">
+  <h2>Chú Thuật Chiến · Trực Tuyến</h2>
+  <div class="pvp-box">
+    <div class="pvp-badge"><b>1v1 (7 mạng) / 2v2 (12 mạng đội) · 10 Phút · Sân 75m:</b> Khởi đầu với 4 thức cơ bản & Lãnh Địa Nhiều Tay. Dọn 4 bãi quái góc mở <b>Mộc Độn, Thương, Hách</b>. Phút <b>05:00</b> Boss Đa Diện xuất hiện giữa sân (đội hạ trước chọn <b>VLKX / PMNTT</b>). Phút <b>10:00</b>: Tử Chiến.</div>
+    <div class="pvp-opts">
+      <div class="pvp-grp"><label>Chế độ</label><div class="pvp-seg"><button type="button" id="pvp-mode-1v1" class="on">1v1</button><button type="button" id="pvp-mode-2v2">2v2 (+Bot)</button></div></div>
+      <div class="pvp-grp"><label>Bản đồ (75m)</label><div class="pvp-seg"><button type="button" id="pvp-map-shrine" class="on">Đền Thờ Mở Rộng</button><button type="button" id="pvp-map-shibuya">Shibuya Đêm</button></div></div>
+    </div>
+    <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">Tên hiển thị của bạn</label><input class="pvp-inp" id="pvp-name" maxlength="16" value="Gojo"></div>
+    <div class="row" style="justify-content:stretch">
+      <button class="main" id="pvp-host" style="flex:1">Tạo phòng mới</button>
+      <div style="display:flex;gap:8px;flex:1.3">
+        <input class="pvp-inp" id="pvp-join-code" placeholder="Nhập mã phòng (vd: KTS-4821)" style="text-transform:uppercase">
+        <button class="alt" id="pvp-join" style="white-space:nowrap">Vào phòng</button>
+      </div>
+    </div>
+    <div class="pvp-code" id="pvp-code-box" style="display:none">
+      <div><div style="font-size:11px;color:var(--muted)">MÃ PHÒNG (Gửi cho đồng đội / đối thủ)</div><b id="pvp-code-val">------</b></div>
+      <button class="alt" id="pvp-copy" style="min-height:38px;padding:6px 14px">Sao chép mã</button>
+    </div>
+    <div id="pvp-roster"></div>
+    <div class="row" id="pvp-roster-actions" style="display:none;justify-content:flex-start">
+      <button type="button" class="alt" id="pvp-swap-team" style="min-height:36px;padding:6px 14px;font-size:12.5px">Đổi đội</button>
+      <button type="button" class="alt" id="pvp-fill-bots" style="min-height:36px;padding:6px 14px;font-size:12.5px">Lấp Bot AI</button>
+    </div>
+    <div class="pvp-stat" id="pvp-status">Chọn chế độ, bản đồ, rồi Tạo phòng hoặc nhập mã phòng P2P.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:var(--muted)">
+      <span>Model tùy chọn (.glb / .fbx):</span>
+      <button class="alt" id="pvp-glb-gojo" style="min-height:34px;padding:5px 12px;font-size:12px">Đổi Gojo</button>
+      <button class="alt" id="pvp-glb-sukuna" style="min-height:34px;padding:5px 12px;font-size:12px">Đổi Naruto</button>
+      <input type="file" id="pvp-glb-gojo-in" accept=".glb,.gltf,.fbx" style="display:none">
+      <input type="file" id="pvp-glb-sukuna-in" accept=".glb,.gltf,.fbx" style="display:none">
+    </div>
+    <div class="row">
+      <button class="main" id="pvp-start" style="display:none">Bắt đầu Trận Đấu</button>
+      <button class="alt" id="pvp-back">Quay lại</button>
+    </div>
+  </div>
+</section>
+<section class="screen panel" id="pvp-end">
+  <h2 id="pvp-end-title">Chiến Thắng</h2>
+  <p id="pvp-end-sub"></p>
+  <div class="row">
+    <button class="main" id="pvp-rematch">Tái đấu</button>
+    <button class="alt" id="pvp-leave">Rời phòng</button>
+  </div>
+</section>
+
+<script>document.body.className = matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 1 && !matchMedia('(pointer:fine)').matches) ? 'touch' : 'mouse';</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script>
+window.__kBooted = false;
+setTimeout(() => {
+  if (!window.__kBooted) {
+    const t = document.getElementById('loadt');
+    if (t && /đèn đầu tiên/i.test(t.textContent)) t.textContent = 'Không tải được thư viện 3D (cdn.jsdelivr.net). Kiểm tra kết nối mạng hoặc thử mở bằng Chrome/Edge/Cốc Cốc.';
+  }
+}, 9000);
+</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

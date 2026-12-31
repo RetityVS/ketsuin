@@ -1,0 +1,11 @@
+# Legacy single-file bundle and base64 wrappers (not needed on web hosting)
+ketsuin.html
+audio/audio-pack.js
+models/*-model.js
+models/*.fbx
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+*.log
+node_modules/
