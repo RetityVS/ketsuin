@@ -2352,7 +2352,7 @@ const POSE = {}; for (const n of HD.names) { const p = HD.poses[n]; POSE[n] = { 
   gxL[32] = 15.0; gxL[33] = -32.0; gxL[34] = -15.8;
   POSE.guardX = { name: 'guardX', R: gxR, L: gxL, dR: null, dL: null };
 }
-const TOUCHING = { realm: 1, shrine: 1, wood: 1, frost: 1, pyre: 1, thunder: 1, gale: 1 };
+const TOUCHING = { realm: 1, shrine: 1, wood: 1, frost: 1, pyre: 1, thunder: 1, gale: 1, guardX: 1 };
 const PART = { void: [[.35, .85, 0], [.35, -.85, 0]] }, PART0 = [[1, 0, 0], [1, 0, 0]];   // the way the hands draw apart
 const ease5 = x => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); };
 /* a point on the way from one pose to the next: draw apart, change shape, come together */
@@ -2429,7 +2429,7 @@ const hands = {
   setSign(i, fast) { this.sign = i; HU.uGlyphI.value = i; HU.uEnCol.value.copy(SIGNS[i].col); this.q = []; this.wait = 0; this.go(this.rest(), fast ? .30 : .42, 2); this.energy = 1.1; },
   update(dt, rt, look, speed, air) {
     if (this.t < 1) this.t = Math.min(1, this.t + dt / this.dur);
-    if (this.t >= 1) { if (this.wait > 0) this.wait -= dt; if (!(this.wait > 0)) { if (this.q.length) this.next(); else if (this.name !== this.rest() && this.auto !== false) this.go(this.rest(), .38, 0); } }
+    if (this.t >= 1) { if (this.wait > 0) this.wait -= dt; if (!(this.wait > 0)) { if (this.q.length) this.next(); else if (this.name !== this.rest() && this.auto !== false && !player.guardOn) this.go(this.rest(), .38, 0); } }
     const x = this.ease === 1 ? 1 - (1 - this.t) ** 1.5 : this.t, T = this.to, touch = TOUCHING[T.name] ? 1 : 0;
     for (const k in this.sw) { this.sw[k] = (this.s0[k] || 0) * (1 - ease5(x / .25)); if (this.sw[k] < .002) delete this.sw[k]; } this.sw[T.name] = Math.max(this.sw[T.name] || 0, ease5((x - .72) / .28));
     // sway: hands trail the camera, bob with the stride, breathe at rest
@@ -8087,7 +8087,8 @@ function stepPlayer(dt, rt) {
   inp.vx = clamp((K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0) + inp.mx, -1, 1); inp.vz = clamp((K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0) + inp.my, -1, 1); if (!player.alive || hardCC) inp.vx = inp.vz = 0;
   RT.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw)); const F = FWf(); let x = RT.x * inp.vx + F.x * inp.vz, z = RT.z * inp.vx + F.z * inp.vz; const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; }
   const canGuard = inp.guard && player.alive && !hardCC && player.guardBreakT <= 0 && player.guard > 0 && !charge.on && !fcharge.on;
-  if (canGuard && !player.guardOn) hands.go('guardX', .08, 1);
+  if (canGuard && !player.guardOn) { hands.q.length = 0; hands.wait = 0; hands.go('guardX', .08, 1); }
+  else if (!canGuard && player.guardOn && hands.name === 'guardX') hands.go(hands.rest(), .18, 0);
   player.guardOn = canGuard;
   const moveSlow = (player.rooted > 0 ? .3 : 1) * (player.slowT > 0 ? .52 : 1) * (player.shockT > 0 ? .82 : 1) * (player.guardOn ? .48 : 1);
   const sp = 6.4 * mods.speed * (realm.on && realm.type === 'void' ? 1.25 : 1) * moveSlow, ud = still.t > 0 ? rt : dt;
@@ -8133,7 +8134,6 @@ function stepPlayer(dt, rt) {
   if (!player.guardOn && player.guardBreakT <= 0 && player.guard < 100) player.guard = Math.min(100, player.guard + 24 * ud);
   if (player.subWinT > 0) { player.subWinT = Math.max(0, player.subWinT - ud); if (player.subWinT <= 0) player.lastAttacker = null; }
   if (player.subCd > 0) player.subCd = Math.max(0, player.subCd - ud);
-  if (player.guardOn && hands.name !== 'guardX') hands.go('guardX', .10, 1);
   stepBlackFlashWin(ud);
   if (player.meleeResetT > 0) { player.meleeResetT -= ud; if (player.meleeResetT <= 0) player.meleeStep = 0; }
   if (player.chainWinT > 0) player.chainWinT = Math.max(0, player.chainWinT - ud);
