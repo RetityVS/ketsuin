@@ -2342,6 +2342,15 @@ const POSE = {}; for (const n of HD.names) { const p = HD.poses[n]; POSE[n] = { 
   const frR = fdR.slice(); frR[0] = 11.5; frR[2] = -22.5;
   frR[7] = 6; frR[9] = 6; frR[10] = 4; frR[12] = 6; frR[14] = 6; frR[15] = 4;
   POSE.fugaRelease = { name: 'fugaRelease', R: frR, L: fdL.slice(), dR: null, dL: null };
+  // Guard / Parry (F): two clenched fists crossed in an X-guard (forearms blocking forward)
+  const gxR = POSE.crush.R.slice(), gxL = POSE.crush.L.slice();
+  gxR[0] = -4.6; gxR[1] = -8.6; gxR[2] = -28.0;
+  gxR[3] = -0.01901; gxR[4] = -0.20758; gxR[5] = 0.30265; gxR[6] = 0.93003;
+  gxR[32] = 15.0; gxR[33] = -32.0; gxR[34] = -12.0;
+  gxL[0] = -4.6; gxL[1] = -8.4; gxL[2] = -31.8;
+  gxL[3] = -0.01901; gxL[4] = -0.20758; gxL[5] = 0.30265; gxL[6] = 0.93003;
+  gxL[32] = 15.0; gxL[33] = -32.0; gxL[34] = -15.8;
+  POSE.guardX = { name: 'guardX', R: gxR, L: gxL, dR: null, dL: null };
 }
 const TOUCHING = { realm: 1, shrine: 1, wood: 1, frost: 1, pyre: 1, thunder: 1, gale: 1 };
 const PART = { void: [[.35, .85, 0], [.35, -.85, 0]] }, PART0 = [[1, 0, 0], [1, 0, 0]];   // the way the hands draw apart
@@ -5638,7 +5647,7 @@ function bindInput() {
     if (e.repeat) return; const k = e.code;
     if (k === 'F3') { e.preventDefault(); opts.showPerf = !opts.showPerf; document.querySelectorAll('[data-opt="showPerf"]').forEach(o => o.checked = opts.showPerf); applyOpts(); saveOpts(); return; }
     if (k === 'KeyT' && pvp.active && game.mode === 'play') { e.preventDefault(); pvp.openChat(); return; }
-    inp.keys[k] = 1; if (pvp.active && pvp.activeDraft && (k === 'KeyZ' || k === 'KeyX' || k === 'KeyC')) { pvp.pickDraft(k === 'KeyZ' ? 0 : k === 'KeyX' ? 1 : 2); return; } if (pvp.active && pvp.clash.on && (k === 'Space' || k === 'KeyQ')) { pvp.tapClash(); e.preventDefault(); return; } if (k === 'Space') { jump(); if (playing()) e.preventDefault(); } if (k.startsWith('Shift')) dash(); if (k === 'KeyF') { inp.guard = true; if (playing() && player.alive && player.guardBreakT <= 0 && player.guard > 5 && !charge.on && !fcharge.on) { if (player.parryCd <= 0) { player.parryWinT = .22; player.parryCd = .48; } hands.go('push2', .06, 1); hands.kick = .22; } } if (k === 'KeyV') { if (bfWin.on) tryBlackFlashConfirm(); else inp.melee = true; } if (k === 'KeyQ') castIf(); if (k === 'KeyR') cycleDomain(); if (k === 'KeyE') { if (player.chainWinT > 0) { player.cd = 0; player.chainDmgT = 1.6; player.chainWinT = 0; } inp.fuse = true; startFuse(); } if (k === 'KeyP' || (k === 'Escape' && !pvp.active)) { if (playing()) pause(); else if (game.mode === 'pause' && (k === 'KeyP' || k === 'Escape')) resume(); } if (k === 'KeyM') setSound(!opts.sound); });
+    inp.keys[k] = 1; if (pvp.active && pvp.activeDraft && (k === 'KeyZ' || k === 'KeyX' || k === 'KeyC')) { pvp.pickDraft(k === 'KeyZ' ? 0 : k === 'KeyX' ? 1 : 2); return; } if (pvp.active && pvp.clash.on && (k === 'Space' || k === 'KeyQ')) { pvp.tapClash(); e.preventDefault(); return; } if (k === 'Space') { jump(); if (playing()) e.preventDefault(); } if (k.startsWith('Shift')) dash(); if (k === 'KeyF') { inp.guard = true; if (playing() && player.alive && player.guardBreakT <= 0 && player.guard > 5 && !charge.on && !fcharge.on) { if (player.parryCd <= 0) { player.parryWinT = .22; player.parryCd = .48; } hands.go('guardX', .06, 1); hands.kick = .22; } } if (k === 'KeyV') { if (bfWin.on) tryBlackFlashConfirm(); else inp.melee = true; } if (k === 'KeyQ') castIf(); if (k === 'KeyR') cycleDomain(); if (k === 'KeyE') { if (player.chainWinT > 0) { player.cd = 0; player.chainDmgT = 1.6; player.chainWinT = 0; } inp.fuse = true; startFuse(); } if (k === 'KeyP' || (k === 'Escape' && !pvp.active)) { if (playing()) pause(); else if (game.mode === 'pause' && (k === 'KeyP' || k === 'Escape')) resume(); } if (k === 'KeyM') setSound(!opts.sound); });
   addEventListener('keyup', e => { inp.keys[e.code] = 0; if (e.code === 'KeyF') inp.guard = false; if (e.code === 'KeyV') inp.melee = false; if (e.code === 'KeyE') { inp.fuse = false; releaseFuse(); } }); addEventListener('pointerdown', () => { if (sfx.started) sfx.resume(); if (!document.hasFocus()) window.focus(); }, true); addEventListener('blur', () => { inp.keys = {}; inp.fire = false; inp.fuse = false; inp.melee = false; inp.guard = false; cancelFcharge(); if (playing() && !DEV?.manual && !pvp.active) pause(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (playing() && !pvp.active) pause(); sfx.suspend(); } else if (game.mode !== 'load') sfx.resume(); });
   document.addEventListener('pointerlockchange', () => { const was = inp.locked; inp.locked = document.pointerLockElement === canvas; inp.lx = inp.ly = inp.ex = 0; if (inp.locked) { inp.free = false; inp.skip = 2; } if (was && !inp.locked && playing() && !pvp.active) pause(); }); document.addEventListener('pointerlockerror', () => { inp.free = true; });
@@ -8078,7 +8087,7 @@ function stepPlayer(dt, rt) {
   inp.vx = clamp((K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0) + inp.mx, -1, 1); inp.vz = clamp((K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0) + inp.my, -1, 1); if (!player.alive || hardCC) inp.vx = inp.vz = 0;
   RT.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw)); const F = FWf(); let x = RT.x * inp.vx + F.x * inp.vz, z = RT.z * inp.vx + F.z * inp.vz; const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; }
   const canGuard = inp.guard && player.alive && !hardCC && player.guardBreakT <= 0 && player.guard > 0 && !charge.on && !fcharge.on;
-  if (canGuard && !player.guardOn) hands.go('push2', .08, 1);
+  if (canGuard && !player.guardOn) hands.go('guardX', .08, 1);
   player.guardOn = canGuard;
   const moveSlow = (player.rooted > 0 ? .3 : 1) * (player.slowT > 0 ? .52 : 1) * (player.shockT > 0 ? .82 : 1) * (player.guardOn ? .48 : 1);
   const sp = 6.4 * mods.speed * (realm.on && realm.type === 'void' ? 1.25 : 1) * moveSlow, ud = still.t > 0 ? rt : dt;
@@ -8124,7 +8133,7 @@ function stepPlayer(dt, rt) {
   if (!player.guardOn && player.guardBreakT <= 0 && player.guard < 100) player.guard = Math.min(100, player.guard + 24 * ud);
   if (player.subWinT > 0) { player.subWinT = Math.max(0, player.subWinT - ud); if (player.subWinT <= 0) player.lastAttacker = null; }
   if (player.subCd > 0) player.subCd = Math.max(0, player.subCd - ud);
-  if (player.guardOn && hands.name !== 'push2') hands.go('push2', .10, 1);
+  if (player.guardOn && hands.name !== 'guardX') hands.go('guardX', .10, 1);
   stepBlackFlashWin(ud);
   if (player.meleeResetT > 0) { player.meleeResetT -= ud; if (player.meleeResetT <= 0) player.meleeStep = 0; }
   if (player.chainWinT > 0) player.chainWinT = Math.max(0, player.chainWinT - ud);
