@@ -55,6 +55,10 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:none;
 .sfx-chip.amat{border-left-color:#ff2855;background:#240810f0;color:#ffa0b4}
 .sfx-chip.pull{border-left-color:#58b8ff;color:#b8e2ff}
 .sfx-chip.dom{border-left-color:#ff3648;background:#2b080ef0;color:#ffd4da}
+.sfx-chip.zone{border-left-color:#ff1e3c;background:linear-gradient(90deg,#1a0308f5,#3a0612f0);color:#ffd8de;box-shadow:0 0 12px #ff1e3c66;animation:beat .45s infinite alternate}
+.sfx-chip.melee{border-left-color:#ff9b3d;background:#261608f0;color:#ffd6a6}
+#bars.melee-mode #kib{background:linear-gradient(90deg,#b84818,#ff9b3d)}
+#bars.zone-mode{box-shadow:0 0 0 1px #ff1e3c88,0 8px 26px #ff1e3c44}
 #void-overload{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .22s ease;display:flex;justify-content:space-between;align-items:flex-start;background:radial-gradient(ellipse at center,rgba(12,48,88,.22) 0%,rgba(2,10,24,.74) 100%)}
 #void-overload.on{opacity:1}
 .vo-col{writing-mode:vertical-rl;text-orientation:upright;white-space:nowrap;will-change:transform;font:700 18px/1.15 "Noto Serif JP","Yu Mincho","MS Mincho",serif;color:#d8f8ff;text-shadow:0 0 8px #38cfff,0 0 18px #1888ff;letter-spacing:.12em;opacity:.86;user-select:none;animation-timing-function:linear;animation-iteration-count:infinite;animation-play-state:paused}
