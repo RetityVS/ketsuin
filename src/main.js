@@ -2360,9 +2360,176 @@ const POSE = {}; for (const n of HD.names) { const p = HD.poses[n]; POSE[n] = { 
   gxL[3] = -0.01901; gxL[4] = -0.20758; gxL[5] = 0.30265; gxL[6] = 0.93003;
   gxL[32] = 15.0; gxL[33] = -32.0; gxL[34] = -15.8;
   POSE.guardX = { name: 'guardX', R: gxR, L: gxL, dR: null, dL: null };
-  POSE.earth = { name: 'earth', R: POSE.wood.R.slice(), L: POSE.wood.L.slice(), dR: null, dL: null };
+  // Thổ Độn (Ấn Tỵ 巳 — Snake Seal): interlocked clasped fingers, thumbs upright, clearly raised in frame
+  const eaR = POSE.realm.R.slice(), eaL = POSE.realm.L.slice();
+  [eaR, eaL].forEach(h => {
+    h[0] = 2.0; h[1] = -11.2; h[2] = -29.2;
+    h[7] = 44; h[8] = 2; h[9] = 52; h[10] = 28; h[11] = 2;
+    h[12] = 48; h[13] = 0; h[14] = 56; h[15] = 30; h[16] = 2;
+    h[17] = 52; h[18] = -2; h[19] = 58; h[20] = 32; h[21] = 2;
+    h[22] = 54; h[23] = -4; h[24] = 58; h[25] = 30; h[26] = 4;
+    h[27] = 8; h[28] = 6; h[29] = -10; h[30] = 10; h[31] = 8;
+  });
+  POSE.earth = { name: 'earth', R: eaR, L: eaL, dR: null, dL: null };
+  // Thổ Lưu Bích Ground-Slam: wide splayed palms pressed down cleanly inside viewport
+  const esR = POSE.slam.R.slice(), esL = POSE.slam.L.slice();
+  [esR, esL].forEach(h => {
+    h[0] = 6.2; h[1] = -11.8; h[2] = -30.5;
+    h[7] = 8; h[8] = 8; h[9] = 6; h[10] = 4; h[11] = 0;
+    h[12] = 6; h[13] = 2; h[14] = 6; h[15] = 4; h[16] = 0;
+    h[17] = 8; h[18] = -4; h[19] = 6; h[20] = 4; h[21] = 0;
+    h[22] = 12; h[23] = -10; h[24] = 8; h[25] = 4; h[26] = 0;
+  });
+  POSE.earthSlam = { name: 'earthSlam', R: esR, L: esL, dR: null, dL: null };
+  // 0-7 Dung Độn · Hỏa Sơn Bích: Tiger/Horse volcanic seal (dead-center) -> double upward erupting palms
+  const lvSR = POSE.realm.R.slice(), lvSL = POSE.realm.L.slice();
+  [lvSR, lvSL].forEach(h => {
+    h[0] = 2.0; h[1] = -7.8; h[2] = -28.0;
+    h[7] = 3; h[8] = 0; h[9] = 2; h[10] = 2; h[11] = 0;
+    h[12] = 3; h[13] = 0; h[14] = 2; h[15] = 2; h[16] = 0;
+    h[17] = 86; h[18] = 4; h[19] = 92; h[20] = 38; h[21] = 4;
+    h[22] = 90; h[23] = 4; h[24] = 90; h[25] = 36; h[26] = 8;
+    h[27] = 12; h[28] = 2; h[29] = -14; h[30] = 16; h[31] = 12;
+  });
+  POSE.lavaSeal = { name: 'lavaSeal', R: lvSR, L: lvSL, dR: null, dL: null };
+  const lvER = POSE.push2.R.slice(), lvEL = POSE.push2.L.slice();
+  [lvER, lvEL].forEach(h => {
+    h[0] = 7.2; h[1] = -5.2; h[2] = -31.5;
+    h[7] = 18; h[8] = 12; h[9] = 24; h[10] = 16; h[11] = 2;
+    h[12] = 16; h[13] = 3; h[14] = 22; h[15] = 14; h[16] = 2;
+    h[17] = 18; h[18] = -6; h[19] = 24; h[20] = 16; h[21] = 2;
+    h[22] = 22; h[23] = -14; h[24] = 26; h[25] = 16; h[26] = 2;
+  });
+  POSE.lavaErupt = { name: 'lavaErupt', R: lvER, L: lvEL, dR: null, dL: null };
+  // 1-7 Từ Độn · Hắc Thiết Giáp (Shinki Iron Sand): right puppet-claw controlling ferromagnetic field, left guard
+  const mgR = POSE.point.R.slice(), mgL = POSE.void.L.slice();
+  mgR[0] = 4.2; mgR[1] = -6.4; mgR[2] = -28.5;
+  mgR[7] = 28; mgR[8] = 12; mgR[9] = 34; mgR[10] = 22; mgR[11] = 2;
+  mgR[12] = 24; mgR[13] = 2; mgR[14] = 32; mgR[15] = 20; mgR[16] = 2;
+  mgR[17] = 30; mgR[18] = -8; mgR[19] = 36; mgR[20] = 24; mgR[21] = 2;
+  mgR[22] = 34; mgR[23] = -14; mgR[24] = 38; mgR[25] = 24; mgR[26] = 2;
+  mgR[27] = 16; mgR[28] = 10; mgR[29] = 8; mgR[30] = 24; mgR[31] = 18;
+  mgL[0] = 4.8; mgL[1] = -9.6; mgL[2] = -28.5;
+  POSE.magnetSeal = { name: 'magnetSeal', R: mgR, L: mgL, dR: null, dL: null };
+  // 2-7 Kim Cương Băng Giáp (Domu Hardening): twin rock-hard clenched fists pressed knuckle-to-knuckle high at chest
+  const dmR = POSE.crush.R.slice(), dmL = POSE.crush.L.slice();
+  [dmR, dmL].forEach(h => {
+    h[0] = 2.6; h[1] = -7.6; h[2] = -27.8;
+    h[7] = 88; h[9] = 94; h[10] = 44;
+    h[12] = 90; h[14] = 96; h[15] = 46;
+    h[17] = 92; h[19] = 96; h[20] = 46;
+    h[22] = 94; h[24] = 94; h[25] = 44;
+  });
+  POSE.diamondSeal = { name: 'diamondSeal', R: dmR, L: dmL, dR: null, dL: null };
+  // 3-7 Ngũ Trùng La Sinh Môn (Kuchiyose Summoning): high summoning clap -> visible flat-palm ground slam
+  const rsCR = POSE.realm.R.slice(), rsCL = POSE.realm.L.slice();
+  [rsCR, rsCL].forEach(h => {
+    h[0] = 2.2; h[1] = -6.8; h[2] = -28.2;
+    h[7] = 8; h[8] = 6; h[9] = 6; h[10] = 4; h[11] = 0;
+    h[12] = 6; h[13] = 1; h[14] = 6; h[15] = 4; h[16] = 0;
+    h[17] = 8; h[18] = -4; h[19] = 6; h[20] = 4; h[21] = 0;
+    h[22] = 10; h[23] = -9; h[24] = 8; h[25] = 4; h[26] = 0;
+  });
+  POSE.rashomonClap = { name: 'rashomonClap', R: rsCR, L: rsCL, dR: null, dL: null };
+  const rsSR = POSE.slam.R.slice(), rsSL = POSE.slam.L.slice();
+  [rsSR, rsSL].forEach(h => { h[0] = 4.6; h[1] = -11.6; h[2] = -30.0; });
+  POSE.rashomonSlam = { name: 'rashomonSlam', R: rsSR, L: rsSL, dR: null, dL: null };
+  // 4-7 Sa Độn · Tuyệt Đối Phòng Ngự (Gaara): raised cupping dome hand -> Sabaku Soso crushing fist
+  const sdR = POSE.raise.R.slice();
+  sdR[0] = 3.4; sdR[1] = -5.4; sdR[2] = -28.5;
+  sdR[7] = 22; sdR[8] = 14; sdR[9] = 28; sdR[10] = 18; sdR[11] = 2;
+  sdR[12] = 20; sdR[13] = 4; sdR[14] = 26; sdR[15] = 16; sdR[16] = 2;
+  sdR[17] = 22; sdR[18] = -6; sdR[19] = 28; sdR[20] = 18; sdR[21] = 2;
+  sdR[22] = 26; sdR[23] = -14; sdR[24] = 30; sdR[25] = 18; sdR[26] = 2;
+  POSE.sandDome = { name: 'sandDome', R: sdR, L: POSE.down.L.slice(), dR: null, dL: null };
+  const scR = POSE.crush.R.slice();
+  scR[0] = 3.2; scR[1] = -6.2; scR[2] = -29.5;
+  scR[7] = 92; scR[9] = 96; scR[10] = 46;
+  scR[12] = 94; scR[14] = 98; scR[15] = 48;
+  scR[17] = 94; scR[19] = 98; scR[20] = 48;
+  scR[22] = 96; scR[24] = 96; scR[25] = 46;
+  POSE.sandCrush = { name: 'sandCrush', R: scR, L: POSE.down.L.slice(), dR: null, dL: null };
+  // 5-7 Địa Bộc Thiên Tinh (Pain Chibaku Tensei): center-frame cupped prayer around black singularity -> hands parted high skyward
+  const cbCR = POSE.realm.R.slice(), cbCL = POSE.realm.L.slice();
+  [cbCR, cbCL].forEach(h => {
+    h[0] = 2.4; h[1] = -7.6; h[2] = -27.5;
+    h[7] = 26; h[8] = 4; h[9] = 28; h[10] = 14; h[11] = 2;
+    h[12] = 24; h[13] = 0; h[14] = 26; h[15] = 14; h[16] = 2;
+    h[17] = 26; h[18] = -4; h[19] = 28; h[20] = 14; h[21] = 2;
+    h[22] = 28; h[23] = -8; h[24] = 30; h[25] = 14; h[26] = 2;
+  });
+  POSE.chibakuClap = { name: 'chibakuClap', R: cbCR, L: cbCL, dR: null, dL: null };
+  const cbOR = POSE.raise.R.slice(), cbOL = POSE.raise.L.slice();
+  [cbOR, cbOL].forEach(h => {
+    h[0] = 7.2; h[1] = -3.8; h[2] = -29.0;
+    h[7] = 24; h[8] = 8; h[9] = 26; h[10] = 14; h[11] = 2;
+    h[12] = 22; h[13] = 2; h[14] = 24; h[15] = 14; h[16] = 2;
+    h[17] = 24; h[18] = -4; h[19] = 26; h[20] = 14; h[21] = 2;
+    h[22] = 28; h[23] = -10; h[24] = 28; h[25] = 14; h[26] = 2;
+  });
+  POSE.chibakuOrb = { name: 'chibakuOrb', R: cbOR, L: cbOL, dR: null, dL: null };
+  // 6-7 Phản Trọng Lực Hệ Thống (Kenjaku): wide flat palms pressing gravity downward clearly in frame
+  const agR = POSE.slam.R.slice(), agL = POSE.slam.L.slice();
+  [agR, agL].forEach(h => {
+    h[0] = 7.6; h[1] = -8.4; h[2] = -29.5;
+    h[7] = 4; h[8] = 6; h[9] = 4; h[10] = 2; h[11] = 0;
+    h[12] = 4; h[13] = 1; h[14] = 4; h[15] = 2; h[16] = 0;
+    h[17] = 4; h[18] = -3; h[19] = 4; h[20] = 2; h[21] = 0;
+    h[22] = 6; h[23] = -8; h[24] = 5; h[25] = 2; h[26] = 0;
+  });
+  POSE.antiGravPress = { name: 'antiGravPress', R: agR, L: agL, dR: null, dL: null };
+  // Dedicated center-frame handsigns for all remaining Fuses
+  const dbR = POSE.push2.R.slice(), dbL = POSE.push2.L.slice();
+  dbR[0] = 2.8; dbR[1] = -7.0; dbR[2] = -29.2; dbL[0] = 2.8; dbL[1] = -9.2; dbL[2] = -29.2;
+  POSE.dragonBeam = { name: 'dragonBeam', R: dbR, L: dbL, dR: null, dL: null };
+  const gsR = POSE.raise.R.slice(), gsL = POSE.raise.L.slice();
+  [gsR, gsL].forEach(h => { h[0] = 5.4; h[1] = -6.8; h[2] = -28.8; h[7] = 6; h[12] = 6; h[17] = 84; h[19] = 90; h[22] = 88; h[24] = 88; });
+  POSE.geyserSnap = { name: 'geyserSnap', R: gsR, L: gsL, dR: null, dL: null };
+  const pbR = POSE.raise.R.slice(), pbL = POSE.raise.L.slice();
+  [pbR, pbL].forEach(h => { h[0] = 6.6; h[1] = -7.4; h[2] = -28.6; h[7] = 14; h[8] = 14; h[12] = 12; h[13] = 4; h[17] = 14; h[18] = -6; h[22] = 18; h[23] = -16; });
+  POSE.pollenBloom = { name: 'pollenBloom', R: pbR, L: pbL, dR: null, dL: null };
+  const cyR = POSE.push2.R.slice(), cyL = POSE.push2.L.slice();
+  cyR[0] = 6.2; cyR[1] = -5.6; cyR[2] = -29.0; cyL[0] = 6.2; cyL[1] = -9.8; cyL[2] = -28.5;
+  POSE.cycloneSwirl = { name: 'cycloneSwirl', R: cyR, L: cyL, dR: null, dL: null };
+  const mcR = POSE.realm.R.slice(), mcL = POSE.realm.L.slice();
+  [mcR, mcL].forEach(h => { h[0] = 2.0; h[1] = -5.8; h[2] = -28.2; h[7] = 4; h[12] = 4; h[17] = 4; h[22] = 82; h[24] = 84; });
+  POSE.meteorCall = { name: 'meteorCall', R: mcR, L: mcL, dR: null, dL: null };
+  const sjR = POSE.raise.R.slice(), sjL = POSE.raise.L.slice();
+  [sjR, sjL].forEach(h => { h[0] = 4.0; h[1] = -5.4; h[2] = -28.4; h[7] = 3; h[9] = 2; h[12] = 3; h[14] = 2; h[17] = 88; h[19] = 92; h[22] = 90; h[24] = 90; });
+  POSE.stormJudge = { name: 'stormJudge', R: sjR, L: sjL, dR: null, dL: null };
+  const wdSR = POSE.realm.R.slice(), wdSL = POSE.realm.L.slice();
+  [wdSR, wdSL].forEach(h => { h[0] = 2.1; h[1] = -7.8; h[2] = -28.2; h[7] = 20; h[9] = 22; h[12] = 4; h[14] = 2; h[17] = 4; h[19] = 2; h[22] = 24; h[24] = 26; });
+  POSE.woodDragonSeal = { name: 'woodDragonSeal', R: wdSR, L: wdSL, dR: null, dL: null };
+  const ldR = POSE.point.R.slice(); ldR[0] = 3.2; ldR[1] = -7.4; ldR[2] = -30.5;
+  ldR[7] = 2; ldR[9] = 2; ldR[12] = 2; ldR[14] = 2; ldR[17] = 4; ldR[19] = 2; ldR[22] = 6; ldR[24] = 4;
+  POSE.lightningDash = { name: 'lightningDash', R: ldR, L: POSE.down.L.slice(), dR: null, dL: null };
+  const fsR = POSE.realm.R.slice(), fsL = POSE.realm.L.slice();
+  [fsR, fsL].forEach(h => { h[0] = 2.2; h[1] = -7.4; h[2] = -28.0; h[7] = 3; h[9] = 2; h[12] = 3; h[14] = 2; h[17] = 3; h[19] = 2; h[22] = 3; h[24] = 2; });
+  POSE.forestSeal = { name: 'forestSeal', R: fsR, L: fsL, dR: null, dL: null };
+  const fbR = POSE.push2.R.slice(), fbL = POSE.push2.L.slice();
+  [fbR, fbL].forEach(h => { h[0] = 7.8; h[1] = -7.6; h[2] = -29.8; h[7] = 6; h[8] = 10; h[12] = 6; h[13] = 2; h[17] = 6; h[18] = -5; h[22] = 8; h[23] = -12; });
+  POSE.frostBreath = { name: 'frostBreath', R: fbR, L: fbL, dR: null, dL: null };
+  const tsR = POSE.push2.R.slice(), tsL = POSE.void.L.slice();
+  tsR[0] = 1.6; tsR[1] = -6.4; tsR[2] = -27.5; tsR[7] = 3; tsR[9] = 2; tsR[12] = 3; tsR[14] = 2; tsR[17] = 3; tsR[19] = 2; tsR[22] = 4; tsR[24] = 2;
+  tsL[0] = 5.4; tsL[1] = -10.8; tsL[2] = -29.0;
+  POSE.timeStopSeal = { name: 'timeStopSeal', R: tsR, L: tsL, dR: null, dL: null };
+  const isR = POSE.crush.R.slice(), isL = POSE.crush.L.slice();
+  [isR, isL].forEach(h => { h[0] = 4.6; h[1] = -6.8; h[2] = -28.6; h[7] = 86; h[9] = 92; h[12] = 88; h[14] = 94; h[17] = 90; h[19] = 94; h[22] = 92; h[24] = 92; });
+  POSE.iceShatter = { name: 'iceShatter', R: isR, L: isL, dR: null, dL: null };
+  const htR = POSE.push2.R.slice(), htL = POSE.push2.L.slice();
+  [htR, htL].forEach(h => { h[0] = 5.4; h[1] = -7.2; h[2] = -30.2; });
+  POSE.hoteiSeal = { name: 'hoteiSeal', R: htR, L: htL, dR: null, dL: null };
+  const trR = POSE.realm.R.slice(), trL = POSE.realm.L.slice();
+  [trR, trL].forEach(h => { h[0] = 3.6; h[1] = -6.6; h[2] = -28.2; h[7] = 4; h[9] = 2; h[12] = 84; h[14] = 88; h[17] = 86; h[19] = 88; h[22] = 4; h[24] = 2; });
+  POSE.toriiSeal = { name: 'toriiSeal', R: trR, L: trL, dR: null, dL: null };
+  const snR = POSE.realm.R.slice(), snL = POSE.realm.L.slice();
+  [snR, snL].forEach(h => { h[0] = 1.9; h[1] = -6.2; h[2] = -27.5; h[7] = 2; h[9] = 2; h[12] = 2; h[14] = 2; h[17] = 2; h[19] = 2; h[22] = 3; h[24] = 2; });
+  POSE.senjuClap = { name: 'senjuClap', R: snR, L: snL, dR: null, dL: null };
+  const spR = POSE.push2.R.slice(), spL = POSE.push2.L.slice();
+  [spR, spL].forEach(h => { h[0] = 8.4; h[1] = -6.8; h[2] = -29.0; h[7] = 4; h[8] = 8; h[12] = 4; h[13] = 2; h[17] = 4; h[18] = -4; h[22] = 6; h[23] = -10; });
+  POSE.shinraPush = { name: 'shinraPush', R: spR, L: spL, dR: null, dL: null };
 }
-const TOUCHING = { realm: 1, shrine: 1, wood: 1, frost: 1, pyre: 1, thunder: 1, gale: 1, guardX: 1, earth: 1 };
+const TOUCHING = { realm: 1, shrine: 1, wood: 1, frost: 1, pyre: 1, thunder: 1, gale: 1, guardX: 1, earth: 1, lavaSeal: 1, diamondSeal: 1, rashomonClap: 1, chibakuClap: 1, meteorCall: 1, woodDragonSeal: 1, forestSeal: 1, toriiSeal: 1, senjuClap: 1 };
 const PART = { void: [[.35, .85, 0], [.35, -.85, 0]] }, PART0 = [[1, 0, 0], [1, 0, 0]];   // the way the hands draw apart
 const ease5 = x => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); };
 /* a point on the way from one pose to the next: draw apart, change shape, come together */
@@ -2433,7 +2600,7 @@ const hands = {
     this.apart = this.plan(name, clean); this.name = name; this.t = 0; this.still = 0; this.wasHeld = false; this.dur = dur * (this.apart > 6 ? 1.25 : 1); this.ease = ease;
   },
   // play a list of [pose, duration, ease], then fall back to the held sign
-  play(list) { this.q = list.slice(); this.next(); },
+  play(list) { this.wait = 0; this.q = list.slice(); this.next(); },
   next() { const s = this.q.shift(); if (s) { if (s[0] === 'hold') this.wait = s[1]; else this.go(s[0], s[1], s[2] ?? 1); } },
   rest() { return SIGNS[this.sign].id; },
   setSign(i, fast) { this.sign = i; HU.uGlyphI.value = i; HU.uEnCol.value.copy(SIGNS[i].col); this.q = []; this.wait = 0; this.go(this.rest(), fast ? .30 : .42, 2); this.energy = 1.1; },
@@ -2687,7 +2854,7 @@ function equipCard(card, replaceIdx = -1) {
   hud.announce(card.k, card.name, 1.45, card.formula);
 }
 
-/* ---------- Sculta 3D Props (.glb preloader + combat FX helpers) ---------- */
+/* ---------- Sculta 3D Props (.glb preloader + native Ketsuin PBR Earth materials) ---------- */
 const SCULTA_PROPS = {};
 const _scultaEmissive = {
   ofuda_crimson: [0xff3b28, 1.2],
@@ -2699,20 +2866,94 @@ const _scultaEmissive = {
   ice_deep: [0x2692ff, 0.35],
   vow_crimson: [0xff2858, 1.8],
   vow_gold: [0xffbe42, 0.9],
-  earth_chakra: [0xffaa28, 1.8],
-  rasho_glow: [0xff2814, 2.2],
-  rasho_brass: [0xd89828, 0.35],
-  chibaku_glow: [0xb248ff, 2.4],
 };
+let _earthMats = null;
+function getEarthMats() {
+  if (_earthMats) return _earthMats;
+  const mkProc = (key, a, b, rough, metal, rim, rimK, emisExtra = '') => stdMat(
+    { color: 0xffffff, roughness: rough, metalness: metal, envMapIntensity: .82 },
+    'ea_' + key,
+    {
+      world: 1,
+      fColor: `{
+        float n1 = texture2D(uNoise, wPos.xz * .38 + wPos.y * .14).r;
+        float n2 = texture2D(uNoise, wPos.xy * .62 + wPos.z * .28).g;
+        float cr = smoothstep(.78, .96, texture2D(uNoise, wPos.xz * .28 + wPos.y * .22).a);
+        vec3 base = mix(vec3(${b}), vec3(${a}), clamp(n1 * .72 + n2 * .38, 0., 1.));
+        base *= (1. - cr * .42) * (.76 + .24 * smoothstep(-.2, 2.2, wPos.y));
+        diffuseColor.rgb = base;
+      }`,
+      fRough: `roughnessFactor = clamp(${rough.toFixed(2)} + (texture2D(uNoise, wPos.xz * .7 + wPos.y * .4).g - .5) * .20, .08, .98);`,
+      fNormal: `{
+        vec3 q = vec3(texture2D(uNoise, wPos.xy * .45).g, texture2D(uNoise, wPos.zy * .45).g, texture2D(uNoise, wPos.xz * .45).g) - .5;
+        normal = normalize(normal + q * .26);
+      }`,
+      fEmis: `{
+        float fr = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.6);
+        totalEmissiveRadiance += vec3(${rim}) * fr * ${rimK.toFixed(2)};
+        ${emisExtra}
+      }`,
+    }
+  );
+  _earthMats = {
+    earth_basalt:     mkProc('basalt',  '.23,.20,.18', '.09,.085,.08', .88, .05, '.55,.40,.24', .22),
+    earth_dark:       mkProc('dark',    '.13,.12,.11', '.05,.048,.048', .92, .06, '.45,.34,.20', .18),
+    earth_trim:       mkProc('trim',    '.31,.26,.21', '.15,.13,.11', .82, .08, '.70,.50,.28', .28),
+    earth_chakra:     stdMat({ color: 0xd87b1e, roughness: .28, metalness: .15, emissive: 0xff8c1a, emissiveIntensity: 1.45 }, 'ea_chakra', {
+      world: 1, fEmis: `{ totalEmissiveRadiance *= .82 + .26 * sin(uTime * 4.5 + wPos.y * 2.5); }`
+    }),
+    volcano_basalt:   mkProc('vbas',    '.10,.085,.08', '.035,.03,.03', .90, .06, '1.0,.30,.06', .42,
+      `float crk = smoothstep(.84, .97, texture2D(uNoise, wPos.xz * .55 + wPos.y * .45).a); totalEmissiveRadiance += vec3(1.1,.24,.03) * crk * (.7 + .3 * sin(uTime * 5.));`),
+    volcano_magma:    stdMat({ color: 0x3b0b02, roughness: .22, metalness: .05 }, 'ea_magma', {
+      world: 1, fEmis: `{
+        float f = texture2D(uNoise, wPos.xz * .75 - vec2(0., uTime * .48)).r * .65 + texture2D(uNoise, wPos.xy * 1.1 + vec2(uTime * .22, -uTime * .35)).g * .35;
+        vec3 col = mix(vec3(1.15,.18,.02), vec3(2.45,1.05,.16), smoothstep(.22, .82, f));
+        totalEmissiveRadiance += col;
+      }`
+    }),
+    iron_sand_metal:  mkProc('ironm',   '.11,.12,.16', '.04,.045,.06', .24, .92, '.36,.62,1.0', .55),
+    iron_sand_edge:   stdMat({ color: 0x3868ff, roughness: .18, metalness: .4, emissive: 0x4a82ff, emissiveIntensity: 1.9 }, 'ea_irone', { world: 1 }),
+    diamond_obsidian: mkProc('dobs',    '.12,.16,.22', '.05,.07,.10', .32, .64, '.48,.86,1.0', .55),
+    diamond_ice:      mkProc('dice',    '.46,.84,1.0', '.16,.44,.64', .14, .22, '.76,.96,1.0', .95),
+    rasho_iron:       mkProc('riron',   '.10,.095,.11', '.04,.038,.045', .38, .80, '.55,.22,.20', .28),
+    rasho_crimson:    mkProc('rcrim',   '.24,.048,.044', '.09,.018,.018', .52, .26, '.88,.16,.12', .36),
+    rasho_brass:      mkProc('rbrass',  '.56,.40,.16', '.26,.18,.07', .30, .88, '.95,.68,.24', .40),
+    rasho_glow:       stdMat({ color: 0xff260c, roughness: .2, metalness: .1, emissive: 0xff280c, emissiveIntensity: 2.3 }, 'ea_rglow', {
+      world: 1, fEmis: `{ totalEmissiveRadiance *= .85 + .22 * sin(uTime * 7.5); }`
+    }),
+    sand_stone:       mkProc('sand',    '.46,.37,.25', '.24,.19,.12', .90, .04, '.72,.58,.36', .24,
+      `float band = .5 + .5 * sin(wPos.y * 13. + texture2D(uNoise, wPos.xz * .6).r * 3.5); diffuseColor.rgb *= .86 + .20 * band;`),
+    sand_ribbon:      mkProc('sandr',   '.60,.49,.33', '.34,.27,.18', .84, .05, '.86,.70,.42', .34),
+    chibaku_core:     stdMat({ color: 0x020203, roughness: .08, metalness: .95 }, 'ea_ccore', {
+      world: 1, fEmis: `{ float fr = pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.2); totalEmissiveRadiance += vec3(.88,.92,1.) * fr * 1.05; }`
+    }),
+    chibaku_rock:     mkProc('crock',   '.32,.25,.19', '.14,.11,.08', .92, .04, '.55,.44,.32', .16),
+    chibaku_crust:    mkProc('ccrust',  '.48,.39,.29', '.22,.18,.13', .88, .04, '.65,.52,.36', .18),
+    chibaku_glow:     stdMat({ color: 0x261d15, roughness: .95, metalness: .02 }, 'ea_cglow', { world: 1 }),
+  };
+  return _earthMats;
+}
 {
   const sl = new GLTFLoader();
-  for (const key of ['sub_log', 'wind_shuriken', 'frost_crystal', 'vow_talisman', 'earth_wall', 'rashomon_gate', 'chibaku_core']) {
+  const keys = [
+    'sub_log', 'wind_shuriken', 'frost_crystal', 'vow_talisman',
+    'earth_wall', 'rashomon_gate', 'chibaku_core',
+    'volcano_vent', 'magma_bomb', 'iron_sand_wing', 'diamond_aegis', 'sand_sphere'
+  ];
+  for (const key of keys) {
     sl.load(`./models/${key}.glb`, gltf => {
       const root = gltf.scene;
+      const emats = getEarthMats();
       root.traverse(c => {
         if (!c.isMesh || !c.material) return;
         c.castShadow = false; c.receiveShadow = false;
-        const em = _scultaEmissive[c.material.name];
+        const mName = c.material.name;
+        if (emats[mName]) {
+          c.material.dispose?.();
+          c.material = emats[mName];
+          return;
+        }
+        const em = _scultaEmissive[mName];
         if (em) {
           c.material.emissive = new THREE.Color(em[0]);
           c.material.emissiveIntensity = em[1];
@@ -3112,7 +3353,7 @@ function castFuga(chargePct = 1) {
 const frostWalls = [];
 const earthWalls = [];
 function removeEarthWall(ew) {
-  if (ew.mesh) { scene.remove(ew.mesh); disposeScultaClone(ew.mesh, true); ew.mesh = null; }
+  if (ew.mesh) { scene.remove(ew.mesh); disposeScultaClone(ew.mesh, !!ew.ownsMats); ew.mesh = null; }
   if (ew.col) {
     const ci = colliders.indexOf(ew.col);
     if (ci >= 0) colliders.splice(ci, 1);
@@ -3123,16 +3364,21 @@ function removeEarthWall(ew) {
 function spawnEarthWall(pos, yaw, opts = {}) {
   const isGate = !!opts.gate;
   const key = isGate ? 'rashomon_gate' : 'earth_wall';
-  const w = isGate ? 5.4 : 5.8, h = isGate ? 7.0 : 4.1, dep = isGate ? 1.2 : 1.1;
-  const dur = (opts.dur || (isGate ? 5.5 : 6.2)) * (mods.earthDur || 1);
-  let m = cloneScultaProp(key, true);
+  const sc = opts.scale || 1.0;
+  const w = (isGate ? 4.8 : 4.4) * sc, h = (isGate ? 6.0 : 2.88) * sc, dep = (isGate ? .92 : .80) * sc;
+  const dur = (opts.dur || (isGate ? 5.6 : 6.2)) * (mods.earthDur || 1);
+  let ownsMats = false;
+  let m = cloneScultaProp(key, false);
   if (!m) {
+    ownsMats = true;
     m = new THREE.Mesh(
       new THREE.BoxGeometry(w, h, dep),
-      new THREE.MeshStandardMaterial({ color: isGate ? 0x5c1816 : 0x5e4934, roughness: .85, metalness: isGate ? .4 : .08 })
+      new THREE.MeshStandardMaterial({ color: isGate ? 0x380d0c : 0x2e2a26, roughness: .88, metalness: isGate ? .4 : .06 })
     );
     m.position.y = h / 2;
     const g = new THREE.Group(); g.add(m); m = g;
+  } else if (sc !== 1.0) {
+    m.scale.setScalar(sc);
   }
   const p = ground(pos, ARENA - 1);
   m.position.set(p.x, -h, p.z);
@@ -3141,15 +3387,15 @@ function spawnEarthWall(pos, yaw, opts = {}) {
   const swap = Math.abs(Math.sin(yaw)) > .7;
   const col = { box: true, x: p.x, z: p.z, hx: (swap ? dep : w) / 2, hz: (swap ? w : dep) / 2, h };
   colliders.push(col);
-  const ew = { p: p.clone(), yaw, w, h, dep, t: dur, maxT: dur, age: 0, hp: isGate ? 240 : 120, isGate, mesh: m, col, mine: opts.mine !== false };
+  const ew = { p: p.clone(), yaw, w, h, dep, t: dur, maxT: dur, age: 0, hp: isGate ? 240 : 120, isGate, mesh: m, col, mine: opts.mine !== false, ownsMats };
   earthWalls.push(ew);
-  decals.add(D_CRACK, p.x, p.z, isGate ? 5.2 : 4.4, dur + 1.5, isGate ? COL.blood : COL.earth, 0);
-  burst(isGate ? 22 : 14, V3(p.x, .35, p.z), { t: P_SMOKE, a: COL.dust, ka: 1.4, b: isGate ? COL.blood : COL.earth, kb: .6, add: .15, s0: .6, s1: 1.4, e: 2.6, v0: 2, v1: 7, g: 5, l0: .45, l1: .95 });
-  debris.add(isGate ? 18 : 12, V3(p.x, .5, p.z), 7, 8, .26, isGate ? C(.35, .12, .12) : C(.38, .30, .22));
-  shake(isGate ? .42 : .24);
+  decals.add(D_CRACK, p.x, p.z, isGate ? 4.8 * sc : 3.8 * sc, dur + 1.5, isGate ? COL.blood : COL.earth, 0);
+  burst(isGate ? 20 : 12, V3(p.x, .35, p.z), { t: P_SMOKE, a: COL.dust, ka: 1.4, b: isGate ? COL.blood : COL.earth, kb: .6, add: .15, s0: .55, s1: 1.3, e: 2.4, v0: 2, v1: 6.5, g: 5, l0: .45, l1: .9 });
+  debris.add(isGate ? 16 : 10, V3(p.x, .5, p.z), 6.5, 7.5, .24, isGate ? C(.26, .08, .08) : C(.24, .21, .18));
+  shake(isGate ? .38 : .22);
   sfx.crack(p);
-  for (const e of near(V3(p.x, h * .4, p.z), isGate ? 4.2 : 3.6)) {
-    hurt(e, isGate ? 46 : 20, { sign: 7, fuse: isGate, knock: isGate ? 12 : 7, lift: isGate ? 5.2 : 2.2, stun: isGate ? .72 : .35, guardDmg: isGate ? 55 : 22, col: isGate ? COL.blood : COL.earth });
+  for (const e of near(V3(p.x, h * .4, p.z), isGate ? 3.8 : 3.2)) {
+    hurt(e, isGate ? 40 : 20, { sign: 7, fuse: isGate, knock: isGate ? 11 : 7, lift: isGate ? 4.8 : 2.2, stun: isGate ? .65 : .35, guardDmg: isGate ? 50 : 22, col: isGate ? COL.blood : COL.earth });
   }
   return ew;
 }
@@ -3325,15 +3571,15 @@ const CAST = [
     });
   },
   function earthWallSign() {
-    hands.play([['earth', .08, 1, 0], ['slam', .12, 1, 0], ['hold', .12]]); hands.kick = .75;
+    hands.play([['earth', .10, 1, 0], ['hold', .14], ['earthSlam', .12, 1, 0], ['hold', .26]]); hands.kick = .75;
     const f = FWf();
-    const baseP = player.pos.clone().addScaledVector(f, 4.4);
+    const baseP = player.pos.clone().addScaledVector(f, 4.0);
     const yaw = player.yaw;
     if (hasCard('earth_fortress')) {
       procCard('earth_fortress');
       const r = RT;
-      spawnEarthWall(baseP.clone().addScaledVector(r, -2.5), yaw + .32, { dur: 8.2 });
-      spawnEarthWall(baseP.clone().addScaledVector(r,  2.5), yaw - .32, { dur: 8.2 });
+      spawnEarthWall(baseP.clone().addScaledVector(r, -2.2), yaw + .30, { dur: 8.2 });
+      spawnEarthWall(baseP.clone().addScaledVector(r,  2.2), yaw - .30, { dur: 8.2 });
     } else {
       spawnEarthWall(baseP, yaw, { dur: 6.2 });
     }
@@ -3669,18 +3915,18 @@ function spawnPurpleProjectile(start, dir, pct) {
 /* ---------- twenty-one fusions ---------- */
 const FUSE = {
   '0-1'() {                      // Dragonvein Ray
-    hands.auto = false; hands.go('push2', .10, 1, 0); hands.tremble = 1; const T = 1.55, g = new THREE.Group(), a = mesh('cyl', fx.mat('beam')), b = mesh('cyl', fx.mat('beam')); a.material.uniforms.uCol.value.set(1, .22, .05); a.material.uniforms.uCore.value.set(1, .80, .55); b.material.uniforms.uCol.value.set(.5, .62, 1); b.material.uniforms.uCore.value.set(1, 1, 1); b.material.uniforms.uW.value = .9; g.add(a, b); const lt = flashLight(V3(), C(1, .55, .3), 170, T + .2, V3(), 3); if (lt) lt.hold = true; let tick = 0, tr = 0; const stop = sfx.beam(T); player.rooted = T;
+    hands.auto = false; hands.go('dragonBeam', .12, 1, 0); hands.tremble = 1; const T = 1.55, g = new THREE.Group(), a = mesh('cyl', fx.mat('beam')), b = mesh('cyl', fx.mat('beam')); a.material.uniforms.uCol.value.set(1, .22, .05); a.material.uniforms.uCore.value.set(1, .80, .55); b.material.uniforms.uCol.value.set(.5, .62, 1); b.material.uniforms.uCore.value.set(1, 1, 1); b.material.uniforms.uW.value = .9; g.add(a, b); const lt = flashLight(V3(), C(1, .55, .3), 170, T + .2, V3(), 3); if (lt) lt.hold = true; let tick = 0, tr = 0; const stop = sfx.beam(T); player.rooted = T;
     fx.add(g, T, (k, dt, f) => { const p = handPoint().addScaledVector(FW, .3), L0 = 36; let L = L0; if (FW.y < 0) L = Math.min(L, p.y / -FW.y); const q = p.clone().addScaledVector(FW, L), en = Math.min(1, f.t * 9) * (1 - smooth(.86, 1, k)); g.position.copy(p); g.lookAt(q); a.scale.set(.62 * en, .62 * en, L); b.scale.set(.30 * en, .30 * en, L); a.material.uniforms.uLen.value = b.material.uniforms.uLen.value = L; feel.fov = Math.max(feel.fov, 5); feel.trauma = Math.max(feel.trauma, .30); feel.aberr = .5; hands.kick = .5; hands.energy = 1.8;
       if (lt?.follow) lt.follow.copy(p).addScaledVector(FW, Math.min(L * .6, 9)); burst(3, q, { t: P_FLAME, a: COL.hot, ka: 4, b: COL.ember, kb: .8, add: .9, s0: .6, s1: 1.2, e: 1.8, v0: 1, v1: 5, g: -3, l0: .2, l1: .5, up: 1 }); burst(3, q, { t: P_SPARK, a: COL.hot, ka: 9, b: COL.bolt, kb: 2, s0: .03, s1: .07, e: .01, v0: 4, v1: 14, g: 12, st: .5, l0: .3, l1: .8, up: 1 });
       if (Math.random() < .5) { const s = rnd(2, L * .8); bolts.add(p.clone().addScaledVector(FW, s), p.clone().addScaledVector(FW, Math.min(L, s + rnd(3, 8))).add(dirR().multiplyScalar(.9)), { w: .06, life: .10, k: 3 }); } if ((tr -= dt) < 0 && L < L0) { tr = .055; decals.add(D_SCORCH, q.x, q.z, 2.2, 7, COL.fire); }
       if ((tick -= dt) < 0) { tick = .10; for (const e of yok) { if (e.dead) continue; e.center(_v1); const s = clamp(_v2.subVectors(_v1, p).dot(FW), 0, L); if (_v2.copy(p).addScaledVector(FW, s).distanceTo(_v1) < e.r + 1.05 + e.h * .12) hurt(e, 17, { fuse: true, dir: FW, knock: 2.6, burn: 3, stun: .15, col: COL.fire }); } } }, () => { stop(); hands.auto = true; hands.tremble = 0; hands.go(hands.rest(), .3, 0); if (lt) { lt.hold = false; lt.life = .1; } });
   },
   '0-2'() {                      // Boiling Earth
-    hands.play([['raise', .12, 1, 0], ['hold', .45]]); let L = yok.filter(e => !e.dead && e.pos.distanceTo(player.pos) < 24).sort((a, b) => a.pos.distanceTo(player.pos) - b.pos.distanceTo(player.pos)).slice(0, 6).map(e => ground(e.pos)); const a = ground(aim(22).p); while (L.length < 4) L.push(ground(V3(a.x + rnd(-3.5, 3.5), 0, a.z + rnd(-3.5, 3.5)))); sfx.rumble();
+    hands.play([['lavaSeal', .12, 1, 0], ['hold', .22], ['geyserSnap', .14, 1, 0], ['hold', .42]]); let L = yok.filter(e => !e.dead && e.pos.distanceTo(player.pos) < 24).sort((a, b) => a.pos.distanceTo(player.pos) - b.pos.distanceTo(player.pos)).slice(0, 6).map(e => ground(e.pos)); const a = ground(aim(22).p); while (L.length < 4) L.push(ground(V3(a.x + rnd(-3.5, 3.5), 0, a.z + rnd(-3.5, 3.5)))); sfx.rumble();
     L.forEach((p, i) => { decals.add(D_CRACK, p.x, p.z, 4, 5, COL.fire, Math.random()); decals.add(D_WARN, p.x, p.z, 3.2, .40 + i * .07, COL.fire, .7); after(.40 + i * .07, () => { const m = mesh('cyl', fx.mat('pillar'), p); m.rotation.x = -Math.PI / 2; m.scale.set(1.1, 1.1, .1); fx.add(m, 1.15, k => { const h = easeOut(clamp(k * 4)); m.scale.set(1.0 + k * .8, 1.0 + k * .8, 9.5 * h); m.material.uniforms.uK.value = 1.5 * (1 - smooth(.55, 1, k)); }); const q = V3(p.x, .4, p.z); burst(16, q, { t: P_SMOKE, a: COL.steam, ka: .7, b: COL.steam, kb: .25, add: .45, s0: .8, s1: 1.4, e: 3.2, v0: 1, v1: 4, drag: 1, g: -3, l0: .7, l1: 1.6, dir: V3(0, 1, 0), dv: 7, up: 1 }); burst(12, q, { t: P_SPARK, a: COL.white, ka: 3, b: COL.steam, kb: 1, s0: .04, s1: .08, e: .02, v0: 3, v1: 7, g: 13, st: .3, l0: .7, l1: 1.4, dir: V3(0, 1, 0), dv: 9, up: 1 }); debris.add(6, q, 5, 11, .20, C(.10, .10, .105)); decals.add(D_SHOCK, p.x, p.z, 6, .4, COL.steam, 2); flashLight(V3(p.x, 1, p.z), C(1, .62, .4), 90, .45); warp(q, .3, 3.4, .7, .4); shake(.22 * falloff(p)); sfx.geyser(p); blast(V3(p.x, .9, p.z), 2.3, 62, { fuse: true, lift: 10.5, burn: 3, stun: 1.1, col: COL.steam }); }); });
   },
   '0-3'() {                      // Kajukai Kōrin (Blooming Crimson-Pollen Forest)
-    hands.play([['wood', .10, 1, 0], ['hold', .40]]); sfx.mokutonVoice();
+    hands.play([['forestSeal', .12, 1, 0], ['hold', .24], ['pollenBloom', .14, 1, 0], ['hold', .40]]); sfx.mokutonVoice();
     const p = ground(aim(28, .12).p), R = 10.0, dur = 5.5 * mods.fuseDur;
     hud.announce('花', 'Kajukai Kōrin', 2.0, 'Advent of a World of Flowering Trees');
     decals.add(D_CRACK, p.x, p.z, R * 1.9, dur, COL.wood, Math.random());
@@ -3712,14 +3958,14 @@ const FUSE = {
     sfx.woodCrack(p); shake(.45 * falloff(p));
   },
   '0-4'() {                      // Crimson Cyclone
-    hands.play([['slashA', .10, 1, 0], ['slashB', .12, 1, 0], ['push2', .10, 1, 0], ['hold', .2]]); const p = ground(player.pos.clone().addScaledVector(V3(FW.x, 0, FW.z).normalize(), 4.5)), g = new THREE.Group(), Ls = [[1.7, 8.5], [1.15, 9.5], [2.5, 6.0]].map(([r, h], i) => { const m = mesh('funnel', fx.mat('funnel')); m.material.uniforms.uSeed.value = i * .37; m.scale.set(r, h, r); g.add(m); return m; }); g.position.copy(p); const lt = flashLight(V3(p.x, 2, p.z), C(1, .30, .07), 85, 6, V3(), 3); if (lt) lt.hold = true; const stop = sfx.cyclone(5.6); let tick = 0, sc = 0; const v = V3(FW.x, 0, FW.z).normalize().multiplyScalar(4);
+    hands.play([['slashA', .10, 1, 0], ['slashB', .12, 1, 0], ['cycloneSwirl', .12, 1, 0], ['hold', .40]]); const p = ground(player.pos.clone().addScaledVector(V3(FW.x, 0, FW.z).normalize(), 4.5)), g = new THREE.Group(), Ls = [[1.7, 8.5], [1.15, 9.5], [2.5, 6.0]].map(([r, h], i) => { const m = mesh('funnel', fx.mat('funnel')); m.material.uniforms.uSeed.value = i * .37; m.scale.set(r, h, r); g.add(m); return m; }); g.position.copy(p); const lt = flashLight(V3(p.x, 2, p.z), C(1, .30, .07), 85, 6, V3(), 3); if (lt) lt.hold = true; const stop = sfx.cyclone(5.6); let tick = 0, sc = 0; const v = V3(FW.x, 0, FW.z).normalize().multiplyScalar(4);
     fx.add(g, 5.6, (k, dt) => { const n = yok.filter(e => !e.dead && (!pvp.active || e.pos.distanceTo(p) < 16)).sort((a, b) => a.pos.distanceTo(p) - b.pos.distanceTo(p))[0]; if (n) v.lerp(_v1.subVectors(n.pos, p).setY(0).normalize().multiplyScalar(5.2), 1 - Math.exp(-2 * dt)); p.addScaledVector(v, dt); clampArena(p); g.position.copy(p); const en = smooth(0, .07, k) * (1 - smooth(.88, 1, k)); g.scale.set(en, .3 + .7 * en, en); Ls.forEach(m => m.material.uniforms.uK.value = en * 1.1); if (lt?.follow) lt.follow.set(p.x, 2.4, p.z);
       for (let i = 0; i < 3; i++) { const a = rnd(TAU), y = rnd(.1, 6), r = .5 + y * .34, s = 9; PT.add(p.x + Math.cos(a) * r, y, p.z + Math.sin(a) * r, -Math.sin(a) * s + v.x, 3, Math.cos(a) * s + v.z, rnd(.25, .6), .7, .2, P_FLAME, COL.hot, 3.2, COL.ember, .5, .9); } PT.add(p.x + rnd(-2, 2), rnd(0, 3), p.z + rnd(-2, 2), rnd(-4, 4), rnd(3, 8), rnd(-4, 4), rnd(.8, 1.6), .06, .01, P_GLOW, COL.hot, 7, COL.ember, 1, 1, { turb: 2 });
       if ((sc -= dt) < 0) { sc = .22; decals.add(D_SCORCH, p.x, p.z, 3.4, 6, COL.fire); } feel.trauma = Math.max(feel.trauma, .16 * falloff(p)); for (const e of yok) { if (e.dead) continue; const dx = p.x - e.pos.x, dz = p.z - e.pos.z, L = Math.hypot(dx, dz) || 1; if (L < 7) { const q = 26 * (1 - L / 7) * dt / e.K.mass; const fx = (dx / L * .8 - dz / L * .9) * q, fz = (dz / L * .8 + dx / L * .9) * q; if (e.isPvp) pvp.pushOppForce(fx * 1.25, fz * 1.25, 0, 'pull'); else { e.imp.x += fx; e.imp.z += fz; } } }
       if ((tick -= dt) < 0) { tick = .24; blast(V3(p.x, 1.5, p.z), 2.9, 17, { fuse: true, burn: 3, stun: .2, lift: 2.6, col: COL.fire, quiet: Math.random() < .5 }); } }, () => { stop(); if (lt) { lt.hold = false; lt.life = .2; } });
   },
   '0-5'() {                      // Falling Star
-    hands.play([['raise', .14, 1, 0], ['hold', .48], ['crush', .10, 1, 0], ['hold', .35]]); const a = aim(34, .12), p = ground(a.e ? a.e.pos : a.p); decals.add(D_SEAL, p.x, p.z, 15, 1.9, COL.fire, 1.5); sfx.summon(); const g = new THREE.Group(), r = mesh('ball', fx.mat('fire'), null, 2.0), r2 = mesh('ball', fx.mat('fire'), null, 1.55); r2.material.uniforms.uCol.value.set(.9, .16, .40); r.material.uniforms.uSeed.value = .4; g.add(r2, r); const from = V3(p.x - MOON.x * 26 + 8, 46, p.z + 4), lt = flashLight(from, C(1, .45, .2), 480, 1.5, g.position, 3); if (lt) lt.hold = true;
+    hands.play([['meteorCall', .14, 1, 0], ['hold', .38], ['crush', .12, 1, 0], ['hold', .42]]); const a = aim(34, .12), p = ground(a.e ? a.e.pos : a.p); decals.add(D_SEAL, p.x, p.z, 15, 1.9, COL.fire, 1.5); sfx.summon(); const g = new THREE.Group(), r = mesh('ball', fx.mat('fire'), null, 2.0), r2 = mesh('ball', fx.mat('fire'), null, 1.55); r2.material.uniforms.uCol.value.set(.9, .16, .40); r.material.uniforms.uSeed.value = .4; g.add(r2, r); const from = V3(p.x - MOON.x * 26 + 8, 46, p.z + 4), lt = flashLight(from, C(1, .45, .2), 480, 1.5, g.position, 3); if (lt) lt.hold = true;
     g.visible = false; fx.add(g, 1.18, (k, dt, f) => { const t = clamp((f.t - .40) / .78); g.visible = t > 0; const e = t * t; g.position.lerpVectors(from, p, e); if (t > 0) { for (let i = 0; i < 6; i++) { dirR(_d).multiplyScalar(1.5); PT.add(g.position.x + _d.x, g.position.y + _d.y, g.position.z + _d.z, rnd(-1, 1), rnd(4, 10), rnd(-1, 1), rnd(.4, .9), 2.2, .8, P_FLAME, COL.hot, 3.4, COL.ember, .5, .9); } PT.add(g.position.x, g.position.y, g.position.z, rnd(-1, 1), 3, rnd(-1, 1), 1.4, 1.6, 4, P_SMOKE, C(.12, .05, .03), 1, COL.smoke, .7, 0); feel.trauma = Math.max(feel.trauma, .5 * t * falloff(p) + .1); } },
       () => { if (lt) { lt.hold = false; lt.life = .3; } fireBlast(V3(p.x, .4, p.z), 8.2); fireBlast(V3(p.x, 1.6, p.z), 4); voidBlast(V3(p.x, .8, p.z), 6); decals.add(D_CRACK, p.x, p.z, 15, 9, COL.fire, .3); debris.add(34, V3(p.x, .5, p.z), 13, 15, .42, C(.09, .088, .092)); for (let i = 0; i < 26; i++) { const an = i / 26 * TAU; PT.add(p.x + Math.cos(an) * 2, .3, p.z + Math.sin(an) * 2, Math.cos(an) * 17, .8, Math.sin(an) * 17, rnd(.7, 1.2), 1.4, 4.4, P_SMOKE, COL.dust, 1.4, COL.smoke, 1, 0, { drag: 2.4 }); } blast(V3(p.x, 1, p.z), 9, 230, { fuse: true, knock: 17, lift: 9, burn: 5, stun: 1.2, col: COL.fire }); impactFrame(p, COL.fire, .12); hitStop(.10); shake(.95); feel.white = .55; G.uFlash.value = .5; });
   },
@@ -3799,10 +4045,10 @@ const FUSE = {
     }
   },
   '1-2'() {                      // Glass Thunder
-    hands.play([['raise', .10, 1, 0], ['hold', .30], ['crush', .08, 1, 0], ['hold', .4]]); sfx.summon(); let L = yok.filter(e => !e.dead && e.pos.distanceTo(player.pos) < (pvp.active ? 22 : 30)).slice(0, 9); const pts = L.map(e => ({ e })); const a = ground(aim(20).p); while (pts.length < 4) pts.push({ p: ground(V3(a.x + rnd(-5, 5), 0, a.z + rnd(-5, 5))) }); pts.forEach((o, i) => { const q0 = o.e ? o.e.pos : o.p; decals.add(D_SEAL, q0.x, q0.z, 3.4, .9 + i * .1, COL.ice, 1.3); after(.42 + i * .085, () => { const q = ground(o.e ? o.e.pos : o.p); strike(q, COL.ice, .42); iceBurst(q, 6, 1.0, .9, 2.3, 2.6); decals.add(D_FROST, q.x, q.z, 4.4, 6, COL.frost); blast(V3(q.x, 1, q.z), 1.7, 72, { sign: 2, fuse: true, freeze: 2.8, stun: .6, col: COL.ice }); }); });
+    hands.play([['stormJudge', .12, 1, 0], ['hold', .34], ['crush', .10, 1, 0], ['hold', .40]]); sfx.summon(); let L = yok.filter(e => !e.dead && e.pos.distanceTo(player.pos) < (pvp.active ? 22 : 30)).slice(0, 9); const pts = L.map(e => ({ e })); const a = ground(aim(20).p); while (pts.length < 4) pts.push({ p: ground(V3(a.x + rnd(-5, 5), 0, a.z + rnd(-5, 5))) }); pts.forEach((o, i) => { const q0 = o.e ? o.e.pos : o.p; decals.add(D_SEAL, q0.x, q0.z, 3.4, .9 + i * .1, COL.ice, 1.3); after(.42 + i * .085, () => { const q = ground(o.e ? o.e.pos : o.p); strike(q, COL.ice, .42); iceBurst(q, 6, 1.0, .9, 2.3, 2.6); decals.add(D_FROST, q.x, q.z, 4.4, 6, COL.frost); blast(V3(q.x, 1, q.z), 1.7, 72, { sign: 2, fuse: true, freeze: 2.8, stun: .6, col: COL.ice }); }); });
   },
   '1-3'() {                      // Mokuryū (Hashirama's Wood Dragon)
-    hands.play([['wood', .10, 1, 0], ['hold', .35]]); sfx.mokutonVoice();
+    hands.play([['woodDragonSeal', .12, 1, 0], ['hold', .32], ['point', .12, 1, 0], ['hold', .35]]); sfx.mokutonVoice();
     const a = aim(28, .12), p = ground(a.e ? a.e.pos : a.p), start = player.pos.clone().addScaledVector(FWf(), 2.2);
     hud.announce('龍', 'Mokuryū · Wood Dragon', 2.0, 'Binds Foes & Drains Chakra');
     const wd = buildWoodDragon(), dragon = wd.grp;
@@ -3840,7 +4086,7 @@ const FUSE = {
     });
   },
   '1-4'() {                      // Storm Step
-    const f = V3(FW.x, 0, FW.z).normalize(), a = player.pos.clone(), b = clampArena(a.clone().addScaledVector(f, 14), ARENA - .6), A = V3(a.x, 1.1, a.z), B = V3(b.x, 1.1, b.z); hands.play([['point', .04, 1, 0], ['hold', .16], ['slashA', .08, 1, 0], ['hold', .2]]);
+    const f = V3(FW.x, 0, FW.z).normalize(), a = player.pos.clone(), b = clampArena(a.clone().addScaledVector(f, 14), ARENA - .6), A = V3(a.x, 1.1, a.z), B = V3(b.x, 1.1, b.z); hands.play([['lightningDash', .08, 1, 0], ['hold', .24], ['slashA', .08, 1, 0], ['hold', .2]]);
     player.inv = .75; player.glide = { a, b, t: 0, d: .13 }; for (let i = 0; i < 4; i++) bolts.add(A, B, { w: .22 - i * .03, life: .5 + i * .08, k: 4.5, jag: .07 + i * .02, forks: 2 }); for (let i = 0; i < 7; i++) { const q = V3().lerpVectors(A, B, i / 6); burst(6, q, { t: P_SPARK, a: COL.white, ka: 8, b: COL.bolt, kb: 2, s0: .03, s1: .07, e: .01, v0: 2, v1: 9, g: 6, st: .4, l0: .3, l1: .9 }); decals.add(D_SCORCH, q.x, q.z, 1.7, 5, COL.bolt); } flashLight(V3().lerpVectors(A, B, .7), C(.6, .78, 1), 180, .45, null, 2); feel.fov = 26; feel.lines = 1; feel.blur = 1; feel.aberr = 1; sfx.step();
     const S = V3().subVectors(b, a), len = S.length() || 1; after(.15, () => { let n = 0; for (const e of yok.slice()) { if (e.dead) continue; const s = clamp(((e.pos.x - a.x) * S.x + (e.pos.z - a.z) * S.z) / len / len), dx = e.pos.x - a.x - S.x * s, dz = e.pos.z - a.z - S.z * s; if (Math.hypot(dx, dz) < 2.5 + e.r) { n++; const c = e.center(), q = mesh('plane', fx.mat('cut'), c); q.material.uniforms.uCol.value.copy(COL.bolt); faceCam(q); q.rotateZ(rnd(-1.2, 1.2)); q.scale.set(3.4, .5, 1); fx.add(q, .32, k => q.material.uniforms.uK.value = 2 * (1 - k)); hurt(e, 84, { fuse: true, stun: 1.2, col: COL.bolt, dir: f, knock: 4 }); } } if (n) { impactFrame(null, COL.bolt); slowmo(.25, .32); shake(.4); sfx.thunder(B); } });
   },
@@ -3900,7 +4146,7 @@ const FUSE = {
     });
   },
   '2-3'() {                      // Jukai Kōtan (Deep Forest Emergence)
-    hands.play([['wood', .10, 1, 0], ['hold', .32]]); sfx.mokutonVoice();
+    hands.play([['forestSeal', .12, 1, 0], ['hold', .28], ['pollenBloom', .14, 1, 0], ['hold', .36]]); sfx.mokutonVoice();
     hud.announce('樹', 'Jukai Kōtan', 2.0, 'Deep Forest Emergence');
     const f = FWf().clone(), o = player.pos.clone();
     const hitSet = new Set();
@@ -3926,13 +4172,13 @@ const FUSE = {
     sfx.blizzard(); shake(.55);
   },
   '2-4'() {                      // White Silence
-    hands.play([['push2', .10, 1, 0], ['hold', .55]]); sfx.blizzard(); const f = V3(FW.x, 0, FW.z).normalize(), o = player.pos.clone(), R = 17; feel.fov = 9; shake(.3); flashLight(handPoint(), C(.5, .85, 1), 90, .8);
+    hands.play([['frostBreath', .12, 1, 0], ['hold', .55]]); sfx.blizzard(); const f = V3(FW.x, 0, FW.z).normalize(), o = player.pos.clone(), R = 17; feel.fov = 9; shake(.3); flashLight(handPoint(), C(.5, .85, 1), 90, .8);
     for (let w = 0; w < 9; w++) after(w * .05, () => { for (let i = 0; i < 13; i++) { const a = Math.atan2(f.x, f.z) + rnd(-.72, .72), s = rnd(13, 26); PT.add(o.x + Math.sin(a) * 1.2, rnd(.4, 2.3), o.z + Math.cos(a) * 1.2, Math.sin(a) * s, rnd(-1, 2.4), Math.cos(a) * s, rnd(.6, 1.25), .7, 3.7, P_SMOKE, COL.steam, .42, COL.frost, .16, .62, { drag: 1.3 }); PT.add(o.x + Math.sin(a), rnd(.4, 2.2), o.z + Math.cos(a), Math.sin(a) * s * 1.2, rnd(-1, 2), Math.cos(a) * s * 1.2, rnd(.5, 1.1), .06, .03, P_SPARK, COL.ice, 4, COL.ice, 1, 1, { st: .10, drag: .8 }); } });
     for (let i = 0; i < 22; i++) { const d = 3 + i * .62, a = Math.atan2(f.x, f.z) + rnd(-.62, .62); after(.10 + d * .022, () => { const q = V3(o.x + Math.sin(a) * d, 0, o.z + Math.cos(a) * d); if (Math.hypot(q.x, q.z) > ARENA + 3) return; iceBurst(q, 2, .5, .5, 1.5, 3); decals.add(D_FROST, q.x, q.z, 4.2, 6, COL.frost); }); }
     for (const e of yok.slice()) { if (e.dead) continue; const dx = e.pos.x - o.x, dz = e.pos.z - o.z, L = Math.hypot(dx, dz) || 1; if (L < R && (dx * f.x + dz * f.z) / L > .62 || L < 2.5) after(.08 + L * .022, () => hurt(e, 38, { sign: 2, fuse: true, freeze: 3.8, col: COL.ice, dir: V3(dx / L, 0, dz / L), knock: 4 })); } for (const b of orbs) b.dead = true;
   },
   '2-5'() {                      // Stilled Hour (True Time Stop for all targets except caster)
-    hands.play([['crush', .10, 1, 0], ['hold', .5]]);
+    hands.play([['timeStopSeal', .12, 1, 0], ['hold', .58]]);
     const dur = pvp.active ? 3.2 : 4.6;
     still.t = dur;
     sfx.stopTime(); impactFrame(null, COL.ice, .11); shake(.3); feel.fov = -9;
@@ -3946,7 +4192,7 @@ const FUSE = {
     }
   },
   '3-4'() {                      // Mokuton: Hotei (Five Colossal Sculpted Wooden Hands)
-    hands.play([['wood', .10, 1, 0], ['crush', .09, 1, 0], ['hold', .32]]); sfx.mokutonVoice();
+    hands.play([['forestSeal', .12, 1, 0], ['hold', .26], ['hoteiSeal', .12, 1, 0], ['hold', .38]]); sfx.mokutonVoice();
     hud.announce('手', 'Mokuton: Hotei', 1.8, 'Five Crushing Hands');
     const M = getMokuMats(), c = ground(aim(24, .12).p);
     const hg = new THREE.Group(), handsArr = [];
@@ -4000,7 +4246,7 @@ const FUSE = {
     }, () => { hg.traverse(x => { x.geometry?.dispose?.(); }); });
   },
   '3-5'() {                      // Myōjinmon (Authentic Curved Crimson Shinto Torii Gates)
-    hands.play([['wood', .10, 1, 0], ['crush', .09, 1, 0], ['hold', .38]]); sfx.mokutonVoice();
+    hands.play([['toriiSeal', .12, 1, 0], ['hold', .30], ['antiGravPress', .12, 1, 0], ['hold', .38]]); sfx.mokutonVoice();
     hud.announce('門', 'Myōjinmon', 2.0, 'Gracious Deity Gates');
     const M = getMokuMats();
     const alive = yok.filter(e => !e.dead && e.pos.distanceTo(player.pos) < (pvp.active ? 22 : 30)).slice(0, 6);
@@ -4059,7 +4305,7 @@ const FUSE = {
     });
   },
   '3-6'() {                      // Shinsū Senju (Monumental Sculpted 1000-Armed Wooden Buddha)
-    hands.play([['wood', .12, 1, 0], ['hold', .45], ['push2', .10, 1, 0], ['hold', .32]]); sfx.senjuVoice();
+    hands.play([['senjuClap', .14, 1, 0], ['hold', .46], ['hoteiSeal', .12, 1, 0], ['hold', .38]]); sfx.senjuVoice();
     hud.announce('仏', 'Shinsū Senju', 2.8, 'Senpō: Mokuton · Veritable 1000-Armed Kan\'on');
     const M = getMokuMats(), c = ground(aim(28, .12).p), back = FWf().clone();
     const statue = new THREE.Group();
@@ -4306,7 +4552,7 @@ const FUSE = {
     });
   },
   '2-6'() {                      // Shatter Nova
-    hands.play([['raise', .10, 1, 0], ['push2', .10, 1, 0], ['hold', .32]]);
+    hands.play([['frostBreath', .12, 1, 0], ['hold', .22], ['iceShatter', .12, 1, 0], ['hold', .38]]);
     const c = player.pos.clone().setY(1.2), R = 11.5;
     sfx.ice(); iceBurst(ground(c), 16, 4.5, .8, 2.2, 2.2); decals.add(D_FROST, c.x, c.z, R * 1.9, 5, COL.frost);
     for (const e of near(c, R)) hurt(e, 24, { sign: 2, fuse: true, freeze: 2.5, col: COL.ice });
@@ -4320,7 +4566,7 @@ const FUSE = {
       startShinraFinisher();
       return;
     }
-    hands.play([['push2', .09, 1, 0], ['hold', .38]]);
+    hands.play([['shinraPush', .12, 1, 0], ['hold', .50]]);
     const c = player.pos.clone().setY(1.3), R = 16 * mods.redPow;
     sfx.implode(c); sfx.wind(c);
     redBlast(c, R, 34 * mods.redPow, 88, { fuse: true, lift: 8, stun: 1.4 });
@@ -4375,51 +4621,136 @@ const FUSE = {
     }
     launch();
   },
-  '0-7'() {                       // Dung Độn · Hỏa Sơn Bích (Yoton + Jogo)
-    hands.play([['earth', .12, 1, 0], ['slam', .12, 1, 0], ['hold', .16]]);
-    const f = FWf(), base = player.pos.clone().addScaledVector(f, 5.2);
-    // 3 volcanic basalt pillars in an arc + 3 magma boulders + burning lava pool
-    for (let i = -1; i <= 1; i++) {
-      const p = ground(base.clone().addScaledVector(RT, i * 2.8).addScaledVector(f, Math.abs(i) * -1.1), ARENA - 1);
-      const colM = new THREE.Mesh(new THREE.CylinderGeometry(.55, 1.15, 3.6, 7), new THREE.MeshStandardMaterial({ color: 0x3b1f14, emissive: 0xff3b08, emissiveIntensity: .9, roughness: .88 }));
-      colM.position.set(p.x, -1.8, p.z); scene.add(colM);
-      fx.add(colM, 4.8 * mods.fuseDur, (k, dt) => {
-        const rise = easeOut(clamp(k * 9)), sink = k > .88 ? smooth(.88, 1, k) : 0;
-        colM.position.y = lerp(-1.8, 1.6, rise) - sink * 3.6;
-        if (Math.random() < .35) PT.add(p.x + rnd(-.5, .5), 3.4, p.z + rnd(-.5, .5), rnd(-1, 1), rnd(2, 5), rnd(-1, 1), .5, .28, .08, P_FLAME, COL.hot, 4, COL.fire, .8, 1);
-      });
-      after(.10 + (i + 1) * .08, () => {
-        const sp = V3(p.x, 3.2, p.z), v = f.clone().applyAxisAngle(V3(0, 1, 0), i * .18).setY(.22).normalize().multiplyScalar(28);
-        const bm = new THREE.Mesh(new THREE.DodecahedronGeometry(.58, 0), new THREE.MeshStandardMaterial({ color: 0x2b120a, emissive: 0xff4508, emissiveIntensity: 1.6, roughness: .75 }));
-        bm.position.copy(sp); scene.add(bm); sfx.fire(sp);
+  '0-7'() {                       // Dung Độn · Hỏa Sơn Bích (Directional High-Arc Lava Eruption + Persistent Ground Lava Pools)
+    hands.play([['lavaSeal', .14, 1, 0], ['hold', .28], ['lavaErupt', .14, 1, 0], ['hold', .42]]);
+    hands.kick = .95;
+    const f = FWf(), rgt = RT.clone(), yaw = player.yaw;
+    const ventPos = ground(player.pos.clone().addScaledVector(f, 3.4), ARENA - 1.5);
+    const ventDur = 5.4 * mods.fuseDur;
+    let vent = cloneScultaProp('volcano_vent', false);
+    let ownsVentMat = false;
+    if (!vent) {
+      ownsVentMat = true;
+      vent = new THREE.Mesh(new THREE.CylinderGeometry(.55, 1.05, 2.3, 10), getEarthMats().volcano_basalt);
+      vent.position.y = 1.15;
+      const g = new THREE.Group(); g.add(vent); vent = g;
+    }
+    vent.position.set(ventPos.x, -2.4, ventPos.z);
+    vent.rotation.y = yaw;
+    scene.add(vent);
+    decals.add(D_CRACK, ventPos.x, ventPos.z, 4.2, ventDur + 1.5, COL.fire, 0);
+    burst(18, V3(ventPos.x, .5, ventPos.z), { t: P_SMOKE, a: COL.ash, ka: 1.5, b: COL.fire, kb: .8, add: .18, s0: .6, s1: 1.5, e: 2.8, v0: 2, v1: 7, g: 4, l0: .5, l1: 1.0 });
+    flashLight(V3(ventPos.x, 2.4, ventPos.z), COL.fire, 110, 1.4);
+    shake(.44); sfx.crack(ventPos);
+    fx.add(vent, ventDur, (k, dt) => {
+      const rise = easeOut(clamp(k * 9)), sink = k > .84 ? smooth(.84, 1, k) : 0;
+      vent.position.y = lerp(-2.4, 0, rise) - sink * 2.6;
+      if (k < .78 && Math.random() < .65) {
+        PT.add(ventPos.x + rnd(-.38, .38), 2.15, ventPos.z + rnd(-.38, .38), f.x * rnd(1.5, 4.5) + rnd(-1, 1), rnd(4, 8), f.z * rnd(1.5, 4.5) + rnd(-1, 1), .55, .36, .10, P_FLAME, COL.hot, 5, COL.fire, 1, 1);
+      }
+    }, () => disposeScultaClone(vent, ownsVentMat));
+
+    // Helper: persistent 3D bubbling molten lava pool on the ground that cools & fades before vanishing
+    const spawnLavaPool = (lp, rad = 2.6) => {
+      const poolDur = 6.5 * mods.fuseDur;
+      const g = new THREE.Group();
+      const coolU = { value: 0 };
+      const poolGeo = new THREE.CircleGeometry(rad, 24);
+      poolGeo.rotateX(-Math.PI / 2);
+      const poolMat = shader(
+        `varying vec2 vU; varying vec3 vW; void main(){ vU=uv*2.-1.; vec4 wp=modelMatrix*vec4(position,1.); vW=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }`,
+        /* glsl */`uniform sampler2D uNoise; uniform float uTime, uCool; varying vec2 vU; varying vec3 vW;
+        void main(){
+          float r = length(vU);
+          float edgeN = texture2D(uNoise, vW.xz * .48).r;
+          float d = r + (edgeN - .5) * .42;
+          if (d > .98) discard;
+          float flow = texture2D(uNoise, vW.xz * .62 + vec2(uTime * .14, -uTime * .18)).r * .6 + texture2D(uNoise, vW.xz * 1.35 - vec2(uTime * .24, uTime * .16)).g * .4;
+          float crust = smoothstep(.58, .96, d) + smoothstep(.28, .85, uCool) * .72;
+          float molten = clamp(flow * 1.25 - crust * .85, 0., 1.);
+          vec3 darkRock = vec3(.06, .045, .04);
+          vec3 hotLava = mix(vec3(.95, .14, .01), vec3(2.4, 1.02, .16), smoothstep(.18, .85, molten));
+          vec3 col = mix(darkRock, hotLava, smoothstep(.08, .55, molten));
+          float alpha = smoothstep(.98, .72, d) * (1. - smoothstep(.78, 1., uCool));
+          if (alpha < .02) discard;
+          gl_FragColor = vec4(col, alpha);
+        }`,
+        { uCool: coolU },
+        { transparent: true, depthWrite: false }
+      );
+      const poolMesh = new THREE.Mesh(poolGeo, poolMat);
+      poolMesh.position.set(lp.x, .055 + rnd(0, .012), lp.z);
+      g.add(poolMesh);
+      scene.add(g);
+      decals.add(D_SCORCH, lp.x, lp.z, rad * 2.15, poolDur + 1.5, COL.fire, 0);
+      let tick = .28;
+      fx.add(g, poolDur, (k, dt) => {
+        coolU.value = smooth(.68, 1, k);
+        const heat = 1 - coolU.value;
+        if (Math.random() < .52 * heat + .08) {
+          const ang = rnd(TAU), rr = Math.sqrt(Math.random()) * rad * .82;
+          PT.add(lp.x + Math.cos(ang) * rr, .14, lp.z + Math.sin(ang) * rr, rnd(-.3, .3), rnd(1.0, 2.8) * (.4 + .6 * heat), rnd(-.3, .3), .55, .36 * (.5 + .5 * heat), .10, P_FLAME, COL.hot, 4.5 * heat, COL.fire, .7 * heat, 1);
+        }
+        if ((tick -= dt) <= 0) {
+          tick = .44;
+          for (const e of near(lp, rad * 1.15)) hurt(e, 12, { fuse: true, burn: 2.4, slow: 1.3, col: COL.fire, quiet: true });
+        }
+      }, () => { poolGeo.dispose(); poolMat.dispose(); });
+    };
+
+    // 7 staggered directional lava bombs arcing high into the sky along aimed FW, raining down into persistent lava pools
+    const nVolley = 7;
+    for (let i = 0; i < nVolley; i++) {
+      after(.08 + i * .10, () => {
+        const sp = V3(ventPos.x, 2.25, ventPos.z);
+        const spread = ((i / (nVolley - 1)) - .5) * .36 + rnd(-.05, .05);
+        const aimDir = f.clone().applyAxisAngle(V3(0, 1, 0), spread).normalize();
+        const horizSpd = 10.5 + (i / (nVolley - 1)) * 12.0 + rnd(-1.2, 1.5);
+        const upSpd = 13.8 + rnd(0, 4.4);
+        const v = V3(aimDir.x * horizSpd, upSpd, aimDir.z * horizSpd);
+        let bm = cloneScultaProp('magma_bomb', false);
+        let ownsBm = false;
+        if (!bm) {
+          ownsBm = true;
+          bm = new THREE.Mesh(new THREE.IcosahedronGeometry(.40, 1), getEarthMats().volcano_magma);
+        } else {
+          bm.scale.setScalar(rnd(.78, 1.08));
+        }
+        bm.position.copy(sp);
+        scene.add(bm);
+        sfx.fire(sp);
+        burst(6, sp, { t: P_FLAME, a: COL.hot, ka: 5, b: COL.fire, kb: 1, s0: .22, s1: .45, e: .08, v0: 2, v1: 6, dir: aimDir, dv: 5, l0: .20, l1: .42 });
         shots.push({
-          p: sp, v, life: 1.3, r: .62,
-          upd(s, dt) { s.v.y -= 13 * dt; bm.position.copy(s.p); bm.rotation.x += dt * 7; bm.rotation.z += dt * 5; PT.add(s.p.x, s.p.y, s.p.z, rnd(-1, 1), rnd(.5, 2), rnd(-1, 1), .35, .42, .08, P_FLAME, COL.hot, 5, COL.fire, 1, 1); },
+          p: sp, v, life: 2.6, r: .58,
+          upd(s, dt) {
+            s.v.y -= 24.0 * dt;
+            bm.position.copy(s.p);
+            bm.rotation.x += dt * 6.5; bm.rotation.z += dt * 5.2;
+            PT.add(s.p.x + rnd(-.15, .15), s.p.y + rnd(-.15, .15), s.p.z + rnd(-.15, .15), -s.v.x * .08 + rnd(-.6, .6), rnd(.4, 1.8), -s.v.z * .08 + rnd(-.6, .6), .42, .44, .08, P_FLAME, COL.hot, 5.5, COL.fire, 1.1, 1);
+          },
           hit(s) {
-            scene.remove(bm); bm.geometry.dispose(); bm.material.dispose();
-            const lp = ground(s.p); fireBlast(lp, 4.8); blast(lp, 4.8, 52, { fuse: true, knock: 10, burn: 4.5, stun: .45, guardDmg: 42, col: COL.fire });
-            decals.add(D_SCORCH, lp.x, lp.z, 5.2, 5.0 * mods.fuseDur, COL.fire, 0);
-            let tick = .3;
-            fx.add(new THREE.Group(), 4.8 * mods.fuseDur, (k, dt) => {
-              if (Math.random() < .55) PT.add(lp.x + rnd(-2.8, 2.8), .15, lp.z + rnd(-2.8, 2.8), rnd(-.4, .4), rnd(1, 2.8), rnd(-.4, .4), .55, .45, .15, P_FLAME, COL.fire, 3, COL.deep, .5, 1);
-              if ((tick -= dt) <= 0) { tick = .42; for (const e of near(lp, 4.6)) hurt(e, 14, { fuse: true, burn: 2.5, slow: 1.2, col: COL.fire, quiet: true }); }
-            });
+            scene.remove(bm); disposeScultaClone(bm, ownsBm);
+            const lp = ground(s.p, ARENA - 1.2);
+            fireBlast(lp, 3.6);
+            blast(lp, 3.6, 36, { fuse: true, knock: 8.5, burn: 4.0, stun: .38, guardDmg: 34, col: COL.fire, quiet: i % 2 === 1 });
+            spawnLavaPool(lp, rnd(2.2, 2.9));
           }
         });
       });
     }
-    shake(.42); sfx.crack(base);
   },
-  '1-7'() {                       // Từ Độn · Hắc Thiết Giáp (Shinki Iron Sand)
-    hands.play([['earth', .10, 1, 0], ['thunder', .12, 1, 0], ['hold', .16]]);
+  '1-7'() {                       // Từ Độn · Hắc Thiết Giáp (Shinki Iron Sand — Sculpted Ferromagnetic Feathers)
+    hands.play([['magnetSeal', .15, 1, 0], ['hold', .52]]);
+    hands.kick = .6;
     const dur = 4.6 * mods.fuseDur * (mods.earthDur || 1);
     player.earthArmorT = dur; player.earthArmorType = 'iron';
     const g = new THREE.Group();
-    const mat = new THREE.MeshStandardMaterial({ color: 0x16181f, emissive: 0x4488ff, emissiveIntensity: .65, metalness: .92, roughness: .22 });
     const blades = [];
-    for (let i = 0; i < 6; i++) {
-      const m = new THREE.Mesh(new THREE.OctahedronGeometry(.28, 0), mat);
-      m.scale.set(.45, 1.5, .45); g.add(m); blades.push(m);
+    const nBlades = 8;
+    for (let i = 0; i < nBlades; i++) {
+      let m = cloneScultaProp('iron_sand_wing', false);
+      if (!m) { m = new THREE.Mesh(new THREE.OctahedronGeometry(.26, 0), getEarthMats().iron_sand_metal); m.scale.set(.45, 1.6, .45); }
+      g.add(m); blades.push(m);
     }
     scene.add(g);
     blast(player.pos, 7.5, 42, { fuse: true, knock: 11, stun: .5, guardDmg: 35, col: COL.bolt });
@@ -4427,160 +4758,403 @@ const FUSE = {
     hud.announce('磁', 'Từ Độn · Hắc Thiết Giáp', 1.5, 'Giảm 60% ST · Tự bắn phản kim điện từ');
     fx.add(g, dur, (k, dt) => {
       const t = G.uReal.value;
+      const enter = easeOut(clamp(k * 7)), exit = 1 - smooth(.88, 1, k);
       g.position.set(player.pos.x, player.y + 1.15, player.pos.z);
       for (let i = 0; i < blades.length; i++) {
-        const a = t * 4.8 + (i / blades.length) * TAU;
-        blades[i].position.set(Math.cos(a) * 1.45, Math.sin(t * 3 + i) * .28, Math.sin(a) * 1.45);
-        blades[i].rotation.y = -a;
+        const a = t * 4.2 + (i / blades.length) * TAU;
+        const rad = 1.38 * enter;
+        blades[i].position.set(Math.cos(a) * rad, Math.sin(t * 3.2 + i * 1.1) * .26, Math.sin(a) * rad);
+        blades[i].rotation.set(.18 * Math.sin(t * 4 + i), -a + Math.PI * .5, .14);
+        blades[i].scale.setScalar(.88 * enter * exit);
       }
       if (Math.random() < .35) PT.add(player.pos.x + rnd(-1.4, 1.4), player.y + rnd(.4, 1.8), player.pos.z + rnd(-1.4, 1.4), 0, .5, 0, .25, .06, .01, P_SPARK, COL.bolt, 4, COL.ink, 1, 1);
       if (player.earthArmorT <= 0) g.visible = false;
-    }, () => { mat.dispose(); for (const b of blades) b.geometry.dispose(); });
+    });
   },
-  '2-7'() {                       // Kim Cương Băng Giáp (Domu + Uraume)
-    hands.play([['earth', .10, 1, 0], ['frost', .12, 1, 0], ['hold', .16]]);
+  '2-7'() {                       // Kim Cương Băng Giáp (Domu + Uraume — Sculpted Hexagonal Diamond-Ice Aegis Plates)
+    hands.play([['diamondSeal', .15, 1, 0], ['hold', .54]]);
+    hands.kick = .65;
     const dur = 5.0 * mods.fuseDur * (mods.earthDur || 1);
     player.earthArmorT = dur; player.earthArmorType = 'diamond';
     player.guard = mods.guardMax || 100;
     const g = new THREE.Group();
-    const sh = mesh('sph', fx.mat('shell'), null, 1.35);
-    sh.material.uniforms.uCol.value.copy(COL.ice); sh.material.uniforms.uPow.value = 2.0; sh.material.uniforms.uK.value = 1.9;
+    const plates = [];
+    for (let i = 0; i < 6; i++) {
+      let m = cloneScultaProp('diamond_aegis', false);
+      if (!m) { m = new THREE.Mesh(new THREE.OctahedronGeometry(.42, 0), getEarthMats().diamond_ice); }
+      g.add(m); plates.push(m);
+    }
+    const sh = mesh('sph', fx.mat('shell'), null, 1.18);
+    sh.material.uniforms.uCol.value.copy(COL.ice); sh.material.uniforms.uPow.value = 2.2; sh.material.uniforms.uK.value = 1.1;
     g.add(sh); scene.add(g);
     sfx.ice(player.pos); shake(.28);
     hud.announce('剛', 'Kim Cương Băng Giáp', 1.5, 'Giảm 55% ST · Miễn choáng · Phản đóng băng');
     fx.add(g, dur, (k, dt) => {
-      g.position.set(player.pos.x, player.y + 1.1, player.pos.z);
-      g.rotation.y += dt * 1.8;
-      sh.material.uniforms.uK.value = 1.5 + .45 * Math.sin(G.uReal.value * 9);
+      const t = G.uReal.value;
+      const enter = easeOut(clamp(k * 7)), exit = 1 - smooth(.90, 1, k);
+      g.position.set(player.pos.x, player.y + 1.12, player.pos.z);
+      sh.material.uniforms.uK.value = (.85 + .30 * Math.sin(t * 8)) * exit;
+      for (let i = 0; i < plates.length; i++) {
+        const a = t * 1.9 + (i / plates.length) * TAU;
+        const rad = 1.26 * enter;
+        plates[i].position.set(Math.cos(a) * rad, Math.sin(t * 2.4 + i) * .12, Math.sin(a) * rad);
+        plates[i].rotation.y = -a + Math.PI * .5;
+        plates[i].scale.setScalar(.82 * enter * exit);
+      }
       if (player.earthArmorT <= 0) g.visible = false;
     }, () => {
-      // Glacial shatter nova when armor expires
       const c = V3(player.pos.x, player.y + 1.0, player.pos.z);
       for (let i = 0; i < 8; i++) { const a = i * TAU / 8; iceBurst(V3(c.x + Math.cos(a) * 3.0, 0, c.z + Math.sin(a) * 3.0), 3, .45, 1.1, 1.8, 1.8, 0); }
       blast(c, 7.2, 54, { fuse: true, freeze: 2.2, knock: 12, stun: .55, guardDmg: 48, col: COL.ice });
       sfx.shatter(c); shake(.35);
     });
   },
-  '3-7'() {                       // Ngũ Trùng La Sinh Môn (Goju Rashomon — Sculta 3D Gates!)
-    hands.play([['earth', .10, 1, 0], ['slam', .12, 1, 0], ['hold', .18]]);
+  '3-7'() {                       // Ngũ Trùng La Sinh Môn (Goju Rashomon — 5 Cascading Demonic Gates!)
+    hands.play([['rashomonClap', .12, 1, 0], ['hold', .28], ['rashomonSlam', .14, 1, 0], ['hold', .44]]);
+    hands.kick = 1.1;
     const f = FWf(), yaw = player.yaw;
     const base = player.pos.clone();
-    hud.announce('羅', 'Ngũ Trùng La Sinh Môn', 1.7, 'Cổng Quỷ Phòng Ngự Tuyệt Đối');
-    for (let i = 0; i < 3; i++) {
-      after(i * .14, () => {
-        const gp = base.clone().addScaledVector(f, 4.2 + i * 4.4);
-        spawnEarthWall(gp, yaw, { gate: true, dur: 5.8 * mods.fuseDur });
-        if (earthWalls.length > 6) { const old = earthWalls.shift(); removeEarthWall(old); }
+    hud.announce('羅', 'Ngũ Trùng La Sinh Môn', 1.8, '5 Tầng Cổng Quỷ Phòng Ngự Tuyệt Đối');
+    for (let i = 0; i < 5; i++) {
+      after(i * .095, () => {
+        const gp = base.clone().addScaledVector(f, 3.6 + i * 2.6);
+        spawnEarthWall(gp, yaw, { gate: true, dur: 5.8 * mods.fuseDur, scale: .88 + i * .06 });
+        if (earthWalls.length > 8) { const old = earthWalls.shift(); removeEarthWall(old); }
       });
     }
-    feel.fov = Math.max(feel.fov, 7);
+    feel.fov = Math.max(feel.fov, 8);
   },
-  '4-7'() {                       // Sa Độn · Tuyệt Đối Phòng Ngự (Gaara Sand Dome + Sand Burial)
-    hands.play([['earth', .10, 1, 0], ['gale', .12, 1, 0], ['hold', .18]]);
+  '4-7'() {                       // Sa Độn · Tuyệt Đối Phòng Ngự (Gaara Sculpted Spiral Sandstone Dome + Sand Burial)
+    hands.play([['sandDome', .15, 1, 0], ['hold', .55]]);
     const dur = 3.0 * (mods.earthDur || 1);
     player.earthArmorT = dur; player.earthArmorType = 'sand';
     player.guard = mods.guardMax || 100;
     const g = new THREE.Group();
-    const dome = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(1.75, 1),
-      new THREE.MeshStandardMaterial({ color: 0xc8a468, emissive: 0x8a6428, emissiveIntensity: .35, roughness: .92, transparent: true, opacity: .48, wireframe: false, side: THREE.DoubleSide })
-    );
+    let dome = cloneScultaProp('sand_sphere', false);
+    let ownsDome = false;
+    if (!dome) {
+      ownsDome = true;
+      dome = new THREE.Mesh(new THREE.IcosahedronGeometry(1.45, 1), getEarthMats().sand_stone);
+    }
     g.add(dome); scene.add(g);
     sfx.wind(player.pos); shake(.26);
     hud.announce('砂', 'Sa Độn · Tuyệt Đối Phòng Ngự', 1.5, 'Chặn 100% ST · Kết thúc: Sa Bộc Tống Táng!');
+    let crushedPose = false;
     fx.add(g, dur, (k, dt) => {
+      const enter = easeOut(clamp(k * 7));
+      const squeeze = k > .84 ? 1 - smooth(.84, 1, k) * .22 : 1;
       g.position.set(player.pos.x, player.y + 1.15, player.pos.z);
-      dome.rotation.y += dt * 4.2; dome.rotation.x += dt * 1.4;
-      if (Math.random() < .65) PT.add(player.pos.x + rnd(-1.8, 1.8), player.y + rnd(.2, 2.2), player.pos.z + rnd(-1.8, 1.8), rnd(-2, 2), rnd(.5, 2), rnd(-2, 2), .45, .35, .15, P_SMOKE, COL.earthHot, 1.2, COL.earth, .4, .2);
+      dome.scale.setScalar(enter * squeeze);
+      dome.rotation.y += dt * (2.6 + k * 4.5);
+      if (k > .82 && !crushedPose) { crushedPose = true; hands.play([['sandCrush', .10, 1, 0], ['hold', .40]]); hands.kick = 1.0; }
+      if (Math.random() < .65) PT.add(player.pos.x + rnd(-1.7, 1.7), player.y + rnd(.2, 2.2), player.pos.z + rnd(-1.7, 1.7), rnd(-2, 2), rnd(.5, 2), rnd(-2, 2), .45, .35, .15, P_SMOKE, COL.earthHot, 1.1, COL.earth, .4, .2);
       if (player.earthArmorT <= 0) g.visible = false;
     }, () => {
-      dome.geometry.dispose(); dome.material.dispose();
-      // Sa Bộc Tống Táng (Sand Burial Crush!)
+      disposeScultaClone(dome, ownsDome);
       const c = V3(player.pos.x, player.y + 1.0, player.pos.z);
-      burst(36, c, { t: P_SMOKE, a: COL.earthHot, ka: 1.8, b: COL.earth, kb: .8, add: .2, s0: .9, s1: 2.2, e: 4.5, v0: 6, v1: 22, g: 4, l0: .55, l1: 1.15 });
-      debris.add(28, c, 12, 14, .32, C(.76, .60, .36));
+      burst(36, c, { t: P_SMOKE, a: COL.earthHot, ka: 1.6, b: COL.earth, kb: .7, add: .2, s0: .9, s1: 2.2, e: 4.5, v0: 6, v1: 22, g: 4, l0: .55, l1: 1.15 });
+      debris.add(28, c, 12, 14, .30, C(.52, .42, .28));
       blast(c, 10.5, 78, { fuse: true, knock: 16, lift: 4.5, stun: 1.0, guardDmg: 85, col: COL.earth });
       impactFrame(c, COL.earth, .10); hitStop(.06); shake(.65); sfx.shatter(c);
     });
   },
-  '5-7'() {                       // Địa Bộc Thiên Tinh (Chibaku Tensei — Sculta 3D Planetoid!)
-    hands.play([['earth', .12, 1, 0], ['void', .14, 1, 0], ['raise', .18, 1, 0]]);
+  '5-7'() {                       // Địa Bộc Thiên Tinh (Authentic Pain Chibaku Tensei — Tiny Black Singularity -> Earth Slabs Accrete Into Colossal Rocky Planetoid -> Cataclysmic Slam & Debris Explosion)
+    hands.play([['chibakuClap', .15, 1, 0], ['hold', .42], ['chibakuOrb', .18, 1, 0], ['hold', .65]]);
     const t = aim(36, .12), groundPt = ground(t.p, ARENA - 4);
-    const core = cloneScultaProp('chibaku_core', true) || new THREE.Mesh(new THREE.DodecahedronGeometry(1.8, 1), new THREE.MeshStandardMaterial({ color: 0x3b3128, emissive: 0x6a28cc, emissiveIntensity: .6, roughness: .88 }));
-    core.position.set(groundPt.x, 3.0, groundPt.z);
-    core.scale.setScalar(.35);
-    scene.add(core);
-    const w = warp(core.position, 1.4, 2.6, 1, 3.5, 1);
-    const lt = flashLight(core.position, COL.purple, 80, 3.6, core.position, 2);
-    sfx.voidOpen(); shake(.45);
-    hud.announce('星', 'Địa Bộc Thiên Tinh', 1.8, 'Chibaku Tensei!');
-    const riseDur = 2.45 * mods.fuseDur, slamDur = .38, totalDur = riseDur + slamDur;
-    let slammed = false;
-    fx.add(core, totalDur, (k, dt, f) => {
+    const skyY = 16.5;
+    const root = new THREE.Group();
+    scene.add(root);
+
+    // Phase 0: Tiny pitch-black singularity orb cupped right between the player's palms in handScene
+    const hOrbGeo = new THREE.SphereGeometry(1.15, 18, 14);
+    const hOrbMat = new THREE.MeshBasicMaterial({ color: 0x010102 });
+    const hHaloGeo = new THREE.RingGeometry(1.22, 1.48, 28);
+    const hHaloMat = new THREE.MeshBasicMaterial({ color: 0xeaf0ff, transparent: true, opacity: .88, side: THREE.DoubleSide, toneMapped: false });
+    const handSing = new THREE.Group();
+    handSing.add(new THREE.Mesh(hOrbGeo, hOrbMat), new THREE.Mesh(hHaloGeo, hHaloMat));
+    handSing.position.set(0, -6.2, -26.5);
+    handScene.add(handSing);
+
+    // Phase 1-3: World-space tiny black hole singularity + thin crisp white/silver lensing halo
+    const singGroup = new THREE.Group();
+    const singGeo = new THREE.SphereGeometry(.42, 20, 16);
+    const singMat = new THREE.MeshBasicMaterial({ color: 0x010102 });
+    const lensGeo = new THREE.RingGeometry(.46, .62, 32);
+    const lensMat = new THREE.MeshBasicMaterial({ color: 0xe8eeff, transparent: true, opacity: .9, side: THREE.DoubleSide, toneMapped: false });
+    const lensMesh = new THREE.Mesh(lensGeo, lensMat);
+    singGroup.add(new THREE.Mesh(singGeo, singMat), lensMesh);
+    const launchFrom = player.pos.clone().addScaledVector(FW, 2.2); launchFrom.y = Math.max(1.8, player.y + 1.5);
+    singGroup.position.copy(launchFrom);
+    singGroup.visible = false;
+    root.add(singGroup);
+
+    // Sculpted natural-rock planetoid core (grows as earth slabs pack onto the black hole)
+    const planet = new THREE.Group();
+    let core = cloneScultaProp('chibaku_core', false);
+    let ownsCore = false;
+    if (!core) { ownsCore = true; core = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4, 1), getEarthMats().chibaku_rock); }
+    planet.add(core);
+    planet.position.set(groundPt.x, skyY, groundPt.z);
+    planet.scale.setScalar(.001);
+    planet.visible = false;
+    root.add(planet);
+
+    // 32 real 3D torn-up earth & rock slabs (natural brown/ochre/basalt — ZERO purple!)
+    const emats = getEarthMats();
+    const slabMats = [emats.chibaku_rock, emats.chibaku_crust, emats.earth_basalt];
+    const rockGeo = new THREE.DodecahedronGeometry(.62, 0);
+    const slabGeo = new THREE.BoxGeometry(1.35, .52, 1.15);
+    const slabs = [];
+    for (let i = 0; i < 32; i++) {
+      const ang = (i / 32) * TAU + rnd(-.18, .18);
+      const dist = rnd(3.2, 15.8);
+      const isSlab = (i % 3 !== 0);
+      const m = new THREE.Mesh(isSlab ? slabGeo : rockGeo, slabMats[i % slabMats.length]);
+      const sc = rnd(.85, 1.75);
+      m.scale.set(sc * rnd(.8, 1.25), sc * rnd(.65, 1.15), sc * rnd(.8, 1.25));
+      m.rotation.set(rnd(TAU), rnd(TAU), rnd(TAU));
+      const sx = clamp(groundPt.x + Math.cos(ang) * dist, -ARENA + 1.5, ARENA - 1.5);
+      const sz = clamp(groundPt.z + Math.sin(ang) * dist, -ARENA + 1.5, ARENA - 1.5);
+      m.position.set(sx, -.8, sz);
+      m.visible = false;
+      root.add(m);
+      // Target local attachment point on the growing rocky planetoid surface
+      const phi = Math.acos(rnd(-.92, .92)), theta = rnd(TAU);
+      const attachDir = V3(Math.sin(phi) * Math.cos(theta), Math.cos(phi), Math.sin(phi) * Math.sin(theta));
+      slabs.push({
+        m, sx, sz, ang, dist,
+        startT: .72 + (i / 32) * 1.48,
+        flyDur: rnd(.58, .88),
+        attachDir, attachR: rnd(2.2, 3.65),
+        spin: V3(rnd(-3.5, 3.5), rnd(-3.5, 3.5), rnd(-3.5, 3.5)),
+        state: 0, // 0=underground, 1=rising, 2=latched to planet, 3=blasted outward
+        vel: V3(),
+      });
+    }
+
+    const w = warp(singGroup.position, .9, 2.2, 1.1, 3.8, 1);
+    const lt = flashLight(singGroup.position, C(.92, .94, 1), 45, 3.6, singGroup.position, 1.5);
+    sfx.voidOpen(); shake(.40);
+    hud.announce('星', 'Địa Bộc Thiên Tinh', 2.0, 'Chibaku Tensei!');
+
+    const palmDur = .44;
+    const ascendEnd = .92;
+    const accreteEnd = 3.05 * mods.fuseDur;
+    const hangEnd = accreteEnd + .16;
+    const slamEnd = hangEnd + .40;
+    const totalDur = slamEnd + 1.35;
+    let launched = false, crackedGround = false, slammed = false;
+    const tmpP = V3();
+
+    fx.add(root, totalDur, (k, dt, f) => {
       const ft = f.t;
-      if (ft < riseDur) {
-        const u = easeOut(ft / riseDur);
-        core.position.y = lerp(3.0, 11.8, u);
-        core.scale.setScalar(lerp(.35, 2.35, u));
-        core.rotation.y += dt * 2.2; core.rotation.x += dt * 1.1;
-        // Pull all enemies and debris up into the floating planetoid!
-        const R = 15.5 * mods.pull;
+      // Phase 0: tiny black hole cupped between palms
+      if (ft < palmDur) {
+        const u = ft / palmDur;
+        handSing.scale.setScalar(.35 + .65 * easeOut(u));
+        handSing.children[1].rotation.z += dt * 5;
+        handSing.position.y = lerp(-6.8, -4.6, u * u);
+      } else if (handSing.parent) {
+        handScene.remove(handSing);
+      }
+
+      // Phase 1: tiny black hole shoots up into the sky
+      if (ft >= palmDur && !launched) {
+        launched = true;
+        singGroup.visible = true;
+        sfx.wind(launchFrom);
+      }
+      if (ft >= palmDur && ft < ascendEnd) {
+        const u = easeOut((ft - palmDur) / (ascendEnd - palmDur));
+        singGroup.position.set(
+          lerp(launchFrom.x, groundPt.x, u),
+          lerp(launchFrom.y, skyY, u),
+          lerp(launchFrom.z, groundPt.z, u)
+        );
+        lensMesh.lookAt(camera.position);
+        lensMesh.rotation.z += dt * 4;
+      }
+
+      // Phase 2: hovering black hole rips 3D earth/rock slabs from ground & builds colossal rocky moon
+      if (ft >= ascendEnd && ft < hangEnd) {
+        if (!crackedGround) {
+          crackedGround = true;
+          decals.add(D_CRACK, groundPt.x, groundPt.z, 14.5, 10, COL.earth, 0);
+          shake(.55);
+        }
+        const accU = clamp((ft - ascendEnd) / (accreteEnd - ascendEnd));
+        singGroup.position.set(groundPt.x, skyY, groundPt.z);
+        lensMesh.lookAt(camera.position);
+        // Once slabs pack in, hide the tiny black hole inside the massive rock shell
+        singGroup.visible = accU < .48;
+        if (accU > .08) {
+          planet.visible = true;
+          planet.position.set(groundPt.x, skyY, groundPt.z);
+          planet.scale.setScalar(lerp(.12, 2.55, easeOut((accU - .08) / .92)));
+          core.rotation.y += dt * 1.1; core.rotation.x += dt * .45;
+        }
+        // Pull enemies off the ground toward the sky planetoid
+        const R = 17.5 * mods.pull;
         for (const e of yok) {
           if (e.dead || (e.isPvp && e.isAlly)) continue;
-          const dx = core.position.x - e.pos.x, dz = core.position.z - e.pos.z, dy = core.position.y - (e.y || 0);
+          const dx = groundPt.x - e.pos.x, dz = groundPt.z - e.pos.z, dy = skyY - (e.y || 0);
           const d = Math.hypot(dx, dy, dz);
-          if (d < R && d > .3) {
-            const q = (1 - d / R) * 42 * dt / e.K.mass;
-            if (e.isPvp) { pvp.pushOppForce(dx / d * q * 1.5, dz / d * q * 1.5, Math.min(8, dy * .6), 'pull', e.pvpSlot); }
-            else { e.imp.x += dx / d * q; e.imp.z += dz / d * q; e.vy = clamp(dy * 2.6, -2, 10); e.air = true; e.stun = Math.max(e.stun, .3); }
+          if (d < R && d > .4) {
+            const q = (1 - d / R) * 46 * dt / e.K.mass;
+            if (e.isPvp) { pvp.pushOppForce(dx / d * q * 1.5, dz / d * q * 1.5, Math.min(9, dy * .65), 'pull', e.pvpSlot); }
+            else { e.imp.x += dx / d * q; e.imp.z += dz / d * q; e.vy = clamp(dy * 2.5, -2, 11); e.air = true; e.stun = Math.max(e.stun, .35); }
           }
         }
-        if (Math.random() < .75) {
-          const rx = groundPt.x + rnd(-10, 10), rz = groundPt.z + rnd(-10, 10);
-          PT.add(rx, .2, rz, core.position.x, core.position.y, core.position.z, .55, .28, .12, P_SHARD, COL.earth, 1.4, COL.purpleHot, 3.5, 1, { turb: -.6 });
+        // Update 32 torn-up 3D earth/rock slabs ripping from the ground into the planetoid
+        for (const s of slabs) {
+          if (s.state === 0 && ft >= s.startT) {
+            s.state = 1; s.m.visible = true;
+            burst(5, V3(s.sx, .35, s.sz), { t: P_SMOKE, a: C(.50, .40, .28), ka: .9, b: C(.24, .19, .14), kb: .5, add: .05, s0: .55, s1: 1.35, e: 2.2, v0: 1.5, v1: 5.5, g: -1.8, l0: .45, l1: .85 });
+          }
+          if (s.state === 1) {
+            const su = clamp((ft - s.startT) / s.flyDur);
+            const curve = su * su;
+            const swirlA = s.ang + su * 1.4;
+            const curR = lerp(s.dist, s.attachR * clamp(accU + .35, .4, 1.15), curve);
+            const px = groundPt.x + Math.cos(swirlA) * curR;
+            const pz = groundPt.z + Math.sin(swirlA) * curR;
+            const py = lerp(-.2, skyY + s.attachDir.y * s.attachR * .85, Math.pow(su, 1.45));
+            s.m.position.set(px, py, pz);
+            s.m.rotation.x += s.spin.x * dt; s.m.rotation.y += s.spin.y * dt; s.m.rotation.z += s.spin.z * dt;
+            if (su >= 1) { s.state = 2; }
+          } else if (s.state === 2) {
+            const pScale = lerp(.42, 1.08, accU);
+            tmpP.copy(s.attachDir).applyEuler(core.rotation).multiplyScalar(s.attachR * pScale);
+            s.m.position.set(groundPt.x + tmpP.x, skyY + tmpP.y, groundPt.z + tmpP.z);
+            s.m.rotation.y += dt * 1.1;
+          }
         }
-      } else {
-        const u = clamp((ft - riseDur) / slamDur);
-        core.position.y = lerp(11.8, 1.4, u * u);
-        core.rotation.x += dt * 8;
-        if (u >= .92 && !slammed) {
-          slammed = true;
-          w.dead = true; if (lt) lt.life = 0;
-          const impP = V3(groundPt.x, .8, groundPt.z);
-          decals.add(D_CRACK, groundPt.x, groundPt.z, 13.5, 9, COL.purple, 0);
-          burst(44, impP, { t: P_SMOKE, a: COL.earth, ka: 1.8, b: COL.purple, kb: 1.2, add: .3, s0: 1.4, s1: 3.4, e: 6.5, v0: 8, v1: 28, g: 5, l0: .65, l1: 1.35 });
-          debris.add(38, impP, 16, 18, .42, C(.36, .28, .22));
-          blast(impP, 13.0, 112, { fuse: true, knock: 20, lift: 6.5, stun: 1.2, guardDmg: 95, col: COL.purple });
-          impactFrame(impP, COL.purple, .14); hitStop(.09); shake(1.1); sfx.shatter(impP); feel.fov = 16;
+        // Earthy dust & gravel updraft streaks
+        if (Math.random() < .82) {
+          const rx = groundPt.x + rnd(-13, 13), rz = groundPt.z + rnd(-13, 13);
+          PT.add(rx, .25, rz, (groundPt.x - rx) * 1.15, rnd(8, 16), (groundPt.z - rz) * 1.15, .65, .36, .18, P_SMOKE, C(.52, .42, .30), 1.0, C(.28, .22, .16), .7, .05, { drag: .6 });
         }
       }
-    }, () => { w.dead = true; if (lt) lt.life = 0; disposeScultaClone(core, true); });
+
+      // Phase 3: Colossal rocky planetoid plummets straight into the ground
+      if (ft >= hangEnd && ft < slamEnd) {
+        const u = clamp((ft - hangEnd) / (slamEnd - hangEnd));
+        const curY = lerp(skyY, 2.2, u * u * u);
+        planet.position.y = curY;
+        core.rotation.x += dt * 5.5;
+        for (const s of slabs) {
+          if (s.state >= 1 && s.state <= 2) {
+            tmpP.copy(s.attachDir).applyEuler(core.rotation).multiplyScalar(s.attachR * 1.08);
+            s.m.position.set(groundPt.x + tmpP.x, curY + tmpP.y, groundPt.z + tmpP.z);
+          }
+        }
+        if (Math.random() < .85) {
+          PT.add(groundPt.x + rnd(-3.5, 3.5), curY - 2.5, groundPt.z + rnd(-3.5, 3.5), rnd(-2, 2), rnd(4, 10), rnd(-2, 2), .35, 1.2, 2.8, P_SMOKE, C(.55, .44, .30), .9, C(.25, .20, .15), .4, .05);
+        }
+      }
+
+      // Phase 4: Cataclysmic ground impact — shatter planetoid & blast 3D rocks outward in all directions!
+      if (ft >= slamEnd - .03 && !slammed) {
+        slammed = true;
+        w.dead = true; if (lt) lt.life = 0;
+        singGroup.visible = false;
+        planet.visible = false;
+        const impP = V3(groundPt.x, .8, groundPt.z);
+        decals.add(D_CRACK, groundPt.x, groundPt.z, 18.0, 12, COL.earth, 0);
+        decals.add(D_SHOCK, groundPt.x, groundPt.z, 22.0, .65, COL.earthHot, 2.2);
+        burst(64, impP, { t: P_SMOKE, a: C(.58, .48, .34), ka: 1.3, b: C(.26, .21, .16), kb: .8, add: .08, s0: 2.0, s1: 5.0, e: 9.0, v0: 10, v1: 34, g: 4, l0: .85, l1: 1.7 });
+        debris.add(55, impP, 22, 22, .48, C(.38, .30, .22));
+        blast(impP, 16.0, 128, { fuse: true, knock: 26, lift: 7.5, stun: 1.4, guardDmg: 100, col: COL.earth });
+        flashLight(impP, COL.earthHot, 150, .55);
+        impactFrame(impP, COL.earth, .12); hitStop(.09); shake(1.35); sfx.shatter(impP); feel.fov = 18;
+        // Launch all 32 giant 3D rock slabs radially outward across the arena
+        for (const s of slabs) {
+          s.state = 3; s.m.visible = true;
+          const outA = rnd(TAU), spd = rnd(14, 32);
+          s.m.position.set(groundPt.x + Math.cos(outA) * rnd(.8, 3.2), rnd(1.0, 3.8), groundPt.z + Math.sin(outA) * rnd(.8, 3.2));
+          s.vel.set(Math.cos(outA) * spd, rnd(7, 19), Math.sin(outA) * spd);
+          s.spin.set(rnd(-8, 8), rnd(-8, 8), rnd(-8, 8));
+        }
+      }
+      if (slammed) {
+        const fade = clamp((ft - slamEnd) / (totalDur - slamEnd));
+        for (const s of slabs) {
+          if (s.state !== 3) continue;
+          s.vel.y -= 26 * dt;
+          s.m.position.addScaledVector(s.vel, dt);
+          if (s.m.position.y < .45) {
+            s.m.position.y = .45;
+            s.vel.y = Math.abs(s.vel.y) * .32;
+            s.vel.x *= .68; s.vel.z *= .68;
+          }
+          s.m.rotation.x += s.spin.x * dt; s.m.rotation.y += s.spin.y * dt; s.m.rotation.z += s.spin.z * dt;
+          if (fade > .68) s.m.scale.multiplyScalar(Math.max(0, 1 - dt * 2.8));
+        }
+      }
+    }, () => {
+      w.dead = true; if (lt) lt.life = 0;
+      if (handSing.parent) handScene.remove(handSing);
+      hOrbGeo.dispose(); hOrbMat.dispose(); hHaloGeo.dispose(); hHaloMat.dispose();
+      singGeo.dispose(); singMat.dispose(); lensGeo.dispose(); lensMat.dispose();
+      rockGeo.dispose(); slabGeo.dispose();
+      disposeScultaClone(core, ownsCore);
+    });
   },
-  '6-7'() {                       // Phản Trọng Lực Hệ Thống (Anti-Gravity System — Kenjaku JJK)
-    hands.play([['earth', .10, 1, 0], ['red', .10, 1, 0], ['slam', .14, 1, 0]]);
+  '6-7'() {                       // Phản Trọng Lực Hệ Thống (Anti-Gravity System — Kenjaku JJK 3D Gravity Field)
+    hands.play([['earth', .12, 1, 0], ['hold', .22], ['antiGravPress', .14, 1, 0], ['hold', .48]]);
+    hands.kick = .95;
     const dur = 3.2 * mods.fuseDur * (mods.earthDur || 1), R = 10.5;
     const cen = V3(player.pos.x, .15, player.pos.z);
-    const ringM = new THREE.Mesh(
-      new THREE.RingGeometry(R - .55, R, 48),
-      new THREE.MeshBasicMaterial({ color: 0xff2848, transparent: true, opacity: .85, side: THREE.DoubleSide, toneMapped: false })
-    );
-    ringM.rotation.x = -Math.PI / 2; ringM.position.copy(cen);
-    const fillM = new THREE.Mesh(
-      new THREE.CircleGeometry(R, 40),
-      new THREE.MeshBasicMaterial({ color: 0x260612, transparent: true, opacity: .34, side: THREE.DoubleSide })
-    );
-    fillM.rotation.x = -Math.PI / 2; fillM.position.set(cen.x, .10, cen.z);
-    const g = new THREE.Group(); g.add(ringM, fillM); scene.add(g);
+    const g = new THREE.Group();
+    const ringGeo = new THREE.RingGeometry(R - .55, R, 56);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xff2244, transparent: true, opacity: .88, side: THREE.DoubleSide, toneMapped: false });
+    const ringM = new THREE.Mesh(ringGeo, ringMat); ringM.rotation.x = -Math.PI / 2; ringM.position.y = .15;
+    const innerGeo = new THREE.RingGeometry(R * .62 - .22, R * .62, 48);
+    const innerM = new THREE.Mesh(innerGeo, ringMat); innerM.rotation.x = -Math.PI / 2; innerM.position.y = .14;
+    const fillGeo = new THREE.CircleGeometry(R, 44);
+    const fillMat = new THREE.MeshBasicMaterial({ color: 0x1e040c, transparent: true, opacity: .32, side: THREE.DoubleSide });
+    const fillM = new THREE.Mesh(fillGeo, fillMat); fillM.rotation.x = -Math.PI / 2; fillM.position.y = .10;
+    // 8 downward-crushing 3D gravity pressure ribbons + levitating/slamming floor rubble chunks
+    const ribGeo = new THREE.CylinderGeometry(.06, .22, 6.2, 6, 1, true);
+    const ribMat = new THREE.MeshBasicMaterial({ color: 0xff2848, transparent: true, opacity: .45, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+    const ribs = [];
+    const rubGeo = new THREE.DodecahedronGeometry(.30, 0);
+    const rubMat = getEarthMats().earth_dark;
+    const rubbles = [];
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU;
+      const rb = new THREE.Mesh(ribGeo, ribMat);
+      rb.position.set(Math.cos(a) * R * .82, 3.2, Math.sin(a) * R * .82);
+      g.add(rb); ribs.push({ m: rb, a });
+      const ch = new THREE.Mesh(rubGeo, rubMat);
+      ch.position.set(Math.cos(a + .35) * rnd(3.2, R * .85), .3, Math.sin(a + .35) * rnd(3.2, R * .85));
+      g.add(ch); rubbles.push({ m: ch, phase: rnd(TAU) });
+    }
+    g.add(ringM, innerM, fillM);
+    g.position.set(cen.x, 0, cen.z);
+    scene.add(g);
     decals.add(D_CRACK, cen.x, cen.z, R * 1.05, dur + 2, COL.red, 0);
+    decals.add(D_SEAL, cen.x, cen.z, R * 1.85, dur, COL.red, 1.4);
     sfx.voidOpen(); shake(.65); feel.fov = Math.max(feel.fov, 10);
     hud.announce('重', 'Phản Trọng Lực Hệ Thống', 1.6, 'Đè bẹp mọi mục tiêu & phá Thủ tức thì!');
     let tick = 0;
     fx.add(g, dur, (k, dt) => {
-      g.position.set(player.pos.x - cen.x, 0, player.pos.z - cen.z);
+      g.position.set(player.pos.x, 0, player.pos.z);
       const curC = V3(player.pos.x, .2, player.pos.z);
-      const pulse = 1 + .04 * Math.sin(G.uReal.value * 18);
+      const t = G.uReal.value;
+      const pulse = 1 + .035 * Math.sin(t * 18);
       ringM.scale.setScalar(pulse);
-      // Crush all hostile projectiles straight into the ground
+      innerM.rotation.z += dt * 1.6;
+      for (const rb of ribs) {
+        const drop = (t * 2.8 + rb.a) % 1;
+        rb.m.position.y = lerp(5.4, 1.0, drop * drop);
+        rb.m.scale.y = .65 + .55 * (1 - drop);
+      }
+      for (const ch of rubbles) {
+        const cyc = (t * 1.8 + ch.phase) % 1;
+        ch.m.position.y = cyc < .65 ? lerp(.25, 1.35, cyc / .65) : lerp(1.35, .18, ((cyc - .65) / .35) ** 2);
+        ch.m.rotation.x += dt * 2.4; ch.m.rotation.z += dt * 1.8;
+      }
       for (const o of orbs) if (!o.dead && !o.back && Math.hypot(o.p.x - curC.x, o.p.z - curC.z) < R) { o.v.y = -32; if (o.p.y < .4) o.dead = true; }
       if (Math.random() < .7) PT.add(curC.x + rnd(-R * .8, R * .8), rnd(3.5, 6.5), curC.z + rnd(-R * .8, R * .8), 0, -18, 0, .35, .10, .02, P_SPARK, COL.redHot, 5, COL.ink, 1, 1, { st: .4 });
       if ((tick -= dt) <= 0) {
@@ -4591,7 +5165,7 @@ const FUSE = {
           hurt(e, 24, { fuse: true, stun: .45, slow: 1.8, guardDmg: 65, col: COL.red, quiet: tick > 0 });
         }
       }
-    }, () => { ringM.geometry.dispose(); ringM.material.dispose(); fillM.geometry.dispose(); fillM.material.dispose(); });
+    }, () => { ringGeo.dispose(); innerGeo.dispose(); fillGeo.dispose(); ribGeo.dispose(); rubGeo.dispose(); ringMat.dispose(); fillMat.dispose(); ribMat.dispose(); });
   },
 };
 
