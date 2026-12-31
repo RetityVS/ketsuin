@@ -4628,9 +4628,9 @@ function resize(force) {
   post.snap = rtTex(w >> 1, h >> 1, hf, { ...c, generateMipmaps: false, minFilter: THREE.LinearFilter });
   post.ray = post.ray || rtTex(320, 180, hf, { ...c, generateMipmaps: false, minFilter: THREE.LinearFilter });
   PU.uRes.value.set(w, h); PU.uAsp.value = W / H; PU.tS.value = post.snap.texture;
-  camera.aspect = W / H; camera.userData.fov = W < H ? 84 : 70; handCam.aspect = W / H;
-  // keep both hands in frame on a tall phone screen
-  handCam.fov = W < H ? clamp(2 * Math.atan(Math.tan(23 * D2R) / (W / H)) / D2R, 46, 72) : 50; handCam.updateProjectionMatrix(); camera.updateProjectionMatrix();
+  camera.aspect = W / H; camera.userData.fov = W < H ? Math.max(88, opts.fov || 88) : (opts.fov || 88); handCam.aspect = W / H;
+  // keep both hands in frame on a tall phone screen, wider on desktop so melee never crowds the center
+  handCam.fov = W < H ? clamp(2 * Math.atan(Math.tan(26 * D2R) / (W / H)) / D2R, 52, 76) : 64; handCam.updateProjectionMatrix(); camera.updateProjectionMatrix();
 }
 const _sun = V3();
 const _bloomW = [0, .55, .75, .9, 1, 1];
@@ -4991,7 +4991,7 @@ const sfx = (() => {
    Game: input, spirits' minds, waves, fortunes, HUD, main loop
    ============================================================ */
 const game = { mode: 'load', wave: 0, kills: 0, left: 0, queue: [], qt: 0, best: 0, time: 0, endless: false, boss: null, won: false, hint: 0 };
-const opts = { sens: 1, flashes: !calm, sound: true, vol: .8, bgmVol: .55, sfxVol: 1, invert: false, gfx: _savedGfx, showPerf: true };
+const opts = { sens: 1, fov: 88, flashes: !calm, sound: true, vol: .8, bgmVol: .55, sfxVol: 1, invert: false, gfx: _savedGfx, showPerf: true };
 try { Object.assign(opts, JSON.parse(localStorage.getItem('ketsuin.opts') || '{}')); game.best = +localStorage.getItem('ketsuin.best') || 0; } catch {}
 const saveOpts = () => { try { localStorage.setItem('ketsuin.opts', JSON.stringify(opts)); } catch {} };
 const SAVE_KEY = 'ketsuin.save';
@@ -5219,23 +5219,24 @@ function divergentFx(p) {
   warp(p, .16, 2.6, .85, .22);
 }
 function meleeSlashFx(origin, fwd, style) {
-  const p = origin.clone().addScaledVector(fwd, 1.35);
+  const p = origin.clone().addScaledVector(fwd, 2.25); p.y -= .24;
   if (style === 'palm') {
     const sh = mesh('sph', fx.mat('shell'), p);
     sh.material.uniforms.uCol.value.copy(COL.white);
-    fx.add(sh, .20, k => { sh.position.addScaledVector(fwd, .09); sh.scale.setScalar(.25 + 1.45 * easeOut(k)); sh.material.uniforms.uK.value = 3.6 * (1 - k) ** 1.5; });
+    fx.add(sh, .16, k => { sh.position.addScaledVector(fwd, .08); sh.scale.setScalar(.18 + .95 * easeOut(k)); sh.material.uniforms.uK.value = 1.9 * (1 - k) ** 1.6; });
     return;
   }
-  const m = mesh('cres', fx.mat('cres'), p, style === 'heavy' ? 1.55 : style === 'upper' ? 1.35 : 1.15);
+  const baseS = style === 'heavy' ? 1.02 : style === 'upper' ? .92 : .76;
+  const m = mesh('cres', fx.mat('cres'), p, baseS);
   m.material.uniforms.uCol.value.copy(style === 'heavy' ? COL.hot : COL.white);
   m.lookAt(p.clone().add(fwd));
-  const roll = style === 'jab' ? -.32 : style === 'hook' ? .26 : style === 'sideL' ? -.15 : style === 'sideR' ? .15 : style === 'upper' ? Math.PI * .5 : -.12;
+  const roll = style === 'jab' ? -.30 : style === 'hook' ? .26 : style === 'sideL' ? -.15 : style === 'sideR' ? .15 : style === 'upper' ? Math.PI * .5 : -.12;
   m.rotateZ(roll);
   const startPos = p.clone();
-  fx.add(m, .16, k => {
-    m.position.copy(startPos).addScaledVector(fwd, k * (style === 'heavy' ? 2.4 : 1.7));
-    m.scale.setScalar((style === 'heavy' ? 1.55 : 1.15) * (.85 + .45 * k));
-    m.material.uniforms.uK.value = (style === 'heavy' ? 4.2 : 2.8) * (1 - k);
+  fx.add(m, .13, k => {
+    m.position.copy(startPos).addScaledVector(fwd, k * (style === 'heavy' ? 1.9 : 1.35));
+    m.scale.setScalar(baseS * (.85 + .35 * k));
+    m.material.uniforms.uK.value = (style === 'heavy' ? 2.2 : 1.45) * (1 - k);
   });
 }
 const bfWin = { on: false, t: 0, dur: .26, sweetMin: .05, sweetMax: .24, targets: null, pos: null, fwd: null, dmg: 0, knock: 0, lift: 0, stun: 0 };
@@ -5296,10 +5297,10 @@ function resolveBlackFlash(perfect) {
       if (hitAny) {
         player.ki = Math.min(mods.ki, player.ki + 12);
         player.realm = Math.min(100, player.realm + (realm.on ? 0 : 4 * mods.realm));
-        hitStop(.045);
-        shake(.28);
+        hitStop(.04);
+        shake(.18);
         sfx.hit(pos, true);
-        hud.announce('逕庭拳', 'Kính Đình Quyền', .95, '+12 Chú Lực · Liên Hoàn');
+        hud.hint('逕庭拳 · Kính Đình Quyền (+12 Chú Lực · Liên Hoàn)', 1.5);
       }
     });
   }
@@ -5323,13 +5324,13 @@ function stepBlackFlashWin(dt) {
   if (bfWin.t >= bfWin.dur) resolveBlackFlash(false);
 }
 const MELEE_MOVES = {
-  0: { pose: 'slashA', style: 'jab',   cd: .23, dmg: 20, ki: 6,  knock: 3.2, lift: 0,   stun: .10, range: 3.8, roll: -.04, swing: { dur: .20, ax: -7, ay: -2, az: 3,  bx: 4,   by: 1,  bz: -14, rx: -.08, ry: .16, rz: -.24, brx: .06, bry: -.18, brz: .14 } },
-  1: { pose: 'slashB', style: 'hook',  cd: .24, dmg: 24, ki: 7,  knock: 4.4, lift: 0,   stun: .12, range: 3.9, roll:  .045, swing: { dur: .21, ax: 11, ay: -1, az: 2,  bx: -11, by: 1,  bz: -12, rx: -.05, ry: -.34, rz: .28, brx: .05, bry: .42,  brz: -.24 } },
-  2: { pose: 'push',   style: 'palm',  cd: .26, dmg: 28, ki: 8,  knock: 7.5, lift: .8,  stun: .24, range: 4.1, roll:  .02, swing: { dur: .22, ax: 0,  ay: -3, az: 6,  bx: 0,   by: 2,  bz: -17, rx: -.20, ry: 0,    rz: 0,   brx: .22, bry: 0,    brz: 0 } },
-  3: { pose: 'crush',  style: 'heavy', cd: .44, dmg: 44, ki: 10, knock: 12,  lift: 2.6, stun: .45, range: 4.3, roll:  .06, finisher: true, swing: { dur: .28, ax: 5, ay: -3, az: 8, bx: -3, by: 2, bz: -20, rx: -.24, ry: -.18, rz: .22, brx: .20, bry: .14, brz: -.28 } },
-  sideL: { pose: 'slashB', style: 'sideL', cd: .28, dmg: 26, ki: 8, knock: 5.5, lift: 0, stun: .18, range: 4.0, roll: -.07, side: -1, swing: { dur: .22, ax: 12, ay: -2, az: 2, bx: -13, by: 1, bz: -13, rx: -.06, ry: -.35, rz: .25, brx: .08, bry: .45, brz: -.26 } },
-  sideR: { pose: 'slashA', style: 'sideR', cd: .28, dmg: 26, ki: 8, knock: 5.5, lift: 0, stun: .18, range: 4.0, roll:  .07, side:  1, swing: { dur: .22, ax: -12, ay: -2, az: 2, bx: 13, by: 1, bz: -13, rx: -.06, ry: .35, rz: -.25, brx: .08, bry: -.45, brz: .26 } },
-  upper: { pose: 'raise',  style: 'upper', cd: .36, dmg: 32, ki: 9, knock: 5.5, lift: 7.4, stun: .45, range: 4.1, roll: -.03, launcher: true, swing: { dur: .25, ax: 2, ay: -12, az: 4, bx: -1, by: 11, bz: -13, rx: -.46, ry: -.10, rz: .12, brx: .55, bry: .08, brz: -.10 } },
+  0: { pose: 'slashA', style: 'jab',   cd: .23, dmg: 20, ki: 6,  knock: 3.2, lift: 0,   stun: .10, range: 4.0, roll: -.02,  swing: { dur: .18, ax: -4, ay: -2, az: 0,  bx: 2,  by: -1, bz: -8,  rx: -.04, ry: .10, rz: -.14, brx: .04, bry: -.12, brz: .08 } },
+  1: { pose: 'slashB', style: 'hook',  cd: .24, dmg: 24, ki: 7,  knock: 4.4, lift: 0,   stun: .12, range: 4.1, roll:  .025, swing: { dur: .19, ax: 6,  ay: -2, az: 0,  bx: -6, by: -1, bz: -7,  rx: -.03, ry: -.20, rz: .16, brx: .03, bry: .24,  brz: -.14 } },
+  2: { pose: 'push',   style: 'palm',  cd: .26, dmg: 28, ki: 8,  knock: 7.5, lift: .8,  stun: .24, range: 4.3, roll:  .01,  swing: { dur: .20, ax: 0,  ay: -3, az: 1,  bx: 0,  by: 0,  bz: -10, rx: -.10, ry: 0,    rz: 0,   brx: .12, bry: 0,    brz: 0 } },
+  3: { pose: 'crush',  style: 'heavy', cd: .44, dmg: 44, ki: 10, knock: 12,  lift: 2.6, stun: .45, range: 4.5, roll:  .03,  finisher: true, swing: { dur: .24, ax: 3, ay: -3, az: 2, bx: -2, by: 0, bz: -12, rx: -.12, ry: -.10, rz: .12, brx: .12, bry: .08, brz: -.16 } },
+  sideL: { pose: 'slashB', style: 'sideL', cd: .28, dmg: 26, ki: 8, knock: 5.5, lift: 0, stun: .18, range: 4.2, roll: -.035, side: -1, swing: { dur: .20, ax: 6,  ay: -2, az: 0, bx: -7, by: -1, bz: -8, rx: -.04, ry: -.20, rz: .14, brx: .04, bry: .26,  brz: -.15 } },
+  sideR: { pose: 'slashA', style: 'sideR', cd: .28, dmg: 26, ki: 8, knock: 5.5, lift: 0, stun: .18, range: 4.2, roll:  .035, side:  1, swing: { dur: .20, ax: -6, ay: -2, az: 0, bx: 7,  by: -1, bz: -8, rx: -.04, ry: .20,  rz: -.14, brx: .04, bry: -.26, brz: .15 } },
+  upper: { pose: 'raise',  style: 'upper', cd: .36, dmg: 32, ki: 9, knock: 5.5, lift: 7.4, stun: .45, range: 4.3, roll: -.015, launcher: true, swing: { dur: .22, ax: 1, ay: -7, az: 0, bx: 0, by: 5, bz: -8, rx: -.25, ry: -.05, rz: .06, brx: .30, bry: .04, brz: -.05 } },
 };
 function doMelee() {
   if (bfWin.on) { tryBlackFlashConfirm(); return; }
@@ -5349,10 +5350,10 @@ function doMelee() {
   player.meleeResetT = 1.2;
   hands.go(M.pose, M.finisher ? .09 : .07, 1);
   hands.swing(M.swing);
-  hands.kick = M.finisher ? 1.4 : .8;
-  hands.energy = inZone ? 2.4 : 1.5;
+  hands.kick = M.finisher ? .85 : .45;
+  hands.energy = inZone ? 2.1 : 1.35;
   feel.roll = M.roll;
-  feel.fov = Math.max(feel.fov, M.finisher ? 7 : M.launcher ? 5.5 : 3.2);
+  feel.fov = Math.max(feel.fov, M.finisher ? 3.5 : M.launcher ? 2.5 : 1.4);
   sfx.punch(M.finisher || M.launcher ? 2 : 0);
 
   const fwd = V3(FW.x, 0, FW.z).normalize();
@@ -5360,20 +5361,20 @@ function doMelee() {
 
   // Directional sidestep impulse for A/D hooks
   if (M.side && player.rooted <= 0) {
-    player.imp.x += RT.x * M.side * 10.5;
-    player.imp.z += RT.z * M.side * 10.5;
+    player.imp.x += RT.x * M.side * 9.5;
+    player.imp.z += RT.z * M.side * 9.5;
     player.inv = Math.max(player.inv, .14);
   }
 
-  // Mini-lunge toward closest forward target in close-mid range
+  // Mini-lunge toward closest forward target only when beyond comfortable fighting spacing
   const o = camera.position;
-  let lungeTarget = null, bestD = 7.4;
+  let lungeTarget = null, bestD = 7.6;
   for (const e of yok) {
     if (e.dead || (e.isPvp && e.isAlly)) continue;
     const c = e.center(_p);
     const dx = c.x - o.x, dy = c.y - o.y, dz = c.z - o.z;
     const d = Math.hypot(dx, dy, dz);
-    if (d < bestD && d > 1.7) {
+    if (d < bestD && d > 2.9 + (e.r || .5)) {
       const dot = (dx * FW.x + dy * FW.y + dz * FW.z) / d;
       if (dot > .56) { bestD = d; lungeTarget = e; }
     }
@@ -5381,7 +5382,7 @@ function doMelee() {
   if (lungeTarget && player.rooted <= 0) {
     const dx = lungeTarget.pos.x - player.pos.x, dz = lungeTarget.pos.z - player.pos.z;
     const L = Math.hypot(dx, dz) || 1;
-    const sp = M.finisher ? 12 : M.launcher ? 9.5 : 8.5;
+    const sp = M.finisher ? 9.5 : M.launcher ? 7.5 : 6.8;
     player.imp.x += (dx / L) * sp;
     player.imp.z += (dz / L) * sp;
   }
@@ -5403,17 +5404,11 @@ function doMelee() {
   let didBF = false;
   if (targets.length) {
     const leadPos = targets[0].p;
-    // Cut flash on target
-    const cut = mesh('plane', fx.mat('cut'), leadPos.clone());
-    faceCam(cut); cut.rotateZ(rnd(-.9, .9)); cut.scale.set(1.3, 1.3, 1);
-    cut.material.uniforms.uCol.value.copy(COL.white);
-    fx.add(cut, .14, k => { cut.material.uniforms.uK.value = 3.2 * (1 - k); });
-
     if (M.finisher) {
       // Finisher Nhịp 1 (physical impact) + opens 0.26s Active Black Flash Timing Ring!
-      hitStop(.035);
-      shake(.22);
-      burst(10, leadPos, { t: P_SPARK, a: COL.white, ka: 8, b: COL.gold, kb: 2, s0: .03, s1: .09, e: .01, v0: 4, v1: 12, st: .35, l0: .14, l1: .32 });
+      hitStop(.03);
+      shake(.14);
+      burst(8, leadPos, { t: P_SPARK, a: COL.white, ka: 7, b: COL.gold, kb: 2, s0: .03, s1: .08, e: .01, v0: 4, v1: 11, st: .35, l0: .14, l1: .28 });
       for (const h of targets) {
         hurt(h.e, M.dmg * .55 * (inZone ? 1.2 : 1), {
           melee: true, col: COL.white, dir: fwd, knock: M.knock * .35, lift: 0, stun: .28,
@@ -5436,11 +5431,11 @@ function doMelee() {
     player.realm = Math.min(100, player.realm + (realm.on ? 0 : 2.8 * mods.realm));
     if (M.launcher) {
       player.chainWinT = 1.25;
-      hud.announce('昇', 'Hất Tung · Liên Hoàn', .85);
+      hud.hint('昇 · Hất Tung (Liên Hoàn: Xả Nhẫn Thuật +25%)', 1.4);
     }
-    hitStop(M.launcher ? .05 : .026);
-    shake(M.launcher ? .24 : .11);
-    burst(M.launcher ? 12 : 6, leadPos, { t: P_SPARK, a: COL.white, ka: 7, b: COL.gold, kb: 2, s0: .03, s1: .08, e: .01, v0: 3, v1: 11, st: .35, l0: .14, l1: .32 });
+    hitStop(M.launcher ? .04 : .02);
+    shake(M.launcher ? .14 : .06);
+    burst(M.launcher ? 10 : 5, leadPos, { t: P_SPARK, a: COL.white, ka: 6, b: COL.gold, kb: 2, s0: .03, s1: .07, e: .01, v0: 3, v1: 10, st: .35, l0: .14, l1: .28 });
     for (const h of targets) {
       hurt(h.e, M.dmg * (inZone ? 1.2 : 1), {
         melee: true, col: COL.white, dir: fwd, knock: M.knock, lift: M.lift, stun: M.stun,
@@ -5465,15 +5460,16 @@ function dash() {
       if (mods.dashDr > 0) player.dashDrT = 2.0;
       burst(14, V3(player.pos.x, 1.0, player.pos.z), { t: P_SMOKE, a: COL.white, ka: 1.4, b: COL.dust, kb: .6, add: .2, s0: .35, s1: .75, e: 1.4, v0: 1, v1: 4, l0: .3, l1: .6 });
       const nx = dx / dist, nz = dz / dist;
-      const dest = V3(ct.pos.x - nx * 2.1, 0, ct.pos.z - nz * 2.1);
+      const stopDist = 2.8 + (ct.r || .5);
+      const dest = V3(ct.pos.x - nx * stopDist, 0, ct.pos.z - nz * stopDist);
       clampArena(dest); resolveColliders(dest, .42);
       player.pos.x = dest.x; player.pos.z = dest.z;
       player.yaw = Math.atan2(-nx, -nz);
       player.dd = V3(nx, 0, nz);
-      feel.fov = Math.max(feel.fov, 14); feel.lines = Math.max(feel.lines, .9); feel.blur = .65;
+      feel.fov = Math.max(feel.fov, 8); feel.lines = Math.max(feel.lines, .6); feel.blur = .35;
       sfx.dash();
-      burst(10, V3(player.pos.x, 1.0, player.pos.z), { t: P_SPARK, a: COL.white, ka: 7, b: COL.bolt, kb: 2, s0: .03, s1: .08, e: .01, v0: 3, v1: 10, st: .35, l0: .16, l1: .35 });
-      hud.announce('瞬', 'Thuấn Bộ Truy Kích', .85);
+      burst(8, V3(player.pos.x, 1.0, player.pos.z), { t: P_SPARK, a: COL.white, ka: 6, b: COL.bolt, kb: 2, s0: .03, s1: .07, e: .01, v0: 3, v1: 9, st: .35, l0: .14, l1: .28 });
+      hud.hint('瞬 · Thuấn Bộ Truy Kích', 1.2);
       return;
     }
   }
@@ -5530,7 +5526,7 @@ function bindInput() {
   const born = performance.now(); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (performance.now() - born > 2e4) location.reload(); });
   document.addEventListener('gesturestart', e => e.preventDefault()); addEventListener('resize', () => resize());
   el('play').onclick = begin; el('pvpbtn').onclick = () => pvp.openLobby(); el('cont').onclick = continueRun; el('over-load').onclick = continueRun; el('savebtn').onclick = () => { if (saveRun(game.wave, true)) { sfx.ui(); el('savemsg').textContent = `Saved · Wave ${game.wave}`; } else { el('savemsg').textContent = 'Cannot save right now'; } }; el('resume').onclick = resume; el('pausebtn').onclick = pause; el('quit').onclick = toTitle; el('again').onclick = begin; el('go-title').onclick = toTitle; el('endless').onclick = () => { game.endless = true; show(null); game.mode = 'play'; lockPointer(); after(.6, fortunes); };
-  const syncOptVal = k => { const v = document.querySelector(`[data-val="${k}"]`); if (v) v.textContent = Math.round((opts[k] ?? 0) * 100) + '%'; };
+  const syncOptVal = k => { const v = document.querySelector(`[data-val="${k}"]`); if (v) v.textContent = k === 'fov' ? `${Math.round(opts[k] ?? 88)}°` : Math.round((opts[k] ?? 0) * 100) + '%'; };
   for (const b of document.querySelectorAll('[data-opt]')) { const k = b.dataset.opt; const draw = () => { if (b.type === 'range' || b.tagName === 'SELECT') b.value = opts[k]; else b.checked = opts[k]; syncOptVal(k); }; draw(); const ev = b.tagName === 'SELECT' ? 'change' : 'input'; b.addEventListener(ev, () => { opts[k] = b.type === 'range' ? +b.value : b.tagName === 'SELECT' ? b.value : b.checked; document.querySelectorAll(`[data-opt="${k}"]`).forEach(o => { if (o !== b) { o.value = b.value; o.checked = b.checked; } }); syncOptVal(k); applyOpts(); saveOpts(); }); }
 }
 function setSound(v) { opts.sound = v; document.querySelectorAll('[data-opt="sound"]').forEach(b => b.checked = v); applyOpts(); saveOpts(); }
@@ -5545,7 +5541,7 @@ function applyGfxPreset(name) {
   renderer.shadowMap.needsUpdate = true;
   _appliedGfx = name;
 }
-function applyOpts() { feel.flashes = opts.flashes; snd.on = opts.sound; snd.vol = clamp(opts.vol ?? .8, 0, 1); snd.bgmVol = clamp(opts.bgmVol ?? .55, 0, 1); snd.sfxVol = clamp(opts.sfxVol ?? 1, 0, 1); sfx.volume(); if (opts.gfx && opts.gfx !== _appliedGfx) applyGfxPreset(opts.gfx); const ph = el('perf-hud'); if (ph) ph.classList.toggle('on', !!opts.showPerf); }
+function applyOpts() { feel.flashes = opts.flashes; snd.on = opts.sound; snd.vol = clamp(opts.vol ?? .8, 0, 1); snd.bgmVol = clamp(opts.bgmVol ?? .55, 0, 1); snd.sfxVol = clamp(opts.sfxVol ?? 1, 0, 1); sfx.volume(); const wantFov = clamp(opts.fov || 88, 72, 105); if (camera.userData.fov !== wantFov) { camera.userData.fov = wantFov; camera.updateProjectionMatrix(); } if (opts.gfx && opts.gfx !== _appliedGfx) applyGfxPreset(opts.gfx); const ph = el('perf-hud'); if (ph) ph.classList.toggle('on', !!opts.showPerf); }
 function castIf() { if (playing() && player.alive) { if (pvp.active && pvp.clash.on) { pvp.tapClash(); return; } if (player.realm >= 100 && !realm.on) castRealm(); else sfx.empty(); } }
 
 /* ============================================================
