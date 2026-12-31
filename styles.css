@@ -41,8 +41,12 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:none;
 .bar-hd em{font:700 12px/1.2 var(--ui);font-style:normal;color:var(--paper);font-variant-numeric:tabular-nums}
 .bar-track{position:relative;height:7px;background:#ffffff16;border-radius:3px;overflow:hidden}
 .bar-track.ki{height:5px}
+.bar-track.guard{height:4px}
 .bar-track i{display:block;height:100%;width:100%;transform-origin:0 50%;background:linear-gradient(90deg,#b82218,#ee4c3b);transition:transform .12s linear;border-radius:3px}
 #kib{background:linear-gradient(90deg,#5b94e8,#9ed0ff)}
+#gb{background:linear-gradient(90deg,#b88c28,#ffe078)}
+#bars.guard-on #gb{filter:brightness(1.35);box-shadow:0 0 8px #ffe078aa}
+#bars.guard-break #gb{background:linear-gradient(90deg,#7a1616,#ff3848)}
 #bars.low #hpb{animation:beat .55s infinite alternate}@keyframes beat{to{filter:brightness(1.7)}}
 
 /* Trạng thái hiệu ứng khống chế / thiêu đốt */
@@ -59,6 +63,9 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:none;
 .sfx-chip.melee{border-left-color:#ff9b3d;background:#261608f0;color:#ffd6a6}
 .sfx-chip.chain{border-left-color:#ffd86b;background:#241c08f0;color:#fff0b8;box-shadow:0 0 10px #ffd86b55}
 .sfx-chip.chase{border-left-color:#7ce8ff;background:#081c26f0;color:#ccf6ff}
+.sfx-chip.guard{border-left-color:#ffe078;background:#241e0af0;color:#fff2bd}
+.sfx-chip.air{border-left-color:#8ef0ff;background:#0a1e28f0;color:#d6faff}
+.sfx-chip.sub{border-left-color:#7effa8;background:#082414f0;color:#ccffdc;animation:beat .4s infinite alternate}
 #bars.melee-mode #kib{background:linear-gradient(90deg,#b84818,#ff9b3d)}
 #bars.zone-mode{box-shadow:0 0 0 1px #ff1e3c88,0 8px 26px #ff1e3c44}
 #void-overload{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .22s ease;display:flex;justify-content:space-between;align-items:flex-start;background:radial-gradient(ellipse at center,rgba(12,48,88,.22) 0%,rgba(2,10,24,.74) 100%)}
