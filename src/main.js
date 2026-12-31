@@ -142,6 +142,7 @@ const SIGNS = [
   { id: 'gale',    k: '風', name: 'Phong',  spell: 'Liêm Phong',                col: new THREE.Color(.42, 1.0, .68),  css: '#a6f7c8', cost: 7,  cd: .26 },
   { id: 'void',    k: '蒼', name: 'Thương', spell: 'Thuận Chuyển · Thương',     col: new THREE.Color(.14, .48, 1.0),  css: '#3b9eff', cost: 24, cd: 1.05 },
   { id: 'red',     k: '赫', name: 'Hách',   spell: 'Nghịch Chuyển · Hách',      col: new THREE.Color(1.0, .14, .18),  css: '#ff3648', cost: 22, cd: .90 },
+  { id: 'earth',   k: '土', name: 'Thổ',    spell: 'Thổ Độn · Thổ Lưu Bích',    col: new THREE.Color(.84, .56, .22),  css: '#d89b48', cost: 14, cd: .72 },
 ];
 const FUSIONS = {
   '0-1': { name: 'Long Mạch Lôi Quang',  tip: 'Tia plasma hỏa lôi xuyên phá liên tục' },
@@ -165,6 +166,13 @@ const FUSIONS = {
   '4-5': { name: 'Phong Độn · Loa Toàn Hoàn', tip: 'Phi tiêu gió xoáy cắt nát mọi thứ trong vòm cầu' },
   '4-6': { name: 'Thần La Thiên Chinh',  tip: 'Sóng xung kích đẩy văng mọi mục tiêu xung quanh' },
   '5-6': { name: 'Hư Thức · Tử',         tip: 'Khối lượng ảo xóa sổ mọi thứ trên đường bay' },
+  '0-7': { name: 'Dung Độn · Hỏa Sơn Bích', tip: 'Trụ núi lửa phun dung nham thiêu đốt mặt đất' },
+  '1-7': { name: 'Từ Độn · Hắc Thiết Giáp', tip: 'Khiên cát sắt giảm 60% sát thương & bắn phản kim điện từ' },
+  '2-7': { name: 'Kim Cương Băng Giáp',  tip: 'Giáp đá băng miễn choáng & đóng băng kẻ đấm cận chiến' },
+  '3-7': { name: 'Ngũ Trùng La Sinh Môn', tip: 'Triệu hồi cổng quỷ La Sinh Môn chặn chiêu & nghiền nát địch' },
+  '4-7': { name: 'Sa Độn · Tuyệt Đối Phòng Ngự', tip: 'Vòm cát chặn toàn bộ sát thương rồi bóp nát xung quanh' },
+  '5-7': { name: 'Địa Bộc Thiên Tinh',   tip: 'Hút địch vào tiểu hành tinh đá rồi đập sập chấn động' },
+  '6-7': { name: 'Phản Trọng Lực Hệ Thống', tip: 'Đè bẹp mọi địch & đạn trong 10m xuống đất, phá Thủ tức thì' },
 };
 const fuseKey = (a, b) => a < b ? `${a}-${b}` : `${b}-${a}`;
 /* ============================================================
@@ -265,7 +273,7 @@ function bakeAtlas() {
 const BRUSH = '"Yuji Boku","Yuji Syuku","Hiragino Mincho ProN","Noto Serif JP",serif';
 function glyphTextures() {
   const mk = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); draw(x, w, h); const t = new THREE.CanvasTexture(c); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = aniso; return t; };
-  TEX.glyph = mk(256 * 8, 256, (x) => { x.fillStyle = '#000'; x.fillRect(0, 0, 2048, 256); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `190px ${BRUSH}`; [...SIGNS.map(s => s.k), '界'].forEach((k, i) => x.fillText(k, i * 256 + 128, 136)); });
+  TEX.glyph = mk(256 * 9, 256, (x) => { x.fillStyle = '#000'; x.fillRect(0, 0, 2304, 256); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `190px ${BRUSH}`; [...SIGNS.map(s => s.k), '界'].forEach((k, i) => x.fillText(k, i * 256 + 128, 136)); });
   HU.uGlyph.value = TEX.glyph;
   // the great seal drawn on the ground
   TEX.seal = mk(1024, 1024, (x, W) => {
@@ -295,7 +303,7 @@ function glyphTextures() {
 const FXU = { uSealK: { value: 0 }, uSealCol: { value: new THREE.Color(1, .34, .12) } };
 const P_GLOW = 0, P_SMOKE = 1, P_FLAME = 2, P_SPARK = 3, P_INK = 4, P_SHARD = 5, P_PETAL = 6, P_RING = 7;
 const C = (r, g, b) => new THREE.Color(r, g, b);
-const COL = { white: C(1, 1, 1), smoke: C(.035, .034, .038), ash: C(.012, .011, .013), steam: C(.42, .50, .58), dust: C(.075, .080, .088), ink: C(.004, .003, .006), hot: C(1, .78, .38), fire: C(1, .30, .045), ember: C(1, .20, .02), deep: C(.45, .03, .01), bolt: C(.45, .68, 1), ice: C(.55, .90, 1), frost: C(.28, .52, .66), wind: C(.55, 1, .78), void: C(.14, .48, 1), voidHot: C(.68, .92, 1), red: C(1, .12, .16), redHot: C(1, .78, .68), purple: C(.62, .12, 1), purpleHot: C(.96, .68, 1), blood: C(.9, .06, .05), gold: C(1, .62, .22), wood: C(.26, .78, .30), bark: C(.34, .21, .11), leaf: C(.20, .74, .28), amaterasu: C(.05, .01, .02), amaterasuEdge: C(.96, .10, .14) };
+const COL = { white: C(1, 1, 1), smoke: C(.035, .034, .038), ash: C(.012, .011, .013), steam: C(.42, .50, .58), dust: C(.075, .080, .088), ink: C(.004, .003, .006), hot: C(1, .78, .38), fire: C(1, .30, .045), ember: C(1, .20, .02), deep: C(.45, .03, .01), bolt: C(.45, .68, 1), ice: C(.55, .90, 1), frost: C(.28, .52, .66), wind: C(.55, 1, .78), void: C(.14, .48, 1), voidHot: C(.68, .92, 1), red: C(1, .12, .16), redHot: C(1, .78, .68), purple: C(.62, .12, 1), purpleHot: C(.96, .68, 1), blood: C(.9, .06, .05), gold: C(1, .62, .22), wood: C(.26, .78, .30), bark: C(.34, .21, .11), leaf: C(.20, .74, .28), amaterasu: C(.05, .01, .02), amaterasuEdge: C(.96, .10, .14), earth: C(.84, .56, .22), earthHot: C(1.0, .74, .28) };
 
 function ring(n, stride, names, geo) {        // interleaved ring buffer with partial uploads
   const a = new Float32Array(n * stride), b = new THREE.InstancedInterleavedBuffer(a, stride, 1); b.setUsage(THREE.DynamicDrawUsage);
@@ -527,7 +535,7 @@ function captureShrineBase() {
   const keep = world.children.filter(c => c !== envFx.rain);
   for (const c of keep) mapGroups.shrineBase.add(c);
   world.add(mapGroups.shrineBase);
-  mapColliders.shrineBase = colliders.map(c => ({ x: c.x, z: c.z, r: c.r }));
+  mapColliders.shrineBase = colliders.map(c => ({ ...c }));
 }
 function buildShrineExt() {
   if (mapGroups.shrineExt) return;
@@ -932,8 +940,8 @@ function buildShibuyaMap() {
   if (mapGroups.shibuya) return;
   const grp = new THREE.Group();
   const cols = [];
-  const addCol = (x, z, r) => cols.push({ x, z, r });
-  const addBoxCol = (x, z, hx, hz) => cols.push({ box: true, x, z, hx, hz });
+  const addCol = (x, z, r, h = 0) => cols.push({ x, z, r, h });
+  const addBoxCol = (x, z, hx, hz, h = 0) => cols.push({ box: true, x, z, hx, hz, h });
   const T = makeShibuyaTextures();
   const rng = seeded(2026);
 
@@ -1019,7 +1027,7 @@ function buildShibuyaMap() {
     grp.add(bGrp);
     if (useCol) {
       const swap = Math.abs(Math.sin(rotY)) > .7;
-      addBoxCol(x, z, (swap ? dep : w) / 2, (swap ? w : dep) / 2);
+      addBoxCol(x, z, (swap ? dep : w) / 2, (swap ? w : dep) / 2, baseH + h);
     }
     return bGrp;
   };
@@ -1147,7 +1155,7 @@ function buildShibuyaMap() {
     bg.position.set(x, 0, z); bg.rotation.y = rotY;
     grp.add(bg);
     const swap = Math.abs(Math.sin(rotY)) > .7;
-    addBoxCol(x, z, swap ? 1.35 : 5.1, swap ? 5.1 : 1.35);
+    addBoxCol(x, z, swap ? 1.35 : 5.1, swap ? 5.1 : 1.35, 3.2);
   };
   addToeiBus(-24, 8.5, 0);
   addToeiBus(-8.5, 24, Math.PI / 2);
@@ -1175,7 +1183,7 @@ function buildShibuyaMap() {
   const s109Bcn = new THREE.Mesh(new THREE.SphereGeometry(.40, 8, 8), redBeaconMat); s109Bcn.position.y = 67.2;
   s109.add(s109Base, s109Core, s109Crown, s109Band, s109Sign, s109Screen, canopy, cPostL, cPostR, s109Ant, s109Bcn);
   s109.position.set(0, 0, -68); grp.add(s109);
-  addCol(0, -68, 8.8);
+  addCol(0, -68, 8.8, 55);
   // Flanking side wings beside 109 (leaving navigable lanes on both sides)
   addBuilding(-24, -74, 16, 14, 34, 1, 0, true, 5, 12);
   addBuilding(24, -74, 16, 14, 36, 0, 0, true, 4, 10);
@@ -1202,7 +1210,7 @@ function buildShibuyaMap() {
   modiBill.position.set(-13.85, 22, 0); modiBill.rotation.y = -Math.PI / 2;
   modi.add(ivyLeft, ivyRight, ivyTop, modeSign, modiBill);
   modi.position.set(74, 0, 0); grp.add(modi);
-  addBoxCol(74, 0, 8, 10);
+  addBoxCol(74, 0, 8, 10, 40);
 
   // West Avenue: Detailed Derailed JR Yamanote Line Train Car at (-64, 4)
   const trainGrp = new THREE.Group();
@@ -1258,7 +1266,7 @@ function buildShibuyaMap() {
   const kLamp = new THREE.Mesh(new THREE.SphereGeometry(.26, 8, 8), redBeaconMat); kLamp.position.set(2.65, 3.4, 0);
   koban.add(kBody, kWin, kLamp);
   koban.position.set(-55.5, 0, 24); grp.add(koban);
-  addBoxCol(-55.5, 24, 2.8, 2.8);
+  addBoxCol(-55.5, 24, 2.8, 2.8, 6.2);
 
   // =========================================================
   // 6) INSTANCED STREET TREES + SAKURA CHERRY BLOSSOMS
@@ -1781,7 +1789,7 @@ function buildShrine() {
   const Z = -48;
   // stone podium and steps (playable right up to the stairs)
   put('stone', place(box(19, 1.2, 11, .3), 0, .6, Z)); put('stone', place(box(19.5, .22, 11.5, .3), 0, 1.24, Z));
-  for (const cx of [-7.5, -2.5, 2.5, 7.5]) colliders.push({ x: cx, z: Z, r: 4.8 });
+  for (const cx of [-7.5, -2.5, 2.5, 7.5]) colliders.push({ x: cx, z: Z, r: 4.8, h: 10 });
   for (let i = 0; i < 5; i++) put('stone', place(box(6.4, .26, .5, .3), 0, .13 + i * .25, Z + 5.5 + (4 - i) * .46 + .3));
   for (const s of [-1, 1]) put('stone', place(box(.5, 1.0, 2.9, .3), s * 3.5, .5, Z + 6.8));
   const fl = 1.35; put('wood', place(box(17.4, .16, 9.2), 0, fl + .06, Z));
@@ -1800,7 +1808,7 @@ function buildShrine() {
   for (const s of [-1, 1]) for (const k of [-1, 1]) put('gold', place(box(.16, 2.2, .20), s * 5.7, fl + 11.1, Z + k * .1, k * .62)); for (let i = -2; i <= 2; i++) put('wood', place(cyl(.17, .17, 1.5, 12), i * 1.7, fl + 10.95, Z, Math.PI / 2));
   rope([-2.1, fl + 4.3], [2.1, fl + 4.3], .35, .26, Z + 4.35);
   // Five-Story Pagoda inside the Northeast playable plaza
-  const px = 34, pz = -34; put('stone', place(box(13, 1.6, 13, .3), px, .8, pz)); colliders.push({ x: px, z: pz, r: 7.4 }); let y = 1.6;
+  const px = 34, pz = -34; put('stone', place(box(13, 1.6, 13, .3), px, .8, pz)); colliders.push({ x: px, z: pz, r: 7.4, h: 18 }); let y = 1.6;
   for (let i = 0; i < 5; i++) { const k = 1 - i * .125, w = 6.6 * k, h = i ? 2.5 : 3.8; put('red', place(box(w, h, w), px, y + h / 2, pz)); for (const [dx, dz, r] of [[0, 1, 0], [1, 0, Math.PI / 2], [-1, 0, -Math.PI / 2], [0, -1, Math.PI]]) put('shoji', place(new THREE.PlaneGeometry(w * .55, h * .62), px + dx * (w / 2 + .03), y + h * .5, pz + dz * (w / 2 + .03), 0, r)); for (const a of [-1, 1]) for (const b of [-1, 1]) put('red', place(cyl(.2, .2, h, 10), px + a * w * .5, y + h / 2, pz + b * w * .5)); put('red', place(box(w + 1.7, .12, w + 1.7), px, y + .1, pz)); put('red', place(box(w + 1.5, .5, w + 1.5), px, y + h + .1, pz)); roof(w * .5 + 3.0 * k + .3, w * .5 + 3.0 * k + .3, .02, i === 4 ? 3.2 : 1.9, .85 * k, 0, px, y + h + .15, pz, { lite: 1, top: i === 4 ? 0 : w * .36 }); y += h + (i === 4 ? 3.1 : 1.65); }
   put('gold', place(cyl(.09, .14, 7, 10), px, y + 3.2, pz)); for (let i = 0; i < 8; i++) put('gold', place(new THREE.TorusGeometry(.72 - i * .055, .07, 6, 20), px, y + 1.2 + i * .52, pz, Math.PI / 2)); put('gold', place(new THREE.SphereGeometry(.28, 12, 10), px, y + 6.8, pz));
   // Grand Torii gates & playable Senbon-Torii avenue
@@ -2207,7 +2215,7 @@ const GL_HAND_COL = /* glsl */`
   gVein = skM.b*smoothstep(.75, .1, b.z);
   vec2 q = (b.xy - vec2(-.25,4.75)); q.x *= uFlip; float r = length(q); gSig = 0.;
   if (b.z < .4 && r < 2.6) { float w = (texture2D(uNoise, b.xy*.23).g-.5)*.05; r += w; gSig = max(smoothstep(.060,.018,abs(r-2.05)), smoothstep(.045,.012,abs(r-1.80)));
-    vec2 gu = (q+w)/2.9+.5; if (abs(gu.x-.5)<.5 && abs(gu.y-.5)<.5) gSig = max(gSig, texture2D(uGlyph, vec2((gu.x+uGlyphI)/8., gu.y)).r); }
+    vec2 gu = (q+w)/2.9+.5; if (abs(gu.x-.5)<.5 && abs(gu.y-.5)<.5) gSig = max(gSig, texture2D(uGlyph, vec2((gu.x+uGlyphI)/9., gu.y)).r); }
   skin = mix(skin, skin*vec3(.10,.115,.16)+vec3(.004,.006,.010), gSig*(.80+.25*(texture2D(uNoise, b.xy*.9).g-.5)));
   diffuseColor.rgb = skin;
 }`;
@@ -2352,8 +2360,9 @@ const POSE = {}; for (const n of HD.names) { const p = HD.poses[n]; POSE[n] = { 
   gxL[3] = -0.01901; gxL[4] = -0.20758; gxL[5] = 0.30265; gxL[6] = 0.93003;
   gxL[32] = 15.0; gxL[33] = -32.0; gxL[34] = -15.8;
   POSE.guardX = { name: 'guardX', R: gxR, L: gxL, dR: null, dL: null };
+  POSE.earth = { name: 'earth', R: POSE.wood.R.slice(), L: POSE.wood.L.slice(), dR: null, dL: null };
 }
-const TOUCHING = { realm: 1, shrine: 1, wood: 1, frost: 1, pyre: 1, thunder: 1, gale: 1, guardX: 1 };
+const TOUCHING = { realm: 1, shrine: 1, wood: 1, frost: 1, pyre: 1, thunder: 1, gale: 1, guardX: 1, earth: 1 };
 const PART = { void: [[.35, .85, 0], [.35, -.85, 0]] }, PART0 = [[1, 0, 0], [1, 0, 0]];   // the way the hands draw apart
 const ease5 = x => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); };
 /* a point on the way from one pose to the next: draw apart, change shape, come together */
@@ -2621,21 +2630,16 @@ const shots = [];               // player projectiles and standing effects
 const orbs = [];                // hostile projectiles
 const timers = [];
 const after = (s, f) => timers.push({ t: s, f });
-const player = { pos: V3(0, 0, 13), vel: V3(), imp: V3(), yaw: 0, pitch: .04, y: 0, vy: 0, hp: 100, ki: 100, realm: 0, dash: 2, dashT: 0, dashCd: 0, inv: 0, cd: 0, fcd: 0, sign: 0, prev: 3, alive: true, chain: 0, chainT: 0, stepT: 0, rooted: 0, slowT: 0, burnT: 0, burnTick: 0, amaterasuT: 0, amaterasuTick: 0, frozeT: 0, frozeImmT: 0, stunT: 0, shockT: 0, pullT: 0, timeStoppedT: 0, domainType: 'shrine', meleeStep: 0, meleeResetT: 0, zoneT: 0, bfStreak: 0, chainWinT: 0, chainDmgT: 0, chaseT: 0, chaseTarget: null, lockTarget: null, airStep: 0, airHangT: 0, guard: 100, guardOn: false, parryWinT: 0, parryCd: 0, guardBreakT: 0, subWinT: 0, subCd: 0, lastAttacker: null, cards: [], cardEcho: 0 };
-let mods; const freshMods = () => ({ hp: 100, ki: 100, regen: 2.5, dash: 2, fcd: 1, dmg: 1, speed: 1, realm: 1, leech: 0, crit: .06, pyreR: 1, burn: 1, chains: 2, thunder: 1, fangs: 1, freeze: 1, blades: 1, pull: 1, pearls: 1, kiCost: 1, chargeSpd: 1, blackFlash: 0, hpRegen: 0, redPow: 1, fuseDmg: 1, fuseDur: 1, echo: 0, clashPow: 1, dashDr: 0, guardMax: 100 });
+const player = { pos: V3(0, 0, 13), vel: V3(), imp: V3(), yaw: 0, pitch: .04, y: 0, vy: 0, hp: 100, ki: 100, realm: 0, dash: 2, dashT: 0, dashCd: 0, inv: 0, cd: 0, fcd: 0, sign: 0, prev: 3, alive: true, chain: 0, chainT: 0, stepT: 0, rooted: 0, slowT: 0, burnT: 0, burnTick: 0, amaterasuT: 0, amaterasuTick: 0, frozeT: 0, frozeImmT: 0, stunT: 0, shockT: 0, pullT: 0, timeStoppedT: 0, domainType: 'shrine', meleeStep: 0, meleeResetT: 0, zoneT: 0, bfStreak: 0, chainWinT: 0, chainDmgT: 0, chaseT: 0, chaseTarget: null, lockTarget: null, airStep: 0, airHangT: 0, guard: 100, guardOn: false, parryWinT: 0, parryCd: 0, guardBreakT: 0, subWinT: 0, subCd: 0, lastAttacker: null, cards: [], cardEcho: 0, earthArmorT: 0, earthArmorType: null, wall: { on: false, nx: 0, nz: 0, col: null, cd: 0, footT: 0, tilt: 0 } };
+let mods; const freshMods = () => ({ hp: 100, hpBonus: 0, ki: 100, regen: 2.5, dash: 2, fcd: 1, dmg: 1, speed: 1, realm: 1, leech: 0, crit: .06, pyreR: 1, burn: 1, chains: 2, thunder: 1, fangs: 1, freeze: 1, blades: 1, pull: 1, pearls: 1, kiCost: 1, chargeSpd: 1, blackFlash: 0, hpRegen: 0, redPow: 1, fuseDmg: 1, fuseDur: 1, echo: 0, clashPow: 1, dashDr: 0, guardMax: 100, ironGuard: 0, earthDur: 1 });
 const hasCard = id => player.cards.includes(id);
 function recalcCardStats() {
-  const baseHp = pvp.active ? 350 : 100;
+  const baseHp = (pvp.active ? 350 : 100) + (mods.hpBonus || 0);
   const oldHp = mods.hp;
   mods.hp = hasCard('vow_phantom') ? Math.round(baseHp * .80) : baseHp;
   if (mods.hp < oldHp) player.hp = Math.min(player.hp, mods.hp);
-  mods.dash = hasCard('phys_footwork') ? 3 : 2;
   player.dash = Math.min(mods.dash, player.dash);
-  mods.speed = hasCard('phys_footwork') ? 1.10 : 1;
-  const oldGMax = mods.guardMax || 100;
-  mods.guardMax = hasCard('phys_iron') ? 135 : 100;
-  if (mods.guardMax > oldGMax) player.guard = Math.min(mods.guardMax, player.guard + (mods.guardMax - oldGMax));
-  else player.guard = Math.min(mods.guardMax, player.guard);
+  player.guard = Math.min(mods.guardMax || 100, player.guard);
 }
 function renderBuildHud() {
   const box = el('build-hud');
@@ -2664,12 +2668,17 @@ function procCard(id) {
 }
 function equipCard(card, replaceIdx = -1) {
   if (!card) return;
-  const prevDash = mods.dash;
+  if (!card.slotted && card.apply) {
+    card.apply(mods, player, pvp.active, recalcCardStats);
+    hands.energy = Math.max(hands.energy, 1.8);
+    feel.fov = Math.max(feel.fov, 3.8);
+    hud.announce(card.k, card.name, 1.35, card.formula);
+    return;
+  }
   if (replaceIdx >= 0 && replaceIdx < player.cards.length) player.cards[replaceIdx] = card.id;
   else if (player.cards.length < MAX_BUILD_SLOTS) player.cards.push(card.id);
   else return;
   recalcCardStats();
-  if (mods.dash > prevDash) player.dash = Math.min(mods.dash, player.dash + (mods.dash - prevDash));
   renderBuildHud();
   procCard(card.id);
   hands.energy = Math.max(hands.energy, 2.0);
@@ -2690,10 +2699,14 @@ const _scultaEmissive = {
   ice_deep: [0x2692ff, 0.35],
   vow_crimson: [0xff2858, 1.8],
   vow_gold: [0xffbe42, 0.9],
+  earth_chakra: [0xffaa28, 1.8],
+  rasho_glow: [0xff2814, 2.2],
+  rasho_brass: [0xd89828, 0.35],
+  chibaku_glow: [0xb248ff, 2.4],
 };
 {
   const sl = new GLTFLoader();
-  for (const key of ['sub_log', 'wind_shuriken', 'frost_crystal', 'vow_talisman']) {
+  for (const key of ['sub_log', 'wind_shuriken', 'frost_crystal', 'vow_talisman', 'earth_wall', 'rashomon_gate', 'chibaku_core']) {
     sl.load(`./models/${key}.glb`, gltf => {
       const root = gltf.scene;
       root.traverse(c => {
@@ -2758,8 +2771,9 @@ let purpleHand = null, fugaHand = null, chidoriHand = null, rasenHand = null, am
 
 function handPoint(o = V3()) { return o.copy(camera.position).addScaledVector(FW, .95).addScaledVector(RT, .10).add(_v1.set(0, -.20, 0)); }
 function clampArena(p, r = ARENA) { const d = Math.hypot(p.x, p.z); if (d > r) { p.x *= r / d; p.z *= r / d; } return p; }
-function resolveColliders(p, r) {
+function resolveColliders(p, r, y = 0) {
   for (const c of colliders) {
+    if (c.h > 0 && y >= c.h - .55) continue;
     if (c.box) {
       const dx = p.x - c.x, dz = p.z - c.z;
       const cx = clamp(dx, -c.hx, c.hx), cz = clamp(dz, -c.hz, c.hz);
@@ -2780,6 +2794,62 @@ function resolveColliders(p, r) {
       if (d < m && d > .01) { p.x = c.x + x / d * m; p.z = c.z + z / d * m; }
     }
   }
+}
+function getFloorY(p, curY) {
+  let fy = 0;
+  for (const c of colliders) {
+    if (!(c.h > 0) || curY < c.h - 1.15) continue;
+    if (c.box) {
+      if (Math.abs(p.x - c.x) <= c.hx + .38 && Math.abs(p.z - c.z) <= c.hz + .38 && c.h > fy) fy = c.h;
+    } else if (c.r >= 2.2) {
+      if (Math.hypot(p.x - c.x, p.z - c.z) <= c.r + .38 && c.h > fy) fy = c.h;
+    }
+  }
+  return fy;
+}
+function findWallSurface(p, y, attachDist = .85) {
+  let best = null, bd = attachDist;
+  const wallGap = .46;
+  for (const c of colliders) {
+    const isWall = (c.box && (c.h || 0) >= 3.5) || (!c.box && c.r >= 2.2 && (c.h || 0) >= 5);
+    if (!isWall || y >= c.h - .35) continue;
+    if (c.box) {
+      const dx = p.x - c.x, dz = p.z - c.z;
+      const cx = clamp(dx, -c.hx, c.hx), cz = clamp(dz, -c.hz, c.hz);
+      const ox = dx - cx, oz = dz - cz;
+      const d = Math.hypot(ox, oz);
+      if (d <= bd) {
+        let nx = 0, nz = 0;
+        if (d > 1e-4) { nx = ox / d; nz = oz / d; }
+        else {
+          const px = c.hx - Math.abs(dx), pz = c.hz - Math.abs(dz);
+          if (px < pz) nx = dx >= 0 ? 1 : -1;
+          else nz = dz >= 0 ? 1 : -1;
+        }
+        bd = d;
+        best = { col: c, nx, nz, sx: c.x + cx + nx * wallGap, sz: c.z + cz + nz * wallGap, d };
+      }
+    } else {
+      const dx = p.x - c.x, dz = p.z - c.z, dist = Math.hypot(dx, dz);
+      const d = dist - c.r;
+      if (d <= bd && dist > .1) {
+        const nx = dx / dist, nz = dz / dist;
+        bd = d;
+        best = { col: c, nx, nz, sx: c.x + nx * (c.r + wallGap), sz: c.z + nz * (c.r + wallGap), d };
+      }
+    }
+  }
+  return best;
+}
+function detachWall(cd = .28) {
+  if (!player.wall) return;
+  player.wall.on = false;
+  player.wall.col = null;
+  player.wall.cd = Math.max(player.wall.cd || 0, cd);
+}
+function spawnWallChakraFx(p, y, nx, nz, big = false) {
+  const wp = V3(p.x - nx * .35, Math.max(.2, y + .2), p.z - nz * .35);
+  burst(big ? 12 : 5, wp, { t: P_SPARK, a: COL.ice, ka: big ? 6 : 4, b: COL.gold, kb: 2, s0: .025, s1: big ? .06 : .04, e: .01, v0: big ? 2.5 : 1, v1: big ? 7.5 : 3.5, st: .28, l0: .12, l1: big ? .34 : .22 });
 }
 function aim(max = 46, assist = .10) {        // what the reticle rests on: a spirit, the ground, or open air
   let best = null, bs = 1e9; const o = camera.position;
@@ -2901,7 +2971,7 @@ function shatter(e) { const c = e.center(); e.froze = 0; e.u.uIce.value = 0; deb
 function kill(e, o = {}) {
   e.dead = true; e.st = 'dead'; e.t = 0; const c = e.center(), s = e.K.s; e.u.uDc.value.copy(o.col || COL.fire).multiplyScalar(1);
   const localKill = !pvp.active || !e.pvpNpcId || (pvp.isHost && (e.pvpKiller == null || e.pvpKiller === 'host' || e.pvpKiller === pvp.mySlot));
-  if (localKill) { player.realm = Math.min(100, player.realm + (realm.on ? 0 : 3.2 * e.K.score * mods.realm)); player.chain++; player.chainT = 4; game.kills++; }
+  if (localKill) { player.realm = Math.min(100, player.realm + (realm.on ? 0 : 3.2 * e.K.score * mods.realm)); player.chain++; player.chainT = 4; game.kills++; if (mods.leech) heal(Math.max(4, Math.round(mods.leech * .7))); }
   else if (pvp.active && pvp.isHost && e.pvpNpcId && typeof e.pvpKiller === 'number') { const kp = pvp.slots[e.pvpKiller]?.pid; if (kp && kp !== 'host') pvp.send({ t: 'npcKillBonus', score: e.K.score || 1 }, kp); }
   burst(16 * s | 0, c, { t: P_INK, a: COL.ink, ka: 1, b: COL.ink, kb: 1, add: 0, s0: .2 * s, s1: .6 * s, e: .7 * s, v0: 1.5, v1: 7, g: 11, l0: .5, l1: 1.1, r: .3 * s }); burst(22 * s | 0, c, { t: P_GLOW, a: o.col || COL.fire, ka: 6, b: COL.deep, kb: 1, s0: .04, s1: .10, e: .01, v0: .4, v1: 3.4, g: -1.6, turb: .7, l0: .8, l1: 2, r: .6 * s });
   for (let i = 0; i < 12 * s; i++) PT.add(c.x + rnd(-.4, .4) * s, rnd(.2, 1.8) * s, c.z + rnd(-.4, .4) * s, rnd(-.4, .4), rnd(.5, 1.8), rnd(-.4, .4), rnd(.9, 1.9), .10, .5, P_SMOKE, COL.ash, 1, COL.ash, 1, 0, { turb: .5, g: -.6 });
@@ -3040,6 +3110,77 @@ function castFuga(chargePct = 1) {
   scene.add(g);
 }
 const frostWalls = [];
+const earthWalls = [];
+function removeEarthWall(ew) {
+  if (ew.mesh) { scene.remove(ew.mesh); disposeScultaClone(ew.mesh, true); ew.mesh = null; }
+  if (ew.col) {
+    const ci = colliders.indexOf(ew.col);
+    if (ci >= 0) colliders.splice(ci, 1);
+    if (player.wall?.col === ew.col) detachWall(.15);
+    ew.col = null;
+  }
+}
+function spawnEarthWall(pos, yaw, opts = {}) {
+  const isGate = !!opts.gate;
+  const key = isGate ? 'rashomon_gate' : 'earth_wall';
+  const w = isGate ? 5.4 : 5.8, h = isGate ? 7.0 : 4.1, dep = isGate ? 1.2 : 1.1;
+  const dur = (opts.dur || (isGate ? 5.5 : 6.2)) * (mods.earthDur || 1);
+  let m = cloneScultaProp(key, true);
+  if (!m) {
+    m = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, dep),
+      new THREE.MeshStandardMaterial({ color: isGate ? 0x5c1816 : 0x5e4934, roughness: .85, metalness: isGate ? .4 : .08 })
+    );
+    m.position.y = h / 2;
+    const g = new THREE.Group(); g.add(m); m = g;
+  }
+  const p = ground(pos, ARENA - 1);
+  m.position.set(p.x, -h, p.z);
+  m.rotation.y = yaw;
+  scene.add(m);
+  const swap = Math.abs(Math.sin(yaw)) > .7;
+  const col = { box: true, x: p.x, z: p.z, hx: (swap ? dep : w) / 2, hz: (swap ? w : dep) / 2, h };
+  colliders.push(col);
+  const ew = { p: p.clone(), yaw, w, h, dep, t: dur, maxT: dur, age: 0, hp: isGate ? 240 : 120, isGate, mesh: m, col, mine: opts.mine !== false };
+  earthWalls.push(ew);
+  decals.add(D_CRACK, p.x, p.z, isGate ? 5.2 : 4.4, dur + 1.5, isGate ? COL.blood : COL.earth, 0);
+  burst(isGate ? 22 : 14, V3(p.x, .35, p.z), { t: P_SMOKE, a: COL.dust, ka: 1.4, b: isGate ? COL.blood : COL.earth, kb: .6, add: .15, s0: .6, s1: 1.4, e: 2.6, v0: 2, v1: 7, g: 5, l0: .45, l1: .95 });
+  debris.add(isGate ? 18 : 12, V3(p.x, .5, p.z), 7, 8, .26, isGate ? C(.35, .12, .12) : C(.38, .30, .22));
+  shake(isGate ? .42 : .24);
+  sfx.crack(p);
+  for (const e of near(V3(p.x, h * .4, p.z), isGate ? 4.2 : 3.6)) {
+    hurt(e, isGate ? 46 : 20, { sign: 7, fuse: isGate, knock: isGate ? 12 : 7, lift: isGate ? 5.2 : 2.2, stun: isGate ? .72 : .35, guardDmg: isGate ? 55 : 22, col: isGate ? COL.blood : COL.earth });
+  }
+  return ew;
+}
+function shatterEarthWall(ew, dir) {
+  const idx = earthWalls.indexOf(ew);
+  if (idx >= 0) earthWalls.splice(idx, 1);
+  const origin = V3(ew.p.x, 1.8, ew.p.z);
+  removeEarthWall(ew);
+  hitStop(.05); shake(.38); sfx.shatter(origin);
+  debris.add(24, origin, 10, 12, .30, C(.42, .32, .22));
+  burst(20, origin, { t: P_SPARK, a: COL.earthHot, ka: 8, b: COL.earth, kb: 2, s0: .04, s1: .10, e: .01, v0: 5, v1: 16, st: .35, l0: .18, l1: .42 });
+  const fort = hasCard('earth_fortress');
+  if (fort) procCard('earth_fortress');
+  const count = fort ? 11 : 7;
+  for (let i = 0; i < count; i++) {
+    const spread = ((i / (count - 1)) - .5) * (fort ? .58 : .44);
+    const v = dir.clone().applyAxisAngle(V3(0, 1, 0), spread);
+    v.y += rnd(-.08, .12);
+    v.normalize().multiplyScalar(42 + rnd(-4, 6));
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(rnd(.22, .36), 0), new THREE.MeshStandardMaterial({ color: 0x5c4632, roughness: .88 }));
+    rock.position.copy(origin).add(V3(rnd(-.8, .8), rnd(-.6, .8), rnd(-.8, .8)));
+    scene.add(rock);
+    shots.push({
+      p: rock.position.clone(), v, life: .65, r: .52, pierce: fort, hs: new Set(),
+      upd(s, dt) { rock.position.copy(s.p); rock.rotation.x += dt * 11; rock.rotation.z += dt * 9; },
+      touch(e, s) { hurt(e, fort ? 34 : 28, { sign: 7, dir: s.v.clone().normalize(), knock: 11, stun: .52, guardDmg: fort ? 52 : 38, col: COL.earth }); },
+      hit(s) { scene.remove(rock); rock.geometry.dispose(); rock.material.dispose(); if (!fort) blast(s.p, 2.2, 26, { sign: 7, knock: 10, stun: .45, guardDmg: 38, col: COL.earth, quiet: true }); }
+    });
+  }
+  hud.hint('土 · ĐẬP VỠ THỔ LƯU BÍCH — MƯA ĐÁ XUYÊN THỦ!', 1.5);
+}
 const CAST = [
   function pyre(chargePct = 0) {
     if (realm.on && realm.shrine && chargePct >= .28) { castFuga(chargePct); return; }
@@ -3182,6 +3323,22 @@ const CAST = [
         }
       });
     });
+  },
+  function earthWallSign() {
+    hands.play([['earth', .08, 1, 0], ['slam', .12, 1, 0], ['hold', .12]]); hands.kick = .75;
+    const f = FWf();
+    const baseP = player.pos.clone().addScaledVector(f, 4.4);
+    const yaw = player.yaw;
+    if (hasCard('earth_fortress')) {
+      procCard('earth_fortress');
+      const r = RT;
+      spawnEarthWall(baseP.clone().addScaledVector(r, -2.5), yaw + .32, { dur: 8.2 });
+      spawnEarthWall(baseP.clone().addScaledVector(r,  2.5), yaw - .32, { dur: 8.2 });
+    } else {
+      spawnEarthWall(baseP, yaw, { dur: 6.2 });
+    }
+    if (earthWalls.length > 5) { const old = earthWalls.shift(); removeEarthWall(old); }
+    feel.fov = Math.max(feel.fov, 3.5);
   },
 ];
 function pearl(p, t, pw) {
@@ -4218,6 +4375,224 @@ const FUSE = {
     }
     launch();
   },
+  '0-7'() {                       // Dung Độn · Hỏa Sơn Bích (Yoton + Jogo)
+    hands.play([['earth', .12, 1, 0], ['slam', .12, 1, 0], ['hold', .16]]);
+    const f = FWf(), base = player.pos.clone().addScaledVector(f, 5.2);
+    // 3 volcanic basalt pillars in an arc + 3 magma boulders + burning lava pool
+    for (let i = -1; i <= 1; i++) {
+      const p = ground(base.clone().addScaledVector(RT, i * 2.8).addScaledVector(f, Math.abs(i) * -1.1), ARENA - 1);
+      const colM = new THREE.Mesh(new THREE.CylinderGeometry(.55, 1.15, 3.6, 7), new THREE.MeshStandardMaterial({ color: 0x3b1f14, emissive: 0xff3b08, emissiveIntensity: .9, roughness: .88 }));
+      colM.position.set(p.x, -1.8, p.z); scene.add(colM);
+      fx.add(colM, 4.8 * mods.fuseDur, (k, dt) => {
+        const rise = easeOut(clamp(k * 9)), sink = k > .88 ? smooth(.88, 1, k) : 0;
+        colM.position.y = lerp(-1.8, 1.6, rise) - sink * 3.6;
+        if (Math.random() < .35) PT.add(p.x + rnd(-.5, .5), 3.4, p.z + rnd(-.5, .5), rnd(-1, 1), rnd(2, 5), rnd(-1, 1), .5, .28, .08, P_FLAME, COL.hot, 4, COL.fire, .8, 1);
+      });
+      after(.10 + (i + 1) * .08, () => {
+        const sp = V3(p.x, 3.2, p.z), v = f.clone().applyAxisAngle(V3(0, 1, 0), i * .18).setY(.22).normalize().multiplyScalar(28);
+        const bm = new THREE.Mesh(new THREE.DodecahedronGeometry(.58, 0), new THREE.MeshStandardMaterial({ color: 0x2b120a, emissive: 0xff4508, emissiveIntensity: 1.6, roughness: .75 }));
+        bm.position.copy(sp); scene.add(bm); sfx.fire(sp);
+        shots.push({
+          p: sp, v, life: 1.3, r: .62,
+          upd(s, dt) { s.v.y -= 13 * dt; bm.position.copy(s.p); bm.rotation.x += dt * 7; bm.rotation.z += dt * 5; PT.add(s.p.x, s.p.y, s.p.z, rnd(-1, 1), rnd(.5, 2), rnd(-1, 1), .35, .42, .08, P_FLAME, COL.hot, 5, COL.fire, 1, 1); },
+          hit(s) {
+            scene.remove(bm); bm.geometry.dispose(); bm.material.dispose();
+            const lp = ground(s.p); fireBlast(lp, 4.8); blast(lp, 4.8, 52, { fuse: true, knock: 10, burn: 4.5, stun: .45, guardDmg: 42, col: COL.fire });
+            decals.add(D_SCORCH, lp.x, lp.z, 5.2, 5.0 * mods.fuseDur, COL.fire, 0);
+            let tick = .3;
+            fx.add(new THREE.Group(), 4.8 * mods.fuseDur, (k, dt) => {
+              if (Math.random() < .55) PT.add(lp.x + rnd(-2.8, 2.8), .15, lp.z + rnd(-2.8, 2.8), rnd(-.4, .4), rnd(1, 2.8), rnd(-.4, .4), .55, .45, .15, P_FLAME, COL.fire, 3, COL.deep, .5, 1);
+              if ((tick -= dt) <= 0) { tick = .42; for (const e of near(lp, 4.6)) hurt(e, 14, { fuse: true, burn: 2.5, slow: 1.2, col: COL.fire, quiet: true }); }
+            });
+          }
+        });
+      });
+    }
+    shake(.42); sfx.crack(base);
+  },
+  '1-7'() {                       // Từ Độn · Hắc Thiết Giáp (Shinki Iron Sand)
+    hands.play([['earth', .10, 1, 0], ['thunder', .12, 1, 0], ['hold', .16]]);
+    const dur = 4.6 * mods.fuseDur * (mods.earthDur || 1);
+    player.earthArmorT = dur; player.earthArmorType = 'iron';
+    const g = new THREE.Group();
+    const mat = new THREE.MeshStandardMaterial({ color: 0x16181f, emissive: 0x4488ff, emissiveIntensity: .65, metalness: .92, roughness: .22 });
+    const blades = [];
+    for (let i = 0; i < 6; i++) {
+      const m = new THREE.Mesh(new THREE.OctahedronGeometry(.28, 0), mat);
+      m.scale.set(.45, 1.5, .45); g.add(m); blades.push(m);
+    }
+    scene.add(g);
+    blast(player.pos, 7.5, 42, { fuse: true, knock: 11, stun: .5, guardDmg: 35, col: COL.bolt });
+    sfx.zap(); shake(.32);
+    hud.announce('磁', 'Từ Độn · Hắc Thiết Giáp', 1.5, 'Giảm 60% ST · Tự bắn phản kim điện từ');
+    fx.add(g, dur, (k, dt) => {
+      const t = G.uReal.value;
+      g.position.set(player.pos.x, player.y + 1.15, player.pos.z);
+      for (let i = 0; i < blades.length; i++) {
+        const a = t * 4.8 + (i / blades.length) * TAU;
+        blades[i].position.set(Math.cos(a) * 1.45, Math.sin(t * 3 + i) * .28, Math.sin(a) * 1.45);
+        blades[i].rotation.y = -a;
+      }
+      if (Math.random() < .35) PT.add(player.pos.x + rnd(-1.4, 1.4), player.y + rnd(.4, 1.8), player.pos.z + rnd(-1.4, 1.4), 0, .5, 0, .25, .06, .01, P_SPARK, COL.bolt, 4, COL.ink, 1, 1);
+      if (player.earthArmorT <= 0) g.visible = false;
+    }, () => { mat.dispose(); for (const b of blades) b.geometry.dispose(); });
+  },
+  '2-7'() {                       // Kim Cương Băng Giáp (Domu + Uraume)
+    hands.play([['earth', .10, 1, 0], ['frost', .12, 1, 0], ['hold', .16]]);
+    const dur = 5.0 * mods.fuseDur * (mods.earthDur || 1);
+    player.earthArmorT = dur; player.earthArmorType = 'diamond';
+    player.guard = mods.guardMax || 100;
+    const g = new THREE.Group();
+    const sh = mesh('sph', fx.mat('shell'), null, 1.35);
+    sh.material.uniforms.uCol.value.copy(COL.ice); sh.material.uniforms.uPow.value = 2.0; sh.material.uniforms.uK.value = 1.9;
+    g.add(sh); scene.add(g);
+    sfx.ice(player.pos); shake(.28);
+    hud.announce('剛', 'Kim Cương Băng Giáp', 1.5, 'Giảm 55% ST · Miễn choáng · Phản đóng băng');
+    fx.add(g, dur, (k, dt) => {
+      g.position.set(player.pos.x, player.y + 1.1, player.pos.z);
+      g.rotation.y += dt * 1.8;
+      sh.material.uniforms.uK.value = 1.5 + .45 * Math.sin(G.uReal.value * 9);
+      if (player.earthArmorT <= 0) g.visible = false;
+    }, () => {
+      // Glacial shatter nova when armor expires
+      const c = V3(player.pos.x, player.y + 1.0, player.pos.z);
+      for (let i = 0; i < 8; i++) { const a = i * TAU / 8; iceBurst(V3(c.x + Math.cos(a) * 3.0, 0, c.z + Math.sin(a) * 3.0), 3, .45, 1.1, 1.8, 1.8, 0); }
+      blast(c, 7.2, 54, { fuse: true, freeze: 2.2, knock: 12, stun: .55, guardDmg: 48, col: COL.ice });
+      sfx.shatter(c); shake(.35);
+    });
+  },
+  '3-7'() {                       // Ngũ Trùng La Sinh Môn (Goju Rashomon — Sculta 3D Gates!)
+    hands.play([['earth', .10, 1, 0], ['slam', .12, 1, 0], ['hold', .18]]);
+    const f = FWf(), yaw = player.yaw;
+    const base = player.pos.clone();
+    hud.announce('羅', 'Ngũ Trùng La Sinh Môn', 1.7, 'Cổng Quỷ Phòng Ngự Tuyệt Đối');
+    for (let i = 0; i < 3; i++) {
+      after(i * .14, () => {
+        const gp = base.clone().addScaledVector(f, 4.2 + i * 4.4);
+        spawnEarthWall(gp, yaw, { gate: true, dur: 5.8 * mods.fuseDur });
+        if (earthWalls.length > 6) { const old = earthWalls.shift(); removeEarthWall(old); }
+      });
+    }
+    feel.fov = Math.max(feel.fov, 7);
+  },
+  '4-7'() {                       // Sa Độn · Tuyệt Đối Phòng Ngự (Gaara Sand Dome + Sand Burial)
+    hands.play([['earth', .10, 1, 0], ['gale', .12, 1, 0], ['hold', .18]]);
+    const dur = 3.0 * (mods.earthDur || 1);
+    player.earthArmorT = dur; player.earthArmorType = 'sand';
+    player.guard = mods.guardMax || 100;
+    const g = new THREE.Group();
+    const dome = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(1.75, 1),
+      new THREE.MeshStandardMaterial({ color: 0xc8a468, emissive: 0x8a6428, emissiveIntensity: .35, roughness: .92, transparent: true, opacity: .48, wireframe: false, side: THREE.DoubleSide })
+    );
+    g.add(dome); scene.add(g);
+    sfx.wind(player.pos); shake(.26);
+    hud.announce('砂', 'Sa Độn · Tuyệt Đối Phòng Ngự', 1.5, 'Chặn 100% ST · Kết thúc: Sa Bộc Tống Táng!');
+    fx.add(g, dur, (k, dt) => {
+      g.position.set(player.pos.x, player.y + 1.15, player.pos.z);
+      dome.rotation.y += dt * 4.2; dome.rotation.x += dt * 1.4;
+      if (Math.random() < .65) PT.add(player.pos.x + rnd(-1.8, 1.8), player.y + rnd(.2, 2.2), player.pos.z + rnd(-1.8, 1.8), rnd(-2, 2), rnd(.5, 2), rnd(-2, 2), .45, .35, .15, P_SMOKE, COL.earthHot, 1.2, COL.earth, .4, .2);
+      if (player.earthArmorT <= 0) g.visible = false;
+    }, () => {
+      dome.geometry.dispose(); dome.material.dispose();
+      // Sa Bộc Tống Táng (Sand Burial Crush!)
+      const c = V3(player.pos.x, player.y + 1.0, player.pos.z);
+      burst(36, c, { t: P_SMOKE, a: COL.earthHot, ka: 1.8, b: COL.earth, kb: .8, add: .2, s0: .9, s1: 2.2, e: 4.5, v0: 6, v1: 22, g: 4, l0: .55, l1: 1.15 });
+      debris.add(28, c, 12, 14, .32, C(.76, .60, .36));
+      blast(c, 10.5, 78, { fuse: true, knock: 16, lift: 4.5, stun: 1.0, guardDmg: 85, col: COL.earth });
+      impactFrame(c, COL.earth, .10); hitStop(.06); shake(.65); sfx.shatter(c);
+    });
+  },
+  '5-7'() {                       // Địa Bộc Thiên Tinh (Chibaku Tensei — Sculta 3D Planetoid!)
+    hands.play([['earth', .12, 1, 0], ['void', .14, 1, 0], ['raise', .18, 1, 0]]);
+    const t = aim(36, .12), groundPt = ground(t.p, ARENA - 4);
+    const core = cloneScultaProp('chibaku_core', true) || new THREE.Mesh(new THREE.DodecahedronGeometry(1.8, 1), new THREE.MeshStandardMaterial({ color: 0x3b3128, emissive: 0x6a28cc, emissiveIntensity: .6, roughness: .88 }));
+    core.position.set(groundPt.x, 3.0, groundPt.z);
+    core.scale.setScalar(.35);
+    scene.add(core);
+    const w = warp(core.position, 1.4, 2.6, 1, 3.5, 1);
+    const lt = flashLight(core.position, COL.purple, 80, 3.6, core.position, 2);
+    sfx.voidOpen(); shake(.45);
+    hud.announce('星', 'Địa Bộc Thiên Tinh', 1.8, 'Chibaku Tensei!');
+    const riseDur = 2.45 * mods.fuseDur, slamDur = .38, totalDur = riseDur + slamDur;
+    let slammed = false;
+    fx.add(core, totalDur, (k, dt, f) => {
+      const ft = f.t;
+      if (ft < riseDur) {
+        const u = easeOut(ft / riseDur);
+        core.position.y = lerp(3.0, 11.8, u);
+        core.scale.setScalar(lerp(.35, 2.35, u));
+        core.rotation.y += dt * 2.2; core.rotation.x += dt * 1.1;
+        // Pull all enemies and debris up into the floating planetoid!
+        const R = 15.5 * mods.pull;
+        for (const e of yok) {
+          if (e.dead || (e.isPvp && e.isAlly)) continue;
+          const dx = core.position.x - e.pos.x, dz = core.position.z - e.pos.z, dy = core.position.y - (e.y || 0);
+          const d = Math.hypot(dx, dy, dz);
+          if (d < R && d > .3) {
+            const q = (1 - d / R) * 42 * dt / e.K.mass;
+            if (e.isPvp) { pvp.pushOppForce(dx / d * q * 1.5, dz / d * q * 1.5, Math.min(8, dy * .6), 'pull', e.pvpSlot); }
+            else { e.imp.x += dx / d * q; e.imp.z += dz / d * q; e.vy = clamp(dy * 2.6, -2, 10); e.air = true; e.stun = Math.max(e.stun, .3); }
+          }
+        }
+        if (Math.random() < .75) {
+          const rx = groundPt.x + rnd(-10, 10), rz = groundPt.z + rnd(-10, 10);
+          PT.add(rx, .2, rz, core.position.x, core.position.y, core.position.z, .55, .28, .12, P_SHARD, COL.earth, 1.4, COL.purpleHot, 3.5, 1, { turb: -.6 });
+        }
+      } else {
+        const u = clamp((ft - riseDur) / slamDur);
+        core.position.y = lerp(11.8, 1.4, u * u);
+        core.rotation.x += dt * 8;
+        if (u >= .92 && !slammed) {
+          slammed = true;
+          w.dead = true; if (lt) lt.life = 0;
+          const impP = V3(groundPt.x, .8, groundPt.z);
+          decals.add(D_CRACK, groundPt.x, groundPt.z, 13.5, 9, COL.purple, 0);
+          burst(44, impP, { t: P_SMOKE, a: COL.earth, ka: 1.8, b: COL.purple, kb: 1.2, add: .3, s0: 1.4, s1: 3.4, e: 6.5, v0: 8, v1: 28, g: 5, l0: .65, l1: 1.35 });
+          debris.add(38, impP, 16, 18, .42, C(.36, .28, .22));
+          blast(impP, 13.0, 112, { fuse: true, knock: 20, lift: 6.5, stun: 1.2, guardDmg: 95, col: COL.purple });
+          impactFrame(impP, COL.purple, .14); hitStop(.09); shake(1.1); sfx.shatter(impP); feel.fov = 16;
+        }
+      }
+    }, () => { w.dead = true; if (lt) lt.life = 0; disposeScultaClone(core, true); });
+  },
+  '6-7'() {                       // Phản Trọng Lực Hệ Thống (Anti-Gravity System — Kenjaku JJK)
+    hands.play([['earth', .10, 1, 0], ['red', .10, 1, 0], ['slam', .14, 1, 0]]);
+    const dur = 3.2 * mods.fuseDur * (mods.earthDur || 1), R = 10.5;
+    const cen = V3(player.pos.x, .15, player.pos.z);
+    const ringM = new THREE.Mesh(
+      new THREE.RingGeometry(R - .55, R, 48),
+      new THREE.MeshBasicMaterial({ color: 0xff2848, transparent: true, opacity: .85, side: THREE.DoubleSide, toneMapped: false })
+    );
+    ringM.rotation.x = -Math.PI / 2; ringM.position.copy(cen);
+    const fillM = new THREE.Mesh(
+      new THREE.CircleGeometry(R, 40),
+      new THREE.MeshBasicMaterial({ color: 0x260612, transparent: true, opacity: .34, side: THREE.DoubleSide })
+    );
+    fillM.rotation.x = -Math.PI / 2; fillM.position.set(cen.x, .10, cen.z);
+    const g = new THREE.Group(); g.add(ringM, fillM); scene.add(g);
+    decals.add(D_CRACK, cen.x, cen.z, R * 1.05, dur + 2, COL.red, 0);
+    sfx.voidOpen(); shake(.65); feel.fov = Math.max(feel.fov, 10);
+    hud.announce('重', 'Phản Trọng Lực Hệ Thống', 1.6, 'Đè bẹp mọi mục tiêu & phá Thủ tức thì!');
+    let tick = 0;
+    fx.add(g, dur, (k, dt) => {
+      g.position.set(player.pos.x - cen.x, 0, player.pos.z - cen.z);
+      const curC = V3(player.pos.x, .2, player.pos.z);
+      const pulse = 1 + .04 * Math.sin(G.uReal.value * 18);
+      ringM.scale.setScalar(pulse);
+      // Crush all hostile projectiles straight into the ground
+      for (const o of orbs) if (!o.dead && !o.back && Math.hypot(o.p.x - curC.x, o.p.z - curC.z) < R) { o.v.y = -32; if (o.p.y < .4) o.dead = true; }
+      if (Math.random() < .7) PT.add(curC.x + rnd(-R * .8, R * .8), rnd(3.5, 6.5), curC.z + rnd(-R * .8, R * .8), 0, -18, 0, .35, .10, .02, P_SPARK, COL.redHot, 5, COL.ink, 1, 1, { st: .4 });
+      if ((tick -= dt) <= 0) {
+        tick = .34;
+        for (const e of near(curC, R)) {
+          if (!e.isPvp) { e.vy = -24; e.y = Math.max(0, (e.y || 0) - 2.5); e.air = false; e.slammed = true; }
+          else pvp.pushOppForce(0, 0, -14, 'pull', e.pvpSlot);
+          hurt(e, 24, { fuse: true, stun: .45, slow: 1.8, guardDmg: 65, col: COL.red, quiet: tick > 0 });
+        }
+      }
+    }, () => { ringM.geometry.dispose(); ringM.material.dispose(); fillM.geometry.dispose(); fillM.material.dispose(); });
+  },
 };
 
 /* ---------- the realm: an endless sea, an eclipse, and hands of gold ---------- */
@@ -4599,7 +4974,7 @@ function castRealm(force = false) {
     pvp.send({ t: 'domain', d: type, fromSlot: pvp.mySlot, team: pvp.myTeam });
   }
   Object.assign(realm, { on: true, t: 0, next: 2.3, n: 0, side: 0, end: false, full: false, rel: false, type, shrine: type === 'shrine', slashT: 1.25, dmgT: 1.25, c: player.pos.clone() });
-  player.realm = 0; hands.sign6 = true; hands.auto = false; HU.uGlyphI.value = 7; hands.energy = 2.6; player.inv = 2.2; still.t = 0;
+  player.realm = 0; hands.sign6 = true; hands.auto = false; HU.uGlyphI.value = 8; hands.energy = 2.6; player.inv = 2.2; still.t = 0;
   G.uRealmType.value = type === 'void' ? 2 : type === 'shrine' ? 1 : 0;
   const F = V3(MOON.x, 0, MOON.z).normalize();
   if (type === 'shrine') {
@@ -5041,7 +5416,7 @@ const sfx = (() => {
   const hz = n => 73.42 * 2 ** (n / 12);
   const S = {
     start, get started() { return !!A; }, resume() { A?.state === 'suspended' && A.resume(); startBgm(); }, suspend() { A?.suspend?.(); }, volume() { if (master) master.gain.setTargetAtTime(snd.on ? snd.vol * snd.sfxVol : 0, T(), .03); syncBgmVol(); }, rain(v) { rainG?.gain.setTargetAtTime(v * .16, T(), .8); },
-    sign(i) { noise({ type: 'bandpass', f0: 2900, f1: 1100, q: 1.5, d: .055, v: .19 }); pluck(hz(24 + [0, 5, 7, 3, 12, 1, 8][i]), .30, .012, .45); tone({ type: 'triangle', f0: [120, 165, 210, 140, 185, 88, 145][i], f1: 48, d: .24, v: .16 }); },
+    sign(i) { noise({ type: 'bandpass', f0: 2900, f1: 1100, q: 1.5, d: .055, v: .19 }); pluck(hz(24 + [0, 5, 7, 3, 12, 1, 8, 2][i] || 0), .30, .012, .45); tone({ type: 'triangle', f0: [120, 165, 210, 140, 185, 88, 145, 96][i] || 120, f1: 48, d: .24, v: .16 }); },
     fire(p) {
       if (playClip('anime_fire', { vol: .85, p, rate: rnd(.92, 1.08), wet: .18 })) return;
       noise({ f0: 3200, f1: 240, d: .42, a: .012, v: .48, p }); noise({ type: 'bandpass', f0: 520, f1: 1850, q: .9, d: .26, v: .26, p }); tone({ type: 'sawtooth', f0: 190, f1: 46, d: .28, v: .18, p });
@@ -5297,6 +5672,12 @@ const hud = {
     const voidLockedNow = isOppVoidLocked();
     const shinraReady = canShinraFinisher();
     if (shinraReady) fxChips.push('<span class="sfx-chip shinra">⚡ THẦN LA THIÊN CHINH · KẾT LIỄU! (E)</span>');
+    if (player.earthArmorT > 0) {
+      const al = player.earthArmorType === 'sand' ? '砂 · TUYỆT ĐỐI PHÒNG NGỰ' : player.earthArmorType === 'diamond' ? '剛 · KIM CƯƠNG BĂNG GIÁP' : '磁 · HẮC THIẾT GIÁP';
+      fxChips.push(`<span class="sfx-chip earth">${al} · ${player.earthArmorT.toFixed(1)}s</span>`);
+    }
+    if (player.wall?.on) fxChips.push('<span class="sfx-chip wall">壁 · BÁM TƯỜNG · Space: Bật tường</span>');
+    else if (player.y >= 2.8 && getFloorY(player.pos, player.y) > .5) fxChips.push('<span class="sfx-chip roof">屋 · MÁI NHÀ</span>');
     if (lockOk) fxChips.push('<span class="sfx-chip lock">KHÓA MỤC TIÊU · Tab</span>');
     if (player.timeStoppedT > 0) fxChips.push(`<span class="sfx-chip ice">NGƯNG ĐỌNG THỜI GIAN · ${player.timeStoppedT.toFixed(1)}s</span>`);
     if (player.zoneT > 0) fxChips.push(`<span class="sfx-chip zone">ZONE 120% · ${player.zoneT.toFixed(1)}s</span>`);
@@ -5619,7 +6000,7 @@ const MELEE_MOVES = {
 function doMelee() {
   if (bfWin.on) { tryBlackFlashConfirm(); return; }
   const inZone = player.zoneT > 0;
-  const inAir = player.y > .55;
+  const inAir = !player.wall?.on && player.y > getFloorY(player.pos, player.y) + .55;
   let moveKey;
   if (inAir) {
     if (inp.vz < -.45 || player.airStep >= 2) {
@@ -5694,6 +6075,16 @@ function doMelee() {
     if (d > maxR) continue;
     const dot = d > .01 ? (dx * FW.x + dy * FW.y + dz * FW.z) / d : 1;
     if (dot > .40 || d < 2.2) hits.push({ e, d, p: c.clone() });
+  }
+  if (earthWalls.length) {
+    for (const ew of earthWalls) {
+      if (!ew.mine || ew.isGate) continue;
+      const dx = ew.p.x - o.x, dz = ew.p.z - o.z, d = Math.hypot(dx, dz);
+      if (d < 4.9 && (d < 2.4 || (dx * FW.x + dz * FW.z) / d > .30)) {
+        shatterEarthWall(ew, FW.clone());
+        return;
+      }
+    }
   }
   if (hasCard('pyre_volley')) {
     for (const s of shots) {
@@ -5867,7 +6258,18 @@ function dash() {
       return;
     }
   }
-  player.dash--; player.dashT = .20; player.inv = Math.max(player.inv, .32); if (mods.dashDr > 0) player.dashDrT = 2.0; let x = RT.x * inp.vx + FWf().x * inp.vz, z = RT.z * inp.vx + FWf().z * inp.vz; if (Math.hypot(x, z) < .2) { x = FWf().x; z = FWf().z; } const l = Math.hypot(x, z); player.dd = V3(x / l, 0, z / l); feel.fov = Math.max(feel.fov, 11); feel.lines = Math.max(feel.lines, .55); feel.blur = .5; feel.roll = -inp.vx * .035; sfx.dash(); burst(8, V3(player.pos.x, .25, player.pos.z), { t: P_SMOKE, a: COL.dust, ka: 1, b: COL.dust, kb: .5, add: 0, s0: .4, s1: .8, e: 1.6, v0: .5, v1: 2.5, l0: .4, l1: .8, flat: .2 });
+  const wasWall = !!player.wall?.on;
+  const wnx = player.wall?.nx || 0, wnz = player.wall?.nz || 0;
+  if (wasWall) {
+    spawnWallChakraFx(player.pos, player.y, wnx, wnz, true);
+    detachWall(.24);
+  }
+  player.dash--; player.dashT = .20; player.inv = Math.max(player.inv, .32); if (mods.dashDr > 0) player.dashDrT = 2.0; let x = RT.x * inp.vx + FWf().x * inp.vz, z = RT.z * inp.vx + FWf().z * inp.vz; if (Math.hypot(x, z) < .2) { x = FWf().x; z = FWf().z; }
+  if (wasWall) {
+    if (x * wnx + z * wnz < .25) { x += wnx * .85; z += wnz * .85; }
+    player.vy = clamp(FW.y * 14 + 3.5, -3, 10.5);
+  }
+  const l = Math.hypot(x, z) || 1; player.dd = V3(x / l, 0, z / l); feel.fov = Math.max(feel.fov, 11); feel.lines = Math.max(feel.lines, .55); feel.blur = .5; feel.roll = -inp.vx * .035; sfx.dash(); burst(8, V3(player.pos.x, player.y + .25, player.pos.z), { t: P_SMOKE, a: COL.dust, ka: 1, b: COL.dust, kb: .5, add: 0, s0: .4, s1: .8, e: 1.6, v0: .5, v1: 2.5, l0: .4, l1: .8, flat: .2 });
   if (hasCard('vow_phantom')) {
     const slashed = new Set();
     const doPhantomSlash = () => {
@@ -5884,6 +6286,22 @@ function dash() {
 }
 function jump() {
   if (!playing() || !player.alive || shinraCine.on || isOppVoidLocked() || (player.timeStoppedT || 0) > 0 || (player.frozeT || 0) > 0 || (player.stunT || 0) > 0) return;
+  // Wall-Jump (Bật Tường Ninja)
+  if (player.wall?.on) {
+    const nx = player.wall.nx, nz = player.wall.nz;
+    const f = FWf();
+    const fwdBoost = inp.vz > .1 ? 5.5 : 0;
+    spawnWallChakraFx(player.pos, player.y, nx, nz, true);
+    player.vy = 9.4;
+    player.imp.x += nx * 11.5 + f.x * fwdBoost;
+    player.imp.z += nz * 11.5 + f.z * fwdBoost;
+    player.pos.x += nx * .25; player.pos.z += nz * .25;
+    player.airHangT = 0;
+    feel.fov = Math.max(feel.fov, 6.5);
+    sfx.jump();
+    detachWall(.28);
+    return;
+  }
   // Thuấn Bộ Không Trung (Air Chase) when an enemy is launched airborne!
   let airTarget = null, bestD = 14;
   for (const e of yok) {
@@ -5915,7 +6333,8 @@ function jump() {
     if (pvp.active) pvp.sendCast('airchase', 0, 1);
     return;
   }
-  if (player.y <= .001) { player.vy = 6.6; player.y = .002; sfx.jump(); }
+  const floorY = getFloorY(player.pos, player.y);
+  if (player.y <= floorY + .05) { player.vy = 6.8; player.y = floorY + .06; sfx.jump(); }
 }
 const _ff = V3(), FWf = () => _ff.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
 function lockPointer() {
@@ -6002,7 +6421,7 @@ function castIf() { if (playing() && player.alive && !shinraCine.on && (player.t
    SOLO 1V1 ONLINE (WebRTC P2P via PeerJS · Dual Channel + Bo3 + Domain Clash)
    ============================================================ */
 const PVP_BASE_SIGNS = [0, 1, 2, 4];
-const PVP_RARE_SIGNS = [3, 5, 6];
+const PVP_RARE_SIGNS = [3, 5, 6, 7];
 const getPvpCampPos = () => activeMapId === 'shibuya' ? [
   { name: 'Center-Gai Bắc', short: 'ĐB', x: 47, z: -47 },
   { name: 'Ngã tư QFront', short: 'TB', x: -47, z: -47 },
@@ -6878,7 +7297,7 @@ const pvp = {
     clearField();
     mods = freshMods();
     mods.hp = 350; mods.ki = 100; mods.regen = 2.5; mods.dash = 2; mods.realm = 1.15; mods.clashPow = 1; mods.dashDr = 0;
-    Object.assign(player, { hp: mods.hp, ki: mods.ki, realm: 0, dash: mods.dash, dashT: 0, dashDrT: 0, inv: 1.5, cd: 0, fcd: 0, sign: 0, prev: 1, alive: true, y: 0, vy: 0, rooted: 0, slowT: 0, burnT: 0, burnTick: 0, amaterasuT: 0, amaterasuTick: 0, frozeT: 0, frozeImmT: 0, stunT: 0, shockT: 0, timeStoppedT: 0, glide: null, domainType: 'hands', meleeStep: 0, meleeResetT: 0, zoneT: 0, bfStreak: 0, chainWinT: 0, chainDmgT: 0, chaseT: 0, chaseTarget: null, lockTarget: null, airStep: 0, airHangT: 0, guard: 100, guardOn: false, parryWinT: 0, parryCd: 0, guardBreakT: 0, subWinT: 0, subCd: 0, lastAttacker: null, cards: [], cardEcho: 0 });
+    Object.assign(player, { hp: mods.hp, ki: mods.ki, realm: 0, dash: mods.dash, dashT: 0, dashDrT: 0, inv: 1.5, cd: 0, fcd: 0, sign: 0, prev: 1, alive: true, y: 0, vy: 0, rooted: 0, slowT: 0, burnT: 0, burnTick: 0, amaterasuT: 0, amaterasuTick: 0, frozeT: 0, frozeImmT: 0, stunT: 0, shockT: 0, timeStoppedT: 0, glide: null, domainType: 'hands', meleeStep: 0, meleeResetT: 0, zoneT: 0, bfStreak: 0, chainWinT: 0, chainDmgT: 0, chaseT: 0, chaseTarget: null, lockTarget: null, airStep: 0, airHangT: 0, guard: 100, guardOn: false, parryWinT: 0, parryCd: 0, guardBreakT: 0, subWinT: 0, subCd: 0, lastAttacker: null, cards: [], cardEcho: 0, earthArmorT: 0, earthArmorType: null, wall: { on: false, nx: 0, nz: 0, col: null, cd: 0, footT: 0, tilt: 0 } });
     renderBuildHud();
     el('pvp-draft-rep')?.classList.remove('on');
     player.imp.set(0, 0, 0);
@@ -6926,11 +7345,12 @@ const pvp = {
     const missing = PVP_RARE_SIGNS.filter(s => !this.unlocked.has(s));
     if (!missing.length) return 0;
     const min = this.matchT / 60;
-    const have = 3 - missing.length;
+    const have = PVP_RARE_SIGNS.length - missing.length;
     // Pacing milestones: guarantee smooth progression across 10 min (never bunched at minute 10)
-    if (min >= 3.0 && have < 1) return 1;
-    if (min >= 6.5 && have < 2) return 1;
-    if (min >= 9.0 && have < 3) return 1;
+    if (min >= 2.2 && have < 1) return 1;
+    if (min >= 4.8 && have < 2) return 1;
+    if (min >= 7.2 && have < 3) return 1;
+    if (min >= 9.2 && have < 4) return 1;
     const prog = clamp(min / 9, 0, 1);
     if (src === 'camp') return clamp(.10 + prog * .55 + this.pityMiss * .05, .10, .95);
     return clamp(.05 + prog * .45 + this.pityMiss * .04, .05, .90);
@@ -6984,7 +7404,7 @@ const pvp = {
       this.pityMiss++;
     }
     const need = 3 - cards.length;
-    const rolled = rollCardChoices({ ownedIds: player.cards, unlockedSet: this.unlocked, count: need });
+    const rolled = rollCardChoices({ ownedIds: player.cards, unlockedSet: this.unlocked, mods, isPvp: true, count: need });
     for (const c of rolled) {
       const cat = CARD_CATS[c.cat];
       cards.push({ k: c.k, title: c.name, tag: cat.label, formula: c.formula, desc: c.desc, cls: cat.cls, skillCard: c });
@@ -7012,7 +7432,7 @@ const pvp = {
     const c = this.activeDraft.cards[idx];
     if (!c) return;
     if (c.skillCard) {
-      if (player.cards.length >= MAX_BUILD_SLOTS) {
+      if (c.skillCard.slotted && player.cards.length >= MAX_BUILD_SLOTS) {
         this.pendingReplace = c.skillCard;
         this.renderReplaceBar();
         return;
@@ -7127,16 +7547,17 @@ const pvp = {
       return;
     }
     const res = hitPlayer(m.d, from, false, { fromSlot: m.fromSlot, guardDmg: m.gb || 0 });
-    if (res === 'parry') return;
+    if (res === 'parry' || res === 'inv') return;
+    const diamondImm = player.earthArmorT > 0 && player.earthArmorType === 'diamond';
     const gMul = res === 'guard' ? .45 : 1;
-    const ironMul = hasCard('phys_iron') ? .65 : 1;
-    if (m.dir && m.k > 0) {
-      if (ironMul < 1) procCard('phys_iron');
+    const ironMul = ((mods.ironGuard || 0) > 0 || hasCard('phys_iron')) ? .65 : 1;
+    if (m.dir && m.k > 0 && !diamondImm) {
+      if (ironMul < 1 && hasCard('phys_iron')) procCard('phys_iron');
       player.imp.x += m.dir[0] * m.k * .95 * gMul * ironMul;
       player.imp.z += m.dir[1] * m.k * .95 * gMul * ironMul;
       feel.fov = Math.max(feel.fov, Math.min(14, m.k * .55 * gMul * ironMul));
     }
-    if (res === 'guard') return;
+    if (res === 'guard' || diamondImm) return;
     if (m.lf > 1.5) { player.vy = Math.max(player.vy, Math.min(10.5, m.lf * 1.05)); if (player.y < .08) player.y = .08; }
     if (m.st > .12) { player.stunT = Math.max(player.stunT || 0, Math.min(1.1, m.st)); feel.aberr = Math.max(feel.aberr, .75); }
     if (m.sh > .05) { player.shockT = Math.max(player.shockT || 0, Math.min(.55, m.sh)); feel.aberr = Math.max(feel.aberr, .22); }
@@ -7158,7 +7579,7 @@ const pvp = {
     if (!this.roundLive || (this.slotLives[this.mySlot] || 0) <= 0) return;
     this.respawnT = 0; el('pvp-respawn').classList.remove('on');
     player.alive = true; player.hp = mods.hp; player.ki = mods.ki; player.dash = mods.dash; player.meleeStep = 0; player.meleeResetT = 0; player.zoneT = 0; player.bfStreak = 0; player.chainWinT = 0; player.chainDmgT = 0; player.chaseT = 0; player.chaseTarget = null; player.lockTarget = null; player.airStep = 0; player.airHangT = 0; player.guard = mods.guardMax || 100; player.guardOn = false; player.parryWinT = 0; player.parryCd = 0; player.guardBreakT = 0; player.subWinT = 0; player.subCd = 0; player.lastAttacker = null; bfWin.on = false; hideBfRing();
-    player.inv = 2.5; player.y = 0; player.vy = 0; player.vel.set(0, 0, 0); player.imp.set(0, 0, 0);
+    player.inv = 2.5; player.y = 0; player.vy = 0; player.vel.set(0, 0, 0); player.imp.set(0, 0, 0); player.earthArmorT = 0; player.earthArmorType = null; detachWall(0);
     player.rooted = 0; player.slowT = 0; player.burnT = 0; player.amaterasuT = 0; player.frozeT = 0; player.frozeImmT = 0; player.stunT = 0; player.shockT = 0; player.pullT = 0; player.timeStoppedT = 0;
     el('void-overload')?.classList.remove('on');
     // Spawn on the side opposite to opponent within current safe radius
@@ -8371,9 +8792,9 @@ function continueRun() {
   show(null); game.mode = 'play'; hands.group.visible = true; focusGame(); lockPointer(); sfx.ui();
   after(1.0, () => startWave(s.wave));
 }
-function clearField() { if (shinraCine.on) stopShinraCine(true); el('void-overload')?.classList.remove('on'); cancelFcharge(); charge.on = false; charge.t = 0; charge.sign = -1; charge.announced = false; if (chargeM) chargeM.visible = false; if (redTipM) redTipM.visible = false; if (fugaHand) fugaHand.visible = false; if (purpleHand) { handScene.remove(purpleHand); purpleHand.traverse(c => c.material?.dispose()); purpleHand = null; } if (chidoriHand) { handScene.remove(chidoriHand); chidoriHand.traverse(c => c.material?.dispose()); chidoriHand = null; } if (rasenHand) { handScene.remove(rasenHand); rasenHand.traverse(c => c.material?.dispose()); rasenHand = null; } if (amaterasuHand) { handScene.remove(amaterasuHand); amaterasuHand.traverse(c => c.material?.dispose()); amaterasuHand = null; } for (const e of yok) scene.remove(e.root); yok.length = 0; for (const o of orbs) scene.remove(o.m); orbs.length = 0; for (const s of shots) s.hit?.(s, true); shots.length = 0; for (const fw of frostWalls) if (fw.mesh) { scene.remove(fw.mesh); disposeScultaClone(fw.mesh, true); } frostWalls.length = 0; timers.length = 0; fx.clear(); warps.length = 0; for (const d of dyn) { d.life = 0; d.hold = false; } G.uRealm.value.w = -1; G.uRealmK.value = 0; G.uRealmType.value = 0; realm.on = false; realm.rel = false; realm.shrine = false; realm.type = 'hands'; still.t = 0; world.visible = true; moon.color.set(0xa9c4ff); giants.rigs.forEach(r => r.g.visible = false); if (shrineObj) shrineObj.visible = false; if (voidObj) voidObj.visible = false; hands.auto = true; hands.tremble = 0; }
+function clearField() { if (shinraCine.on) stopShinraCine(true); el('void-overload')?.classList.remove('on'); cancelFcharge(); charge.on = false; charge.t = 0; charge.sign = -1; charge.announced = false; if (chargeM) chargeM.visible = false; if (redTipM) redTipM.visible = false; if (fugaHand) fugaHand.visible = false; if (purpleHand) { handScene.remove(purpleHand); purpleHand.traverse(c => c.material?.dispose()); purpleHand = null; } if (chidoriHand) { handScene.remove(chidoriHand); chidoriHand.traverse(c => c.material?.dispose()); chidoriHand = null; } if (rasenHand) { handScene.remove(rasenHand); rasenHand.traverse(c => c.material?.dispose()); rasenHand = null; } if (amaterasuHand) { handScene.remove(amaterasuHand); amaterasuHand.traverse(c => c.material?.dispose()); amaterasuHand = null; } for (const e of yok) scene.remove(e.root); yok.length = 0; for (const o of orbs) scene.remove(o.m); orbs.length = 0; for (const s of shots) s.hit?.(s, true); shots.length = 0; for (const fw of frostWalls) if (fw.mesh) { scene.remove(fw.mesh); disposeScultaClone(fw.mesh, true); } frostWalls.length = 0; for (const ew of earthWalls) removeEarthWall(ew); earthWalls.length = 0; timers.length = 0; fx.clear(); warps.length = 0; for (const d of dyn) { d.life = 0; d.hold = false; } G.uRealm.value.w = -1; G.uRealmK.value = 0; G.uRealmType.value = 0; realm.on = false; realm.rel = false; realm.shrine = false; realm.type = 'hands'; still.t = 0; world.visible = true; moon.color.set(0xa9c4ff); giants.rigs.forEach(r => r.g.visible = false); if (shrineObj) shrineObj.visible = false; if (voidObj) voidObj.visible = false; hands.auto = true; hands.tremble = 0; }
 function reset() {
-  clearField(); mods = freshMods(); Object.assign(player, { hp: 100, ki: 100, realm: 0, dash: 2, dashT: 0, inv: 0, cd: 0, fcd: 0, sign: 0, prev: 3, alive: true, yaw: 0, pitch: .05, y: 0, vy: 0, chain: 0, rooted: 0, slowT: 0, burnT: 0, burnTick: 0, amaterasuT: 0, amaterasuTick: 0, frozeT: 0, frozeImmT: 0, stunT: 0, shockT: 0, pullT: 0, timeStoppedT: 0, glide: null, domainType: 'shrine', meleeStep: 0, meleeResetT: 0, zoneT: 0, bfStreak: 0, chainWinT: 0, chainDmgT: 0, chaseT: 0, chaseTarget: null, lockTarget: null, airStep: 0, airHangT: 0, guard: 100, guardOn: false, parryWinT: 0, parryCd: 0, guardBreakT: 0, subWinT: 0, subCd: 0, lastAttacker: null, cards: [], cardEcho: 0 }); renderBuildHud(); bfWin.on = false; hideBfRing(); player.pos.set(0, 0, 13); player.vel.set(0, 0, 0); player.imp.set(0, 0, 0); Object.assign(game, { wave: 0, kills: 0, left: 0, queue: [], endless: false, boss: null, won: false, time: 0, hintF: 0, hintR: 0, rainTo: 0 }); hands.setSign(0); hud.last = {}; el('bossbar').classList.remove('on'); FXU.uSealK.value = 0; game.sealTo = 0; PU.uShard.value = 0;
+  clearField(); mods = freshMods(); Object.assign(player, { hp: 100, ki: 100, realm: 0, dash: 2, dashT: 0, inv: 0, cd: 0, fcd: 0, sign: 0, prev: 3, alive: true, yaw: 0, pitch: .05, y: 0, vy: 0, chain: 0, rooted: 0, slowT: 0, burnT: 0, burnTick: 0, amaterasuT: 0, amaterasuTick: 0, frozeT: 0, frozeImmT: 0, stunT: 0, shockT: 0, pullT: 0, timeStoppedT: 0, glide: null, domainType: 'shrine', meleeStep: 0, meleeResetT: 0, zoneT: 0, bfStreak: 0, chainWinT: 0, chainDmgT: 0, chaseT: 0, chaseTarget: null, lockTarget: null, airStep: 0, airHangT: 0, guard: 100, guardOn: false, parryWinT: 0, parryCd: 0, guardBreakT: 0, subWinT: 0, subCd: 0, lastAttacker: null, cards: [], cardEcho: 0, earthArmorT: 0, earthArmorType: null, wall: { on: false, nx: 0, nz: 0, col: null, cd: 0, footT: 0, tilt: 0 } }); renderBuildHud(); bfWin.on = false; hideBfRing(); player.pos.set(0, 0, 13); player.vel.set(0, 0, 0); player.imp.set(0, 0, 0); Object.assign(game, { wave: 0, kills: 0, left: 0, queue: [], endless: false, boss: null, won: false, time: 0, hintF: 0, hintR: 0, rainTo: 0 }); hands.setSign(0); hud.last = {}; el('bossbar').classList.remove('on'); FXU.uSealK.value = 0; game.sealTo = 0; PU.uShard.value = 0;
 }
 function pause() { if (!playing()) return; game.mode = 'pause'; inp.keys = {}; inp.fire = false; inp.fuse = false; inp.melee = false; inp.guard = false; player.guardOn = false; cancelFcharge(); charge.on = false; charge.t = 0; charge.sign = -1; charge.announced = false; if (fugaHand) fugaHand.visible = false; inp.lx = inp.ly = inp.ex = 0; el('savemsg').textContent = ''; show('pause'); document.exitPointerLock?.(); if (!pvp.active) sfx.suspend(); }
 function resume() { if (game.mode !== 'pause') return; sfx.resume(); inp.lx = inp.ly = inp.ex = 0; show(null); game.mode = 'play'; focusGame(); lockPointer(); }
@@ -8417,7 +8838,7 @@ function cancelFortuneReplace() {
 }
 function fortunes() {
   if (!player.alive || game.mode !== 'play') return;
-  const L = rollCardChoices({ ownedIds: player.cards, count: 3 });
+  const L = rollCardChoices({ ownedIds: player.cards, mods, isPvp: false, count: 3 });
   if (!L.length) { after(1.0, () => startWave(game.wave + 1)); return; }
   game.mode = 'fortune'; inp.fire = false; fortuneReplaceCard = null; el('fortune-rep')?.classList.remove('on');
   document.exitPointerLock?.(); sfx.draw();
@@ -8427,7 +8848,7 @@ function fortunes() {
   }).join('');
   [...el('slips').children].forEach((n, i) => n.onclick = () => {
     const card = L[i];
-    if (player.cards.length >= MAX_BUILD_SLOTS) {
+    if (card.slotted && player.cards.length >= MAX_BUILD_SLOTS) {
       fortuneReplaceCard = card;
       const box = el('fortune-rep');
       if (box) {
@@ -8452,6 +8873,31 @@ function fortunes() {
 function hitPlayer(d, from, isDot = false, hOpts = null) {
   if (!player.alive || realm.on && realm.t < 2) return 'none';
   if (shinraCine.on) return 'inv';
+  // Active Earth Release Defensive Armors (Sand Dome / Iron Sand / Diamond Ice)
+  if (!isDot && player.earthArmorT > 0) {
+    if (player.earthArmorType === 'sand') {
+      player.guard = Math.min(mods.guardMax || 100, player.guard + 12);
+      burst(10, camera.position.clone().addScaledVector(FW, 1.3), { t: P_SPARK, a: COL.earthHot, ka: 5, b: COL.earth, kb: 2, s0: .04, s1: .08, e: .01, v0: 3, v1: 9, st: .3, l0: .14, l1: .28 });
+      sfx.hit(player.pos, false);
+      return 'inv';
+    }
+    if (player.earthArmorType === 'iron') {
+      d *= .40;
+      const tgt = (hOpts?.attacker && !hOpts.attacker.dead) ? hOpts.attacker : (pvp.active && hOpts?.fromSlot != null ? pvp.actors.get(hOpts.fromSlot) : near(player.pos, 22)[0]);
+      if (tgt && !tgt.dead && !(tgt.isPvp && tgt.isAlly)) {
+        bolts.add(V3(player.pos.x, player.y + 1.3, player.pos.z), tgt.center(), { w: .10, life: .22, k: 2.8, forks: 1 });
+        hurt(tgt, 22, { sign: 7, fuse: true, stun: .28, col: COL.bolt });
+        sfx.zap();
+      }
+    } else if (player.earthArmorType === 'diamond') {
+      d *= .45;
+      const att = (hOpts?.attacker && !hOpts.attacker.dead) ? hOpts.attacker : (pvp.active && hOpts?.fromSlot != null ? pvp.actors.get(hOpts.fromSlot) : null);
+      if (att && !att.dead && !(att.isPvp && att.isAlly) && att.pos.distanceTo(player.pos) < 5.5) {
+        hurt(att, 18, { sign: 2, freeze: 2.2, knock: 8, col: COL.ice });
+        sfx.ice(att.pos);
+      }
+    }
+  }
   if (!isDot && player.inv > 0) { if (player.dashT > -.12 && !player.perf) { player.perf = 1; slowmo(.3, .55); sfx.perfect(); player.ki = Math.min(mods.ki, player.ki + 30); player.dash = Math.min(mods.dash, player.dash + 1); player.realm = Math.min(100, player.realm + 5); hud.announce('避', 'Né Hoàn Hảo', .9); feel.lines = .7; } return 'inv'; }
   // Parry (Tap F within 0.22s of impact)
   if (!isDot && player.parryWinT > 0 && player.guardBreakT <= 0) {
@@ -8535,7 +8981,7 @@ function hitPlayer(d, from, isDot = false, hOpts = null) {
       d *= .65;
     } else {
       d *= .25;
-      if (pvp.active && (player.dashDrT || 0) > 0 && mods.dashDr > 0) d *= (1 - mods.dashDr);
+      if ((player.dashDrT || 0) > 0 && mods.dashDr > 0) d *= (1 - mods.dashDr);
       player.hp = Math.max(1, player.hp - d);
       player.inv = pvp.active ? .08 : .22;
       shake(.14); hands.kick = .6; sfx.hit(player.pos, false);
@@ -8545,12 +8991,13 @@ function hitPlayer(d, from, isDot = false, hOpts = null) {
     }
   }
   if (!isDot) {
+    if (player.wall?.on && d >= 12) detachWall(.45);
     player.subWinT = .45;
     if (hOpts?.attacker && !hOpts.attacker.dead) player.lastAttacker = hOpts.attacker;
     else if (pvp.active && hOpts?.fromSlot != null) player.lastAttacker = pvp.actors.get(hOpts.fromSlot) || null;
     else if (from) player.lastAttacker = { pos: from.clone(), yaw: Math.atan2(player.pos.x - from.x, player.pos.z - from.z), dead: false };
   }
-  if (pvp.active && (player.dashDrT || 0) > 0 && mods.dashDr > 0) d *= (1 - mods.dashDr);
+  if ((player.dashDrT || 0) > 0 && mods.dashDr > 0) d *= (1 - mods.dashDr);
   player.hp -= d; if (!isDot) player.inv = pvp.active ? .12 : .45;
   if (pvp.active && !realm.on) player.realm = Math.min(100, player.realm + d * .085 * mods.realm);
   PU.uHurt.value = Math.max(PU.uHurt.value, isDot ? .45 : 1);
@@ -9021,26 +9468,123 @@ function stepPlayer(dt, rt) {
       feel.aberr = Math.max(feel.aberr, .35);
     }
   }
-  if (player.glide) { const g = player.glide; g.t += rt / g.d; player.pos.lerpVectors(g.a, g.b, Math.min(1, g.t)); if (g.t >= 1) player.glide = null; }
-  else if (player.dashT > 0) { player.pos.addScaledVector(player.dd, 27 * ud); player.vel.copy(player.dd).multiplyScalar(8); } else { const a = 1 - Math.exp(-(player.y > 0 ? 3 : 11) * ud); player.vel.x += (x * sp - player.vel.x) * a; player.vel.z += (z * sp - player.vel.z) * a; player.pos.addScaledVector(player.vel, ud); }
-  // External knockback / pull impulse (not erased by ground friction!)
-  if (player.imp.lengthSq() > .001) {
-    player.pos.addScaledVector(player.imp, ud);
-    player.imp.multiplyScalar(Math.exp(-(player.y > .05 ? 2.2 : 4.4) * ud));
+  const W = player.wall || (player.wall = { on: false, nx: 0, nz: 0, col: null, cd: 0, footT: 0, tilt: 0 });
+  if (W.cd > 0) W.cd = Math.max(0, W.cd - ud);
+  if (W.on && (hardCC || !player.alive || player.glide || player.ki <= .5 || shinraCine.on)) detachWall(.32);
+  if (W.on) {
+    const hit = findWallSurface(player.pos, player.y, 1.08);
+    if (!hit) {
+      if (W.col && player.y >= W.col.h - 1.15) {
+        player.pos.x -= W.nx * .95; player.pos.z -= W.nz * .95;
+        player.y = W.col.h + .05; player.vy = 2.8;
+        sfx.jump(); hud.hint('屋 · ĐÃ LÊN MÁI NHÀ!', 1.2);
+        detachWall(.32);
+      } else {
+        detachWall(.22);
+      }
+    } else {
+      W.nx = hit.nx; W.nz = hit.nz; W.col = hit.col;
+      const nx = W.nx, nz = W.nz;
+      // Project 3D camera forward & right onto the vertical wall plane
+      const fDot = FW.x * nx + FW.z * nz;
+      let wfX = FW.x - nx * fDot, wfY = FW.y, wfZ = FW.z - nz * fDot;
+      const wfL = Math.hypot(wfX, wfY, wfZ);
+      if (wfL < .18) { wfX = 0; wfY = 1; wfZ = 0; }
+      else { wfX /= wfL; wfY /= wfL; wfZ /= wfL; }
+      const rDot = RT.x * nx + RT.z * nz;
+      let wrX = RT.x - nx * rDot, wrZ = RT.z - nz * rDot;
+      const wrL = Math.hypot(wrX, wrZ);
+      if (wrL < .15) { wrX = -nz; wrZ = nx; }
+      else { wrX /= wrL; wrZ /= wrL; }
+      let mx = wfX * inp.vz + wrX * inp.vx;
+      let my = wfY * inp.vz;
+      let mz = wfZ * inp.vz + wrZ * inp.vx;
+      const ml = Math.hypot(mx, my, mz);
+      if (ml > 1) { mx /= ml; my /= ml; mz /= ml; }
+      const wallSp = 8.8 * mods.speed * (realm.on && realm.type === 'void' ? 1.2 : 1) * moveSlow;
+      const wa = 1 - Math.exp(-13 * ud);
+      player.vel.x += (mx * wallSp - player.vel.x) * wa;
+      player.vy += (my * wallSp - player.vy) * wa;
+      player.vel.z += (mz * wallSp - player.vel.z) * wa;
+      player.pos.x += player.vel.x * ud;
+      player.pos.z += player.vel.z * ud;
+      player.y = Math.max(0, player.y + player.vy * ud);
+      // Re-snap feet to wall surface (supports smooth corner wrapping around buildings!)
+      const snap = findWallSurface(player.pos, player.y, 1.08);
+      if (snap) {
+        W.nx = snap.nx; W.nz = snap.nz; W.col = snap.col;
+        player.pos.x = snap.sx; player.pos.z = snap.sz;
+      }
+      const wSpd = Math.hypot(player.vel.x, player.vy, player.vel.z);
+      player.ki = Math.max(0, player.ki - (wSpd > 1.2 ? 1.1 : .35) * ud);
+      if (wSpd > 1.2) {
+        W.footT = (W.footT || 0) + ud;
+        if (W.footT >= .22) { W.footT = 0; sfx.foot(); spawnWallChakraFx(player.pos, player.y, W.nx, W.nz, false); }
+      }
+      // Step smoothly back onto street when running down to ground
+      if (player.y <= .04 && player.vy < -.5) {
+        player.y = 0; player.vy = 0; sfx.foot(); detachWall(.24);
+      } else if (player.y >= hit.col.h - .55 && player.vy > .5) {
+        // Vault onto rooftop!
+        player.pos.x -= W.nx * .95; player.pos.z -= W.nz * .95;
+        player.y = hit.col.h + .05; player.vy = 2.8;
+        sfx.jump(); hud.hint('屋 · ĐÃ LÊN MÁI NHÀ!', 1.2);
+        detachWall(.32);
+      }
+    }
   }
-  if (player.dashT > -.2) { player.dashT -= ud; if (player.dashT <= -.2) player.perf = 0; }
-  if (player.airHangT > 0) player.airHangT = Math.max(0, player.airHangT - ud);
-  if (player.y > 0 && !oppVoidLock && !timeStopped) { player.vy -= (player.airHangT > 0 ? 4.2 : 18) * ud; player.y += player.vy * ud; if (player.y <= 0) { player.y = 0; player.airStep = 0; player.airHangT = 0; shake(.06); feel.land = .10; sfx.foot(); } }
-  clampArena(player.pos); resolveColliders(player.pos, .42);
-  const v = Math.hypot(player.vel.x, player.vel.z); if (player.y <= 0 && v > 1) { player.stepT += v * ud; if (player.stepT > 2.5) { player.stepT = 0; sfx.foot(); } }
+  if (!W.on) {
+    if (player.glide) { const g = player.glide; g.t += rt / g.d; player.pos.lerpVectors(g.a, g.b, Math.min(1, g.t)); if (g.t >= 1) player.glide = null; }
+    else if (player.dashT > 0) { player.pos.addScaledVector(player.dd, 27 * ud); player.vel.copy(player.dd).multiplyScalar(8); } else { const floorNow = getFloorY(player.pos, player.y); const a = 1 - Math.exp(-(player.y > floorNow + .05 ? 3 : 11) * ud); player.vel.x += (x * sp - player.vel.x) * a; player.vel.z += (z * sp - player.vel.z) * a; player.pos.addScaledVector(player.vel, ud); }
+    // External knockback / pull impulse (not erased by ground friction!)
+    if (player.imp.lengthSq() > .001) {
+      player.pos.addScaledVector(player.imp, ud);
+      player.imp.multiplyScalar(Math.exp(-(player.y > .05 ? 2.2 : 4.4) * ud));
+    }
+    if (player.dashT > -.2) { player.dashT -= ud; if (player.dashT <= -.2) player.perf = 0; }
+    if (player.airHangT > 0) player.airHangT = Math.max(0, player.airHangT - ud);
+    const floorY = getFloorY(player.pos, player.y);
+    if ((player.y > floorY || player.vy > 0) && !oppVoidLock && !timeStopped) {
+      player.vy -= (player.airHangT > 0 ? 4.2 : 18) * ud;
+      player.y += player.vy * ud;
+      if (player.y <= floorY) {
+        player.y = floorY; player.vy = 0; player.airStep = 0; player.airHangT = 0;
+        shake(.06); feel.land = .10; sfx.foot();
+      }
+    }
+    // Ninja Wall-Walk Attach (pushing into a tall wall/building while running, jumping, or dashing)
+    if (W.cd <= 0 && !hardCC && !player.glide && player.alive && player.ki > 2) {
+      const hit = findWallSurface(player.pos, player.y, .80);
+      if (hit) {
+        const pushInto = x * -hit.nx + z * -hit.nz;
+        const hSpd = Math.hypot(player.vel.x, player.vel.z);
+        const wantAttach = pushInto > .35 && (player.y > .12 || player.dashT > 0 || (inp.vz > .35 && (player.pitch > .05 || hSpd > 2.2)));
+        if (wantAttach) {
+          W.on = true; W.nx = hit.nx; W.nz = hit.nz; W.col = hit.col; W.footT = 0;
+          player.pos.x = hit.sx; player.pos.z = hit.sz;
+          if (player.y < .25) player.y = .35;
+          player.vy = 0; player.airHangT = 0; player.airStep = 0; player.dashT = Math.min(player.dashT, 0);
+          spawnWallChakraFx(player.pos, player.y, W.nx, W.nz, true);
+          sfx.foot(); feel.fov = Math.max(feel.fov, 3.5);
+        }
+      }
+    }
+    clampArena(player.pos); resolveColliders(player.pos, .42, player.y);
+    const v = Math.hypot(player.vel.x, player.vel.z); if (player.y <= floorY + .05 && v > 1) { player.stepT += v * ud; if (player.stepT > 2.5) { player.stepT = 0; sfx.foot(); } }
+  } else {
+    if (player.dashT > -.2) { player.dashT -= ud; if (player.dashT <= -.2) player.perf = 0; }
+    if (player.airHangT > 0) player.airHangT = Math.max(0, player.airHangT - ud);
+    clampArena(player.pos);
+  }
   player.inv -= ud; player.cd -= ud; player.fcd = Math.max(0, player.fcd - ud); if (player.dashDrT > 0) player.dashDrT -= ud;
   if (player.parryWinT > 0) player.parryWinT = Math.max(0, player.parryWinT - ud);
   if (player.parryCd > 0) player.parryCd = Math.max(0, player.parryCd - ud);
   if (player.guardBreakT > 0) player.guardBreakT = Math.max(0, player.guardBreakT - ud);
   const gMax = mods.guardMax || 100;
-  if (!player.guardOn && player.guardBreakT <= 0 && player.guard < gMax) player.guard = Math.min(gMax, player.guard + 24 * (hasCard('phys_iron') ? 1.35 : 1) * ud);
+  if (!player.guardOn && player.guardBreakT <= 0 && player.guard < gMax) player.guard = Math.min(gMax, player.guard + 24 * (((mods.ironGuard || 0) > 0 || hasCard('phys_iron')) ? 1.35 : 1) * ud);
   if (player.subWinT > 0) { player.subWinT = Math.max(0, player.subWinT - ud); if (player.subWinT <= 0) player.lastAttacker = null; }
   if (player.subCd > 0) player.subCd = Math.max(0, player.subCd - ud);
+  if (player.earthArmorT > 0) { player.earthArmorT = Math.max(0, player.earthArmorT - ud); if (player.earthArmorT <= 0) player.earthArmorType = null; }
   stepBlackFlashWin(ud);
   if (player.meleeResetT > 0) { player.meleeResetT -= ud; if (player.meleeResetT <= 0) player.meleeStep = 0; }
   if (player.chainWinT > 0) player.chainWinT = Math.max(0, player.chainWinT - ud);
@@ -9140,15 +9684,24 @@ function placeCamera(rt) {
     updateLockReticle();
     return;
   }
-  const v = Math.hypot(player.vel.x, player.vel.z), t = G.uReal.value, tr = feel.trauma ** 2; feel.land = damp(feel.land || 0, 0, 9, rt); feel.roll = damp(feel.roll, 0, 6, rt); const bob = player.y > 0 ? 0 : clamp(v / 6.4);
+  const v = Math.hypot(player.vel.x, player.vel.z), t = G.uReal.value, tr = feel.trauma ** 2; feel.land = damp(feel.land || 0, 0, 9, rt); feel.roll = damp(feel.roll, 0, 6, rt);
+  const W = player.wall;
+  const wOn = !!W?.on;
+  const wSpd = wOn ? Math.hypot(player.vel.x, player.vy, player.vel.z) : 0;
+  const bob = wOn ? clamp(wSpd / 8.5) * .65 : (player.y > getFloorY(player.pos, player.y) + .05 ? 0 : clamp(v / 6.4));
+  const wantWallTilt = wOn ? clamp(-(W.nx * RT.x + W.nz * RT.z) * .22, -.22, .22) : 0;
+  if (W) W.tilt = damp(W.tilt || 0, wantWallTilt, 10, rt);
+  const wallTilt = W ? W.tilt : 0;
+  const wallPushX = wOn ? W.nx * .22 : 0, wallPushZ = wOn ? W.nz * .22 : 0;
+  const wallFov = wOn && wSpd > 2 ? 3.5 : 0;
   const vDizzy = isOppVoidLocked();
   const dzRoll = vDizzy ? Math.sin(t * 3.7) * .085 + Math.cos(t * 6.3) * .035 : 0;
   const dzPitch = vDizzy ? Math.sin(t * 2.9 + 1.1) * .048 : 0;
   const dzYaw = vDizzy ? Math.cos(t * 2.3) * .055 : 0;
   const dzFov = vDizzy ? Math.sin(t * 4.4) * 4.5 : 0;
-  camera.position.set(player.pos.x, 1.66 + player.y + Math.sin(hands.bob * 2) * .022 * bob - feel.land + (player.alive ? 0 : -.9 * smooth(0, 1, (player.dieT = (player.dieT || 0) + rt))), player.pos.z); if (player.alive) player.dieT = 0; const n = (a, b) => Math.sin(t * a) * .6 + Math.sin(t * b + 1.7) * .4;
-  camera.rotation.set(player.pitch + dzPitch + n(47, 71) * .035 * tr, player.yaw + dzYaw + n(53, 67) * .035 * tr, -inp.vx * .012 * bob + feel.roll + dzRoll + n(41, 59) * .05 * tr + (player.alive ? 0 : .5 * smooth(0, 1, player.dieT))); camera.position.x += n(61, 83) * .06 * tr; camera.position.y += n(57, 79) * .06 * tr;
-  camera.fov = camera.userData.fov + feel.fov + dzFov; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); FW.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  camera.position.set(player.pos.x + wallPushX, 1.66 + player.y + Math.sin(hands.bob * 2) * .022 * bob - feel.land + (player.alive ? 0 : -.9 * smooth(0, 1, (player.dieT = (player.dieT || 0) + rt))), player.pos.z + wallPushZ); if (player.alive) player.dieT = 0; const n = (a, b) => Math.sin(t * a) * .6 + Math.sin(t * b + 1.7) * .4;
+  camera.rotation.set(player.pitch + dzPitch + n(47, 71) * .035 * tr, player.yaw + dzYaw + n(53, 67) * .035 * tr, -inp.vx * .012 * bob + feel.roll + wallTilt + dzRoll + n(41, 59) * .05 * tr + (player.alive ? 0 : .5 * smooth(0, 1, player.dieT))); camera.position.x += n(61, 83) * .06 * tr; camera.position.y += n(57, 79) * .06 * tr;
+  camera.fov = camera.userData.fov + feel.fov + dzFov + wallFov; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); FW.set(0, 0, -1).applyQuaternion(camera.quaternion);
   updateLockReticle();
 }
 function stepShots(dt) {
@@ -9171,6 +9724,28 @@ function stepShots(dt) {
         scene.remove(fw.mesh); disposeScultaClone(fw.mesh, true);
       }
       frostWalls.splice(i, 1);
+    }
+  }
+  for (let i = earthWalls.length - 1; i >= 0; i--) {
+    const ew = earthWalls[i]; ew.t -= dt; ew.age += dt;
+    if (ew.mesh) {
+      const rise = easeOut(clamp(ew.age * 4.2));
+      const sink = ew.t < .45 ? smooth(0, .45, .45 - ew.t) : 0;
+      ew.mesh.position.y = lerp(-ew.h, 0, rise) - sink * ew.h;
+    }
+    const c = ew.col;
+    for (const o of orbs) {
+      if (o.dead || o.back || !c) continue;
+      if (o.p.y < ew.h + .5 && Math.abs(o.p.x - c.x) <= c.hx + .75 && Math.abs(o.p.z - c.z) <= c.hz + .75) {
+        o.dead = true; ew.hp -= (o.dmg || 14);
+        sfx.crack(o.p);
+        burst(8, o.p, { t: P_SPARK, a: COL.earthHot, ka: 5, b: COL.earth, kb: 2, s0: .03, s1: .07, e: .01, v0: 2, v1: 7, l0: .14, l1: .28 });
+      }
+    }
+    if (ew.t <= 0 || ew.hp <= 0) {
+      if (ew.hp <= 0) debris.add(14, V3(ew.p.x, ew.h * .4, ew.p.z), 7, 8, .28, C(.38, .30, .22));
+      removeEarthWall(ew);
+      earthWalls.splice(i, 1);
     }
   }
   for (let i = orbs.length - 1; i >= 0; i--) { const o = orbs[i]; o.life -= dt; const P = _v1.set(player.pos.x, 1.35 + player.y, player.pos.z); if (!o.back && o.life > 3.6) { const sp = o.v.length(); o.v.lerp(_v2.subVectors(P, o.p).setLength(sp), 1 - Math.exp(-.9 * dt)).setLength(sp); } o.p.addScaledVector(o.v, dt); o.m.position.copy(o.p); faceCam(o.r); PT.add(o.p.x + rnd(-.1, .1), o.p.y + rnd(-.1, .1), o.p.z + rnd(-.1, .1), 0, .2, 0, .45, .34, .05, P_GLOW, o.back ? COL.wind : o.col, 2.4, o.col, .3, 1); if (Math.random() < .4) PT.add(o.p.x, o.p.y, o.p.z, rnd(-.5, .5), rnd(-.3, .6), rnd(-.5, .5), .7, .25, .6, P_INK, COL.ink, 1, COL.ink, 1, 0);
@@ -9305,7 +9880,7 @@ function frame(rt) {                         // rt: real seconds
   let nr = 0; for (const d of dyn) if (d.life > 0) { const q = d.l.intensity / (6 + d.l.position.distanceToSquared(camera.position)); if (q > nr) { nr = q; handSpell.position.copy(d.l.position).sub(camera.position).applyQuaternion(inv).normalize().multiplyScalar(40).add(handMoon.target.position); handSpell.color.copy(d.l.color); } } handSpell.intensity = damp(handSpell.intensity, Math.min(5, nr * 1.6), 20, rt);
 }
 let handMoon, handSpell, handKey;
-const SPELL_AT = [[0, 5.6, -31.5], [0, 1.5, -39], [0, -6.5, -33], [0, -5.5, -32], [0, -4, -41], [0, -8.9, -33.2], [4.8, -4.5, -38]], _lp = V3(0, -4, -36);   // where the power sits for each sign
+const SPELL_AT = [[0, 5.6, -31.5], [0, 1.5, -39], [0, -6.5, -33], [0, -5.5, -32], [0, -4, -41], [0, -8.9, -33.2], [4.8, -4.5, -38], [0, -6.0, -32]], _lp = V3(0, -4, -36);   // where the power sits for each sign
 function buildHandLights() {
   const tgt = new THREE.Object3D(); tgt.position.set(0, -8, -31); handScene.add(tgt); const cam = { left: -24, right: 24, top: 22, bottom: -24, near: 10, far: 110 };
   const sh = (l, n) => { l.castShadow = true; l.shadow.mapSize.set(n, n); Object.assign(l.shadow.camera, cam); l.shadow.bias = -.0012; l.shadow.normalBias = .10; l.shadow.radius = 2.5; };
