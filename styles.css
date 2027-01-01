@@ -367,3 +367,5 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:none;
 .sfx-chip.wall{background:#0a2232e6;color:#7ef5ff;border:1px solid #3ae4ffaa;box-shadow:0 0 12px #26d4ff66}
 .sfx-chip.roof{background:#182036e6;color:#ffd98a;border:1px solid #f5be4f99;box-shadow:0 0 10px #e8a43055}
 .sfx-chip.earth{background:#2d1f0ee8;color:#ffd082;border:1px solid #d49a4aaa;box-shadow:0 0 12px #c8862866}
+#lock-hint{position:fixed;left:50%;top:max(18px,env(safe-area-inset-top));transform:translateX(-50%);z-index:22;display:none;align-items:center;gap:8px;padding:7px 16px;border-radius:999px;background:rgba(10,14,24,.88);border:1px solid rgba(232,173,79,.72);color:#f7f4ec;font:700 12.5px/1.2 var(--ui);letter-spacing:.03em;box-shadow:0 6px 20px rgba(0,0,0,.55);pointer-events:none}
+#lock-hint.on{display:inline-flex}
