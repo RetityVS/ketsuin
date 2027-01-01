@@ -88,7 +88,9 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:none;
 #pausebtn i{width:3px;height:15px;background:var(--paper);border-radius:1px}
 
 /* Thanh máu Boss giữa màn hình */
-#bossbar{position:absolute;left:50%;top:128px;translate:-50% 0;width:min(420px,78vw);padding:8px 14px;background:var(--surface);border-radius:6px;text-align:center;opacity:0;transition:opacity .4s;z-index:11}
+#bossbar{position:absolute;left:50%;top:max(16px,env(safe-area-inset-top));translate:-50% 0;width:min(420px,78vw);padding:8px 14px;background:var(--surface);border-radius:6px;text-align:center;opacity:0;transition:opacity .4s;z-index:11}
+body:has(#pvphud.on) #bossbar{top:186px}
+body:has(#pvphud.on) #ann{top:31%}
 #bossbar.on{opacity:1}
 #bossbar p{margin:0 0 5px;font:700 13px/1.2 var(--head);letter-spacing:.04em;color:var(--paper)}
 #bossbar span{display:block;height:7px;background:#ffffff18;border-radius:3px;overflow:hidden}
@@ -125,7 +127,8 @@ body:not(.ingame) #bars.low #hpb,body:not(.ingame) #fuse.shinra-ready,body:not(.
 #annk{font:400 clamp(40px,7vw,66px)/1 var(--brush);display:block;color:var(--gold)}
 #annt{font:700 clamp(20px,3.4vw,30px)/1.2 var(--head);display:block;color:var(--paper)}
 #anns{display:block;font-size:13px;color:var(--muted);margin-top:2px}
-#hint{position:absolute;left:50%;translate:-50% 0;top:174px;width:max-content;max-width:82vw;padding:7px 14px;font-size:13px;border-radius:6px;background:var(--surface-hi);color:var(--paper);text-align:center;opacity:0;transition:opacity .25s;z-index:14;box-shadow:0 6px 20px #0008}
+#hint{position:absolute;left:50%;translate:-50% 0;top:auto;bottom:max(106px,calc(env(safe-area-inset-bottom) + 92px));width:max-content;max-width:82vw;padding:7px 14px;font-size:13px;border-radius:6px;background:var(--surface-hi);color:var(--paper);text-align:center;opacity:0;transition:opacity .25s;z-index:14;box-shadow:0 6px 20px #0008}
+body:has(#pvp-draft.on) #hint{bottom:268px}
 #hint.on{opacity:1}
 
 /* Thanh ấn chú & kỹ năng phía dưới */
@@ -151,9 +154,9 @@ body:not(.ingame) #bars.low #hpb,body:not(.ingame) #fuse.shinra-ready,body:not(.
 @keyframes shinrapulse{from{transform:scale(1)}to{transform:scale(1.08)}}
 #fuse.ready em{color:var(--paper)}
 #fuse::after{content:"";position:absolute;inset:0;border-radius:10px;background:conic-gradient(#090c12d8 calc(var(--cd,0)*360deg),transparent 0)}
-#realm{width:68px;height:68px;--p:0;background:conic-gradient(var(--gold) calc(var(--p)*1%),#ffffff18 0);border-radius:10px}
+#realm{width:68px;height:68px;--p:0;background:conic-gradient(var(--gold) calc(var(--p)*1%),#ffffff18 0);border-radius:10px;opacity:.84}
 #realm::before{content:"";position:absolute;inset:3px;border-radius:7px;background:#0e131df2}#realm b,#realm em{position:relative}
-#realm.ready{box-shadow:0 0 28px 2px #e8ad4f99}#realm.ready::before{background:var(--gold)}#realm.ready b,#realm.ready em{color:#160d02;text-shadow:none}
+#realm.ready{opacity:1;box-shadow:0 0 28px 2px #e8ad4f99}#realm.ready::before{background:var(--gold)}#realm.ready b,#realm.ready em{color:#160d02;text-shadow:none}
 #realm.shrine{background:conic-gradient(#e6323e calc(var(--p)*1%),#360a0e 0)}#realm.shrine::before{background:#18070af2}#realm.shrine b,#realm.shrine em{color:#ffd2d6}
 #realm.shrine.ready{box-shadow:0 0 32px 3px #e6323e99}#realm.shrine.ready::before{background:linear-gradient(145deg,#b51824,#eb3b48)}#realm.shrine.ready b,#realm.shrine.ready em{color:#fff}
 #realm.void{background:conic-gradient(#38cfff calc(var(--p)*1%),#081828 0)}#realm.void::before{background:#071220f2}#realm.void b,#realm.void em{color:#d8f6ff}
@@ -280,14 +283,21 @@ body:not(.ingame) #bars.low #hpb,body:not(.ingame) #fuse.shinra-ready,body:not(.
 .pvp-slot.empty{color:#6f7a8d;border:1px dashed #ffffff1f;background:transparent}
 .pvp-slot.me{box-shadow:0 0 0 1px var(--gold) inset}
 .set select{background:#0b101b;color:var(--paper);border:1px solid #ffffff26;border-radius:5px;padding:4px 8px;font:600 13px/1.2 var(--ui);cursor:pointer}
-#perf-hud{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));z-index:25;pointer-events:none;display:none;align-items:center;gap:8px;padding:4px 9px;border-radius:5px;background:#070a12e6;border:1px solid #ffffff1a;font:600 11.5px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--muted);font-variant-numeric:tabular-nums;contain:layout style paint}
+#perf-hud{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));z-index:25;pointer-events:none;display:none;align-items:center;gap:8px;padding:4px 9px;border-radius:5px;background:#070a12e6;border:1px solid #ffffff1a;font:600 11.5px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--muted);font-variant-numeric:tabular-nums;contain:layout style paint}
+body.ingame #perf-hud{top:84px;right:max(14px,env(safe-area-inset-right));padding:3px 8px;font-size:11px;gap:6px}
+body.ingame #perf-hud .gpu-tag{display:none}
 #perf-hud.on{display:inline-flex}
 #perf-hud b{color:#7ee8b4;font-weight:700}
 #perf-hud.warn b{color:#ffd24a}
 #perf-hud.bad b{color:#ff6a5e}
 #perf-hud .gpu-tag{color:#9ed0ff;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pvp-slot-r{display:inline-flex;align-items:center;gap:5px}
 .pvp-slot em{font-style:normal;font-size:10px;padding:1px 5px;border-radius:3px;background:#ffffff18;color:var(--gold)}
 .pvp-slot.bot em{background:#2d3b54;color:#8ee8ff}
+.pvp-slot-btn{padding:2px 7px;border-radius:4px;background:#1e2c44;color:#8ee8ff;font:700 11px/1.2 var(--ui);border:1px solid #ffffff24;cursor:pointer}
+.pvp-slot-btn:hover{background:#2a3e60;color:#fff}
+.pvp-slot-btn.rm{padding:1px 6px;background:#3a1820;color:#ff8b94;border-color:#ff6a7455}
+.pvp-slot-btn.rm:hover{background:#5a1f2a;color:#fff}
 
 /* Hồi sinh & Chọn thẻ bài PvP */
 #pvp-respawn{position:fixed;inset:0;z-index:15;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#07050ad8;pointer-events:none;text-align:center}
@@ -369,8 +379,9 @@ body:not(.ingame) #bars.low #hpb,body:not(.ingame) #fuse.shinra-ready,body:not(.
 .sfx-chip.wall{background:#0a2232e6;color:#7ef5ff;border:1px solid #3ae4ffaa;box-shadow:0 0 12px #26d4ff66}
 .sfx-chip.roof{background:#182036e6;color:#ffd98a;border:1px solid #f5be4f99;box-shadow:0 0 10px #e8a43055}
 .sfx-chip.earth{background:#2d1f0ee8;color:#ffd082;border:1px solid #d49a4aaa;box-shadow:0 0 12px #c8862866}
-#lock-hint{position:fixed;left:50%;top:max(18px,env(safe-area-inset-top));transform:translateX(-50%);z-index:22;display:none;align-items:center;gap:8px;padding:7px 16px;border-radius:999px;background:rgba(10,14,24,.88);border:1px solid rgba(232,173,79,.72);color:#f7f4ec;font:700 12.5px/1.2 var(--ui);letter-spacing:.03em;box-shadow:0 6px 20px rgba(0,0,0,.55);pointer-events:none}
+#lock-hint{position:fixed;left:50%;top:calc(50% + 56px);transform:translateX(-50%);z-index:22;display:none;align-items:center;gap:8px;padding:7px 16px;border-radius:999px;background:rgba(10,14,24,.88);border:1px solid rgba(232,173,79,.72);color:#f7f4ec;font:700 12.5px/1.2 var(--ui);letter-spacing:.03em;box-shadow:0 6px 20px rgba(0,0,0,.55);pointer-events:none}
 #lock-hint.on{display:inline-flex}
+@media (max-width:960px){#build-hud{gap:4px}.bslot{width:30px;height:30px;font-size:15px}#pvphud{width:clamp(236px,40vw,360px)}}
 #gpu-status{font-size:11.5px;line-height:1.45;padding:7px 10px;border-radius:6px;background:#121822;border:1px solid #ffffff16;color:var(--muted);margin-top:-4px}
 #gpu-status.dgpu{border-color:#58d88855;color:#a8f0c0;background:#0d1f16}
 #gpu-status.igpu{border-color:#ffb84d66;color:#ffd899;background:#241a0d}

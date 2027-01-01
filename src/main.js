@@ -456,7 +456,7 @@ const decals = {
 /* ---------- lightning ---------- */
 const _bSide = V3(), _bDir = V3(), _bVw = V3();
 const bolts = {
-  N: isTouch ? 34 : 60, S: 22, list: [],
+  N: isTouch ? 34 : 60, S: 22, list: [], _pool: [],
   build() {
     const V = this.N * (this.S + 1) * 2, g = new THREE.BufferGeometry(), I = []; this.pos = new Float32Array(V * 3); this.uv = new Float32Array(V * 2); this.col = new Float32Array(V * 3);
     for (let b = 0; b < this.N; b++) for (let i = 0; i < this.S; i++) { const o = (b * (this.S + 1) + i) * 2; I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
@@ -464,11 +464,12 @@ const bolts = {
     this.mesh = new THREE.Mesh(g, shader(`attribute vec3 color; varying vec3 vC; varying vec2 vU; void main(){ vC=color; vU=uv; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`, `varying vec3 vC; varying vec2 vU; void main(){ float x=abs(vU.x); float core=smoothstep(.20,.05,x), gl=exp(-x*4.2)-.015; vec3 c=vC*gl*1.5+(vC*.35+.65)*core*3.6*max(vC.b,max(vC.r,vC.g)); gl_FragColor=vec4(max(c,0.)*vU.y,0.); }`, {}, { ...ADD, side: THREE.DoubleSide }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 12; scene.add(this.mesh);
   },
-  add(a, b, o = {}) { if (this.list.length >= this.N) this.list.shift(); const x = { a: a.clone ? a.clone() : a, b: b.clone(), w: o.w || .16, life: o.life || .22, t: 0, col: o.col || COL.bolt, k: o.k || 3, jag: o.jag ?? .14, live: o.live, seed: Math.random() * 99, pts: null, re: 0, arc: o.arc || 0 }; this.list.push(x); if (o.forks) for (let i = 0; i < o.forks; i++) { const t = rnd(.15, .8), s = V3().lerpVectors(x.a, x.b, t), L = x.a.distanceTo(x.b) * rnd(.10, .28), e = s.clone().add(dirR(_d).multiplyScalar(L)).addScaledVector(_bDir.subVectors(x.b, x.a).normalize(), L * .7); this.add(s, e, { ...o, forks: 0, w: x.w * .55, k: x.k * .6, life: x.life * rnd(.5, .9) }); } return x; },
+  _free(b) { if (b?.buf && this._pool.length < this.N) this._pool.push(b.buf); if (b) b.buf = b.off = b.pts = null; },
+  add(a, b, o = {}) { if (this.list.length >= this.N) this._free(this.list.shift()); const x = { a: a.clone ? a.clone() : a, b: b.clone(), w: o.w || .16, life: o.life || .22, t: 0, col: o.col || COL.bolt, k: o.k || 3, jag: o.jag ?? .14, live: o.live, seed: Math.random() * 99, buf: null, pts: null, off: null, re: 0, arc: o.arc || 0 }; this.list.push(x); if (o.forks) for (let i = 0; i < o.forks; i++) { const t = rnd(.15, .8), s = V3().lerpVectors(x.a, x.b, t), L = x.a.distanceTo(x.b) * rnd(.10, .28), e = s.clone().add(dirR(_d).multiplyScalar(L)).addScaledVector(_bDir.subVectors(x.b, x.a).normalize(), L * .7); this.add(s, e, { ...o, forks: 0, w: x.w * .55, k: x.k * .6, life: x.life * rnd(.5, .9) }); } return x; },
   update(dt) {
     const prevUsed = this.used || 0;
     let wIdx = 0;
-    for (let i = 0; i < this.list.length; i++) { const b = this.list[i]; if ((b.t += dt) < b.life) this.list[wIdx++] = b; }
+    for (let i = 0; i < this.list.length; i++) { const b = this.list[i]; if ((b.t += dt) < b.life) this.list[wIdx++] = b; else this._free(b); }
     this.list.length = wIdx;
     if (wIdx === 0 && prevUsed === 0) { this.mesh.visible = false; return; }
     const S = this.S, P = this.pos, U = this.uv, K = this.col, side = _bSide, dir = _bDir, vw = _bVw, cp = camera.position;
@@ -479,8 +480,7 @@ const bolts = {
       if (b.live) b.live(b); b.re -= dt;
       if (!b.pts || b.re <= 0) {
         b.re = .045; const L = b.a.distanceTo(b.b);
-        if (!b.off) b.off = Array.from({ length: S + 1 }, () => V3());
-        if (!b.pts) b.pts = Array.from({ length: S + 1 }, () => V3());
+        if (!b.buf) { b.buf = this._pool.pop() || { off: Array.from({ length: S + 1 }, () => V3()), pts: Array.from({ length: S + 1 }, () => V3()) }; b.off = b.buf.off; b.pts = b.buf.pts; }
         for (let i = 0; i <= S; i++) {
           const e = Math.sin(Math.PI * i / S) ** .6;
           dirR(b.off[i]).multiplyScalar(L * b.jag * e * rnd(.15, .62));
@@ -697,6 +697,7 @@ function buildShrineExt() {
   applyOnlineTex(outerGrassMat, 'map', 'grassMap', 18, 18, true);
   const outerGrass = new THREE.Mesh(new THREE.RingGeometry(52, 88, 64), outerGrassMat);
   outerGrass.rotation.x = -Math.PI / 2; outerGrass.position.y = .02; outerGrass.receiveShadow = true;
+  outerGrass.layers.set(NOREFL);
   grp.add(outerGrass);
   // Pond at Southwest (-42, 34) with waternormals
   const pondMat = new THREE.MeshStandardMaterial({ color: 0x0b2232, roughness: .14, metalness: .35, bumpScale: .08, envMapIntensity: 1.6 });
@@ -717,7 +718,7 @@ function buildShrineExt() {
     const bx = -42 + i * 2.4, by = .18 + (1 - t * t) * 1.15;
     const plank = new THREE.Mesh(new THREE.BoxGeometry(2.45, .18, 4.2), woodMat);
     plank.position.set(bx, by, 34); plank.rotation.z = -t * .18;
-    plank.castShadow = plank.receiveShadow = true; grp.add(plank);
+    plank.castShadow = false; plank.receiveShadow = true; grp.add(plank);
     if (Math.abs(i) % 2 === 1) {
       for (const s of [-1, 1]) {
         const post = new THREE.Mesh(new THREE.BoxGeometry(.18, 1.15, .18), railMat);
@@ -763,7 +764,7 @@ function buildShrineExt() {
     m4.scale(V3(1, hScale, 1));
     bam.setMatrixAt(placed++, m4);
   }
-  bam.count = placed; bam.castShadow = false; bam.receiveShadow = true; grp.add(bam);
+  bam.count = placed; bam.castShadow = false; bam.receiveShadow = true; bam.layers.set(NOREFL); grp.add(bam);
   // 4 outer Torii gates at cardinal points
   const tSpots = [[0, -64, 0], [0, 64, 0], [-60, 0, Math.PI / 2], [60, 0, Math.PI / 2]];
   const blkMat = new THREE.MeshStandardMaterial({ color: 0x18161a, roughness: .6 });
@@ -783,7 +784,8 @@ function buildShrineExt() {
     new THREE.CylinderGeometry(R + 1.5, R + 1.5, 28, 64, 1, true),
     new THREE.MeshBasicMaterial({ color: 0x5c2498, transparent: true, opacity: .14, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending })
   );
-  veil.position.y = 14; grp.add(veil);
+  veil.position.y = 14; veil.layers.set(NOREFL); grp.add(veil);
+  mergeStaticGroup(grp, new Set([outerGrass, veil]));
   patchGroupFog(grp);
   grp.visible = false;
   world.add(grp);
@@ -2649,12 +2651,12 @@ function initPoses() {
   // Thổ Độn (Ấn Tỵ 巳 — Snake Seal): interlocked clasped fingers, thumbs upright, clearly raised in frame
   const eaR = POSE.realm.R.slice(), eaL = POSE.realm.L.slice();
   [eaR, eaL].forEach(h => {
-    h[0] = 2.0; h[1] = -11.2; h[2] = -29.2;
+    h[0] = 2.35; h[1] = -11.2; h[2] = -29.2;
     h[7] = 44; h[8] = 2; h[9] = 52; h[10] = 28; h[11] = 2;
     h[12] = 48; h[13] = 0; h[14] = 56; h[15] = 30; h[16] = 2;
     h[17] = 52; h[18] = -2; h[19] = 58; h[20] = 32; h[21] = 2;
     h[22] = 54; h[23] = -4; h[24] = 58; h[25] = 30; h[26] = 4;
-    h[27] = 8; h[28] = 6; h[29] = -10; h[30] = 10; h[31] = 8;
+    h[27] = 8; h[28] = 6; h[29] = -4; h[30] = 10; h[31] = 8;
   });
   POSE.earth = { name: 'earth', R: eaR, L: eaL, dR: null, dL: null };
   // Thổ Lưu Bích Ground-Slam: wide splayed palms pressed down cleanly inside viewport
@@ -3519,8 +3521,8 @@ function hurt(e, dmg, o = {}) {
   if (e.isPvp) {
     if (!pvp.active || !pvp.roundLive || e.dead || e.isAlly) return;
     const now = G.uReal.value;
-    if (o.quiet && now - (e.pvpTickT || 0) < (o.fuse ? .32 : .24)) return;
-    if (o.quiet) e.pvpTickT = now;
+    if (o.quiet && !o.melee && now - (e.pvpTickT || 0) < (o.fuse ? .32 : .24)) return;
+    if (o.quiet && !o.melee) e.pvpTickT = now;
     let raw = dmg * mods.dmg * (o.fuse ? mods.fuseDmg : 1) * (!o.melee && player.chainDmgT > 0 ? 1.25 : 1);
     if (!o.melee && player.chainDmgT > 0 && hasCard('vow_cqc')) o = { ...o, guardDmg: Math.max(36, (o.guardDmg || 20) * 2) };
     if (o.sign === 0 && hasCard('fire_detonate') && !o.detonate) e._fireMark = G.uReal.value + 5.0;
@@ -4391,6 +4393,7 @@ function _makeWoodSpikeTemplate(flower = false) {
       g.add(lm);
     }
   }
+  mergeStaticGroup(g, null, true);
   return g;
 }
 function buildWoodSpike(h = 3.2, r = .38, opts = {}) {
@@ -4495,6 +4498,7 @@ function _getMyojinTemplate() {
   const sealRing = new THREE.Mesh(new THREE.TorusGeometry(2.8, .12, 8, 28), M.gold);
   sealRing.name = 'sealRing'; sealRing.rotation.x = Math.PI / 2; sealRing.position.y = .15; sealRing.visible = false;
   g.add(sealRing);
+  mergeStaticGroup(g, new Set([sealRing]), true);
   g.traverse(o => { if (o.geometry) o.geometry.userData._shared = true; });
   return _myojinTplCache = g;
 }
@@ -5812,7 +5816,7 @@ function buildGiants() {
   const m = mk(); giants.rigs = [0, 1, 0, 1].map((l, i) => { const r = new HandRig(0, m, l); r.mesh.castShadow = r.mesh.receiveShadow = false; const g = new THREE.Group(); g.add(r.root); g.visible = false; scene.add(g); r.g = g; r.cur = POSE.realm[l ? 'L' : 'R'].slice(); return r; });
   for (const i of [2, 3]) { giants.rigs[i].cur = POSE.slam.R.slice(); giants.rigs[i].apply(giants.rigs[i].cur); giants.rigs[i].g.scale.setScalar(.35); }
 }
-function mergeStaticGroup(root, skipSet = null) {
+function mergeStaticGroup(root, skipSet = null, markShared = false) {
   root.updateMatrixWorld(true);
   const buckets = new Map(), toRemove = [], oldGeos = new Set();
   root.traverse(o => {
@@ -5823,26 +5827,26 @@ function mergeStaticGroup(root, skipSet = null) {
     if (!g.attributes.normal) g.computeVertexNormals();
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
     for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
-    const key = `${o.material.uuid}|${o.receiveShadow ? 1 : 0}`;
+    const key = `${o.material.uuid}|${o.receiveShadow ? 1 : 0}|${o.castShadow ? 1 : 0}`;
     let b = buckets.get(key);
-    if (!b) { b = { mat: o.material, recv: !!o.receiveShadow, geos: [] }; buckets.set(key, b); }
+    if (!b) { b = { mat: o.material, recv: !!o.receiveShadow, cast: !!o.castShadow, geos: [] }; buckets.set(key, b); }
     b.geos.push(g);
     toRemove.push(o);
     oldGeos.add(o.geometry);
   });
   for (const o of toRemove) o.parent?.remove(o);
-  for (const g of oldGeos) g.dispose();
+  for (const g of oldGeos) if (!g.userData?._shared) g.dispose();
   for (let i = root.children.length - 1; i >= 0; i--) {
     const ch = root.children[i];
     if (ch.isGroup && ch.children.length === 0) root.remove(ch);
   }
   for (const b of buckets.values()) {
-    if (b.geos.length === 1) {
-      const m = new THREE.Mesh(b.geos[0], b.mat); m.receiveShadow = b.recv; root.add(m);
-    } else {
-      const merged = mergeGeometries(b.geos, false);
-      for (const g of b.geos) g.dispose();
-      if (merged) { const m = new THREE.Mesh(merged, b.mat); m.receiveShadow = b.recv; root.add(m); }
+    let geo = null;
+    if (b.geos.length === 1) geo = b.geos[0];
+    else { geo = mergeGeometries(b.geos, false); for (const g of b.geos) g.dispose(); }
+    if (geo) {
+      if (markShared) geo.userData._shared = true;
+      const m = new THREE.Mesh(geo, b.mat); m.receiveShadow = b.recv; m.castShadow = b.cast; root.add(m);
     }
   }
 }
@@ -7622,7 +7626,7 @@ function doMelee() {
       player.airHangT = .68;
       player.vy = Math.max(player.vy, 1.6);
       for (const h of targets) {
-        if (!h.e.isPvp) { h.e.vy = Math.max(h.e.vy, 2.8); h.e.air = true; }
+        if (!h.e.isPvp || (h.e.isBot && pvp.isHost)) { h.e.vy = Math.max(h.e.vy || 0, 2.8); h.e.air = true; }
       }
     }
     if (M.slam) {
@@ -7630,7 +7634,7 @@ function doMelee() {
       player.vy = Math.min(player.vy, -11);
       player.chainWinT = 1.35;
       for (const h of targets) {
-        if (!h.e.isPvp) { h.e.vy = -18; h.e.air = true; h.e.slammed = true; }
+        if (!h.e.isPvp || (h.e.isBot && pvp.isHost)) { h.e.vy = -18; h.e.air = true; h.e.slammed = true; }
       }
       if (hasCard('slam_frost')) {
         procCard('slam_frost');
@@ -7649,7 +7653,7 @@ function doMelee() {
       burst(M.slam ? 14 : 8, leadPos, { t: P_SPARK, a: COL.white, ka: 7, b: COL.gold, kb: 2, s0: .03, s1: .08, e: .01, v0: 4, v1: 12, st: .35, l0: .14, l1: .28 });
       for (const h of targets) {
         hurt(h.e, M.dmg * .55 * (inZone ? 1.2 : 1), {
-          melee: true, quiet: true, col: M.slam ? COL.gold : COL.white, dir: fwd, knock: M.knock * .35, lift: 0, stun: M.slam ? .6 : .28, guardDmg: M.guardDmg,
+          melee: true, quiet: true, slam: !!M.slam, col: M.slam ? COL.gold : COL.white, dir: fwd, knock: M.knock * .35, lift: 0, stun: M.slam ? .6 : .28, guardDmg: M.guardDmg,
         });
       }
       Object.assign(bfWin, { on: true, t: 0, targets, pos: leadPos.clone(), fwd: fwd.clone(), dmg: M.dmg, knock: M.knock, lift: M.slam ? 0 : M.lift, stun: M.stun });
@@ -7722,11 +7726,13 @@ function dash() {
           shake(.24);
         });
       }
+      if (player.wall?.on) detachWall(.22);
       const ay = subTarget.yaw != null ? subTarget.yaw : Math.atan2(player.pos.x - subTarget.pos.x, player.pos.z - subTarget.pos.z);
       const ax = Math.sin(ay), az = Math.cos(ay);
       const dest = V3(subTarget.pos.x - ax * 2.7, 0, subTarget.pos.z - az * 2.7);
-      clampArena(dest); resolveColliders(dest, .42);
-      player.pos.x = dest.x; player.pos.z = dest.z; player.y = 0; player.vy = 0; player.airHangT = 0;
+      const destY = Math.max(getFloorY(dest, subTarget.y || 0), subTarget.y || 0);
+      clampArena(dest); resolveColliders(dest, .42, destY);
+      player.pos.x = dest.x; player.pos.z = dest.z; player.y = Math.max(getFloorY(dest, destY), destY); player.vy = 0; player.airHangT = 0;
       const toX = subTarget.pos.x - player.pos.x, toZ = subTarget.pos.z - player.pos.z;
       const tL = Math.hypot(toX, toZ) || 1;
       player.yaw = Math.atan2(-toX / tL, -toZ / tL);
@@ -7754,11 +7760,14 @@ function dash() {
       if (mods.dashDr > 0) player.dashDrT = 2.0;
       const startP = V3(player.pos.x, 1.0, player.pos.z);
       burst(14, startP, { t: P_SMOKE, a: COL.white, ka: 1.4, b: COL.dust, kb: .6, add: .2, s0: .35, s1: .75, e: 1.4, v0: 1, v1: 4, l0: .3, l1: .6 });
+      if (player.wall?.on) detachWall(.22);
       const nx = dx / dist, nz = dz / dist;
       const stopDist = 2.8 + (ct.r || .5);
       const dest = V3(ct.pos.x - nx * stopDist, 0, ct.pos.z - nz * stopDist);
-      clampArena(dest); resolveColliders(dest, .42);
+      const destY = Math.max(getFloorY(dest, ct.y || 0), ct.y || 0);
+      clampArena(dest); resolveColliders(dest, .42, destY);
       player.pos.x = dest.x; player.pos.z = dest.z;
+      player.y = Math.max(getFloorY(dest, destY), destY); player.vy = 0;
       player.yaw = Math.atan2(-nx, -nz);
       player.dd = V3(nx, 0, nz);
       feel.fov = Math.max(feel.fov, 8); feel.lines = Math.max(feel.lines, .6); feel.blur = .35;
@@ -7839,17 +7848,18 @@ function jump() {
     const nx = dx / dist, nz = dz / dist;
     const stopD = 2.7 + (airTarget.r || .5);
     const dest = V3(airTarget.pos.x - nx * stopD, 0, airTarget.pos.z - nz * stopD);
-    clampArena(dest); resolveColliders(dest, .42);
+    const destY = Math.max(1.25, (airTarget.y || 1.2) + .15);
+    clampArena(dest); resolveColliders(dest, .42, destY);
     burst(10, V3(player.pos.x, player.y + .9, player.pos.z), { t: P_SMOKE, a: COL.white, ka: 1.3, b: COL.dust, kb: .6, add: .15, s0: .35, s1: .75, e: 1.4, v0: 1, v1: 4, l0: .25, l1: .55 });
     player.pos.x = dest.x; player.pos.z = dest.z;
-    player.y = Math.max(1.25, (airTarget.y || 1.2) + .15);
+    player.y = Math.max(getFloorY(dest, destY), destY);
     player.vy = 1.8;
     player.airHangT = .75;
     player.airStep = 0;
     player.cd = 0;
     player.inv = Math.max(player.inv, .24);
     player.yaw = Math.atan2(-nx, -nz);
-    if (!airTarget.isPvp) { airTarget.vy = Math.max(airTarget.vy, 2.2); airTarget.air = true; }
+    if (!airTarget.isPvp || (airTarget.isBot && pvp.isHost)) { airTarget.vy = Math.max(airTarget.vy || 0, 2.2); airTarget.air = true; }
     feel.fov = Math.max(feel.fov, 7); feel.lines = Math.max(feel.lines, .5);
     sfx.dash();
     hud.hint('空 · Thuấn Bộ Không Trung (Đấm liên hoàn · S+Đấm: Đập Giáng)', 1.6);
@@ -8171,21 +8181,39 @@ const pvp = {
     if (!r || this.slots.length !== 4) return;
     const activeSlots = this.mode === '1v1' ? [0, 2] : [0, 1, 2, 3];
     const mk = s => {
-      if (s.kind === 'empty') return `<div class="pvp-slot empty"><span>Trống</span><em>${s.slot + 1}</em></div>`;
+      if (s.kind === 'empty') {
+        const ctl = this.isHost ? `<button type="button" class="pvp-slot-btn" data-slot="${s.slot}" title="Thêm Bot vào ô này">+ Bot</button>` : `<em>${s.slot + 1}</em>`;
+        return `<div class="pvp-slot empty"><span>Trống</span>${ctl}</div>`;
+      }
       const isMe = s.slot === this.mySlot;
       const badge = s.kind === 'bot' ? 'BOT' : (s.pid === 'host' ? 'HOST' : 'P2P');
-      return `<div class="pvp-slot ${isMe ? 'me' : ''} ${s.kind === 'bot' ? 'bot' : ''}"><span>${s.name || 'Player'}${isMe ? ' (Bạn)' : ''}</span><em>${badge}</em></div>`;
+      const rm = (this.isHost && s.kind === 'bot') ? `<button type="button" class="pvp-slot-btn rm" data-slot="${s.slot}" title="Bỏ Bot (tạo trận 1v2 / tùy chỉnh)">×</button>` : '';
+      return `<div class="pvp-slot ${isMe ? 'me' : ''} ${s.kind === 'bot' ? 'bot' : ''}"><span>${s.name || 'Player'}${isMe ? ' (Bạn)' : ''}</span><span class="pvp-slot-r"><em>${badge}</em>${rm}</span></div>`;
     };
     const blue = this.slots.filter(s => s.team === 0 && activeSlots.includes(s.slot)).map(mk).join('');
     const red = this.slots.filter(s => s.team === 1 && activeSlots.includes(s.slot)).map(mk).join('');
     r.innerHTML = `<div class="pvp-team-col blue"><h4>Đội Xanh</h4>${blue}</div><div class="pvp-team-col red"><h4>Đội Đỏ</h4>${red}</div>`;
+    if (this.isHost) r.querySelectorAll('.pvp-slot-btn').forEach(b => { b.onclick = () => this.toggleBotSlot(+b.dataset.slot); });
     const btnStart = el('pvp-start');
     if (btnStart) {
-      const filled = activeSlots.filter(i => this.slots[i].kind !== 'empty').length;
-      const canStart = this.isHost && (this.mode === '1v1' ? filled >= 2 : filled >= 2);
+      const blueCnt = activeSlots.filter(i => i < 2 && this.slots[i].kind !== 'empty').length;
+      const redCnt = activeSlots.filter(i => i >= 2 && this.slots[i].kind !== 'empty').length;
+      const canStart = this.isHost && blueCnt >= 1 && redCnt >= 1;
       btnStart.style.display = canStart ? 'inline-block' : 'none';
-      btnStart.textContent = this.mode === '2v2' ? 'Bắt đầu Đấu 2v2' : 'Bắt đầu Đấu 1v1';
+      btnStart.textContent = this.mode === '1v1' ? 'Bắt đầu Đấu 1v1' : `Bắt đầu Đấu ${blueCnt}v${redCnt}`;
     }
+  },
+  toggleBotSlot(slotIdx) {
+    if (!this.isHost || !this.slots[slotIdx]) return;
+    const s = this.slots[slotIdx];
+    const botNames = ['Megumi (Bot)', 'Nobara (Bot)', 'Yuji (Bot)', 'Toji (Bot)'];
+    if (s.kind === 'empty') {
+      this.slots[slotIdx] = { slot: slotIdx, team: slotIdx < 2 ? 0 : 1, kind: 'bot', pid: 'bot-' + (this.botSeq++), name: botNames[slotIdx % botNames.length] };
+    } else if (s.kind === 'bot') {
+      this.slots[slotIdx] = { slot: slotIdx, team: slotIdx < 2 ? 0 : 1, kind: 'empty', pid: null, name: '' };
+    } else return;
+    this.renderLobby();
+    this.broadcastLobby();
   },
   swapTeam(reqSlot = null) {
     if (!this.slots.length) return;
@@ -8540,7 +8568,7 @@ const pvp = {
       sh: isNormalThunder ? .45 : 0,
       fr: Math.min(1.8, o.freeze || 0),
       sl: Math.min(2.8, o.slow || 0), bn: Math.min(4.5, o.burn || 0),
-      am: !!o.amaterasu, gb: o.guardDmg || 0, vd: !!o.voidDot, exec: !!o.exec, pctDmg: o.pctDmg || 0, dir, from: [+player.pos.x.toFixed(2), +player.pos.z.toFixed(2)]
+      am: !!o.amaterasu, gb: o.guardDmg || 0, vd: !!o.voidDot, slam: !!o.slam, exec: !!o.exec, pctDmg: o.pctDmg || 0, dir, from: [+player.pos.x.toFixed(2), +player.pos.z.toFixed(2)]
     };
     if (this.isHost) this.routeHit(msg, toSlot);
     else this.send(msg);
@@ -8790,6 +8818,8 @@ const pvp = {
       a.guardOn = true; a.botGuardT = rnd(.9, 1.5); a.botGuardCd = 3.2;
     }
     if (m.dir && m.k > 0) { a.imp.x += m.dir[0] * m.k * .9; a.imp.z += m.dir[1] * m.k * .9; }
+    if (m.lf > 1.5) { a.vy = Math.max(a.vy || 0, Math.min(10.5, m.lf * 1.05)); if (a.y < .08) a.y = .08; a.air = true; }
+    if (m.slam) { a.vy = -18; a.air = true; a.slammed = true; }
     if (m.st > .12) a.stun = Math.max(a.stun, Math.min(1.1, m.st));
     if (m.sh > .05) a.shockT = Math.max(a.shockT, Math.min(.55, m.sh));
     if (m.fr > .15) {
@@ -9291,6 +9321,7 @@ const pvp = {
     }
     if (res === 'guard' || diamondImm) return;
     if (m.lf > 1.5) { player.vy = Math.max(player.vy, Math.min(10.5, m.lf * 1.05)); if (player.y < .08) player.y = .08; }
+    if (m.slam && player.y > .15) { player.vy = Math.min(player.vy, -18); player.airHangT = 0; }
     if (m.st > .12) { player.stunT = Math.max(player.stunT || 0, Math.min(1.1, m.st)); feel.aberr = Math.max(feel.aberr, .75); }
     if (m.sh > .05) { player.shockT = Math.max(player.shockT || 0, Math.min(.55, m.sh)); feel.aberr = Math.max(feel.aberr, .22); }
     if (m.fr > .15) {
@@ -9332,13 +9363,15 @@ const pvp = {
     clearBfWin();
     this.roundLive = false; this.clash.on = false;
     el('clash-ui').classList.remove('on'); el('pvp-draft').classList.remove('on'); el('pvp-respawn').classList.remove('on'); el('void-overload')?.classList.remove('on');
-    hud.announce(iWon ? '勝' : '敗', iWon ? 'CHIẾN THẮNG!' : 'THẤT BẠI!', 2.4, `${this.myName} (♥${this.myLives}) — ${this.oppName} (♥${this.oppLives})`);
+    const myLbl = this.mode === '2v2' ? (this.myTeam === 0 ? 'Đội Xanh' : 'Đội Đỏ') : this.myName;
+    const oppLbl = this.mode === '2v2' ? (this.myTeam === 0 ? 'Đội Đỏ' : 'Đội Xanh') : this.oppName;
+    hud.announce(iWon ? '勝' : '敗', iWon ? 'CHIẾN THẮNG!' : 'THẤT BẠI!', 2.4, `${myLbl} (♥${this.myLives}) — ${oppLbl} (♥${this.oppLives})`);
     sfx[iWon ? 'ready' : 'over']();
     after(2.2, () => {
       if (!this.active) return;
       game.mode = 'over'; document.exitPointerLock?.();
       el('pvp-end-title').textContent = iWon ? 'CHIẾN THẮNG TUYỆT ĐỐI!' : 'THẤT BẠI!';
-      el('pvp-end-sub').textContent = `Kết quả (${fmt(this.matchT)}): ${this.myName} ♥${this.myLives} — ♥${this.oppLives} ${this.oppName}`;
+      el('pvp-end-sub').textContent = `Kết quả (${fmt(this.matchT)}): ${myLbl} ♥${this.myLives} — ♥${this.oppLives} ${oppLbl}`;
       show('pvp-end');
     });
   },
@@ -10066,6 +10099,7 @@ const pvp = {
         if (b.respawnT <= 0) {
           const sp = this.spawnPosForSlot(b.pvpSlot);
           b.pos.set(sp.x, 0, sp.z); b.vel.set(0, 0, 0); b.imp.set(0, 0, 0);
+          b.y = 0; b.vy = 0; b.air = false; b.slammed = false;
           b.hp = b.hpMax; b.dead = false; b.root.visible = true;
           b.froze = 0; b.frozeImmT = 0; b.stun = 0; b.shockT = 0; b.burn = 0; b.amatT = 0; b.slow = 0; b.timeStoppedT = 0;
           b.guard = b.guardMax || 100; b.guardOn = false; b.guardBreakT = 0;
@@ -10195,8 +10229,8 @@ const pvp = {
             PT.add(b.pos.x, .4, b.pos.z, -nx * 2, .8, -nz * 2, .38, .55, 1.1, P_SMOKE, COL.dust, 1, COL.smoke, .4, 0);
             sfx.dash();
           }
-          // Start melee windup in close range
-          if (!isBossTgt && !b.guardOn && dist < 3.35 && b.botMeleeCd <= 0 && (b.botMode === 'rush' || dist < 2.9)) {
+          // Start melee windup in close range (only when grounded)
+          if (!isBossTgt && !b.guardOn && b.y <= .5 && dist < 3.35 && b.botMeleeCd <= 0 && (b.botMode === 'rush' || dist < 2.9)) {
             const heavy = b.botMeleeStep === 2;
             b.botWindupDur = heavy ? .44 : .30;
             b.botWindupT = b.botWindupDur;
@@ -10238,14 +10272,32 @@ const pvp = {
       }
       b.pos.x += (b.vel.x + b.imp.x) * rt; b.pos.z += (b.vel.z + b.imp.z) * rt;
       b.imp.multiplyScalar(Math.exp(-4.5 * rt));
+      const bFloor = getFloorY(b.pos, b.y);
+      if (b.air || b.y > bFloor || b.vy > 0) {
+        b.vy -= 20 * rt;
+        b.y += b.vy * rt;
+        if (b.y <= bFloor && b.vy <= 0) {
+          b.y = bFloor; b.vy = 0; b.air = false;
+          if (b.slammed) {
+            b.slammed = false;
+            b.stun = Math.max(b.stun, .95);
+            decals.add(D_SHOCK, b.pos.x, b.pos.z, 7.2, .55, COL.gold, 3.2);
+            decals.add(D_CRACK, b.pos.x, b.pos.z, 4.8, 6, COL.gold, Math.random());
+            debris.add(10, V3(b.pos.x, bFloor + .3, b.pos.z), 5, 6, .18, C(.12, .12, .14));
+            sfx.stomp(b.pos); shake(.32 * falloff(b.pos));
+            this.hitActor(b, 18, { isDot: true });
+            if (b.dead) continue;
+          }
+        }
+      }
       clampArena(b.pos, ARENA - 1);
-      resolveColliders(b.pos, .6);
+      resolveColliders(b.pos, .6, b.y);
       const flags = (b.froze > 0 ? 1 : 0) | (b.stun > 0 ? 2 : 0) | ((b.amatT || 0) > 0 ? 4 : 0) | (b.burn > 0 ? 8 : 0) | (b.guardOn ? 32 : 0) | (b.botWindupT > 0 ? 64 : 0);
-      const bx = +b.pos.x.toFixed(2), by = +b.y.toFixed(2), bz = +b.pos.z.toFixed(2), bvx = +b.vel.x.toFixed(2), bvz = +b.vel.z.toFixed(2), byaw = +b.yaw.toFixed(3), bhp = Math.round(b.hp), bmhp = Math.round(b.hpMax), balive = !b.dead;
+      const bx = +b.pos.x.toFixed(2), by = +b.y.toFixed(2), bz = +b.pos.z.toFixed(2), bvx = +b.vel.x.toFixed(2), bvz = +b.vel.z.toFixed(2), bvy = +(b.vy || 0).toFixed(2), byaw = +b.yaw.toFixed(3), bhp = Math.round(b.hp), bmhp = Math.round(b.hpMax), balive = !b.dead;
       let st = this.actorStates.get(b.pvpSlot);
       if (!st) { st = { x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, yaw: 0, pitch: 0, sign: 0, dash: 0, hp: 0, maxHp: 350, realm: 0, alive: true, flags: 0, ts: 0 }; this.actorStates.set(b.pvpSlot, st); }
-      st.x = bx; st.y = by; st.z = bz; st.vx = bvx; st.vz = bvz; st.yaw = byaw; st.pitch = 0; st.sign = b.castSign || 0; st.dash = 0; st.hp = bhp; st.maxHp = bmhp; st.realm = 0; st.alive = balive; st.flags = flags; st.ts = performance.now();
-      if (this.clients.size > 0 && (b._netT = (b._netT || 0) - rt) <= 0) { b._netT = 1 / 25; this.sendFast([bx, by, bz, bvx, bvz, byaw, 0, st.sign, 0, bhp, bmhp, 0, balive ? 1 : 0, flags, b.pvpSlot]); }
+      st.x = bx; st.y = by; st.z = bz; st.vx = bvx; st.vz = bvz; st.vy = bvy; st.yaw = byaw; st.pitch = 0; st.sign = b.castSign || 0; st.dash = 0; st.hp = bhp; st.maxHp = bmhp; st.realm = 0; st.alive = balive; st.flags = flags; st.ts = performance.now();
+      if (this.clients.size > 0 && (b._netT = (b._netT || 0) - rt) <= 0) { b._netT = 1 / 25; this.sendFast([bx, by, bz, bvx, bvz, byaw, 0, st.sign, 0, bhp, bmhp, 0, balive ? 1 : 0, flags, b.pvpSlot, bvy]); }
     }
   },
   step(dt, rt) {
@@ -11427,7 +11479,7 @@ function stepPlayer(dt, rt) {
   if (player.subWinT > 0) { player.subWinT = Math.max(0, player.subWinT - ud); if (player.subWinT <= 0) player.lastAttacker = null; }
   if (player.subCd > 0) player.subCd = Math.max(0, player.subCd - ud);
   if (player.earthArmorT > 0) { player.earthArmorT = Math.max(0, player.earthArmorT - ud); if (player.earthArmorT <= 0) player.earthArmorType = null; }
-  stepBlackFlashWin(ud);
+  stepBlackFlashWin(rt);
   if (player.meleeResetT > 0) { player.meleeResetT -= ud; if (player.meleeResetT <= 0) player.meleeStep = 0; }
   if (player.chainWinT > 0) player.chainWinT = Math.max(0, player.chainWinT - ud);
   if (player.chainDmgT > 0) player.chainDmgT = Math.max(0, player.chainDmgT - ud);
