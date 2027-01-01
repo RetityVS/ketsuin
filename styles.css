@@ -47,7 +47,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:none;
 #gb{background:linear-gradient(90deg,#b88c28,#ffe078)}
 #bars.guard-on #gb{filter:brightness(1.35);box-shadow:0 0 8px #ffe078aa}
 #bars.guard-break #gb{background:linear-gradient(90deg,#7a1616,#ff3848)}
-#bars.low #hpb{animation:beat .55s infinite alternate}@keyframes beat{to{filter:brightness(1.7)}}
+#bars.low #hpb{animation:beat .55s infinite alternate}@keyframes beat{to{opacity:.68}}
 
 /* Trạng thái hiệu ứng khống chế / thiêu đốt */
 #status-fx{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
@@ -70,10 +70,10 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:none;
 .sfx-chip.shinra{border-left-color:#ffb040;background:linear-gradient(90deg,#2e1206f5,#4a2008f0);color:#ffe8b8;box-shadow:0 0 14px #ff9a2e88;animation:beat .38s infinite alternate}
 #bars.melee-mode #kib{background:linear-gradient(90deg,#b84818,#ff9b3d)}
 #bars.zone-mode{box-shadow:0 0 0 1px #ff1e3c88,0 8px 26px #ff1e3c44}
-#void-overload{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .22s ease;display:flex;justify-content:space-between;align-items:flex-start;background:radial-gradient(ellipse at center,rgba(12,48,88,.22) 0%,rgba(2,10,24,.74) 100%)}
-#void-overload.on{opacity:1}
-.vo-col{writing-mode:vertical-rl;text-orientation:upright;white-space:nowrap;will-change:transform;font:700 18px/1.15 "Noto Serif JP","Yu Mincho","MS Mincho",serif;color:#d8f8ff;text-shadow:0 0 8px #38cfff,0 0 18px #1888ff;letter-spacing:.12em;opacity:.86;user-select:none;animation-timing-function:linear;animation-iteration-count:infinite;animation-play-state:paused}
-#void-overload.on .vo-col{animation-play-state:running}
+#void-overload{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden;opacity:0;visibility:hidden;content-visibility:hidden;transition:opacity .22s ease,visibility 0s linear .22s;display:flex;justify-content:space-between;align-items:flex-start;background:radial-gradient(ellipse at center,rgba(12,48,88,.22) 0%,rgba(2,10,24,.74) 100%)}
+#void-overload.on{opacity:1;visibility:visible;content-visibility:visible;transition:opacity .22s ease,visibility 0s}
+.vo-col{writing-mode:vertical-rl;text-orientation:upright;white-space:nowrap;font:700 18px/1.15 "Noto Serif JP","Yu Mincho","MS Mincho",serif;color:#d8f8ff;text-shadow:0 0 8px #38cfff,0 0 18px #1888ff;letter-spacing:.12em;opacity:.86;user-select:none;animation-timing-function:linear;animation-iteration-count:infinite;animation-play-state:paused}
+#void-overload.on .vo-col{will-change:transform;animation-play-state:running}
 .vo-col.down{animation-name:voidDown;animation-duration:var(--dur,3.6s)}
 .vo-col.up{animation-name:voidUp;animation-duration:var(--dur,3.6s)}
 @keyframes voidDown{from{transform:translateY(-50%)}to{transform:translateY(0%)}}
@@ -278,7 +278,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:none;
 .pvp-slot.empty{color:#6f7a8d;border:1px dashed #ffffff1f;background:transparent}
 .pvp-slot.me{box-shadow:0 0 0 1px var(--gold) inset}
 .set select{background:#0b101b;color:var(--paper);border:1px solid #ffffff26;border-radius:5px;padding:4px 8px;font:600 13px/1.2 var(--ui);cursor:pointer}
-#perf-hud{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));z-index:25;pointer-events:none;display:none;align-items:center;gap:8px;padding:4px 9px;border-radius:5px;background:#070a12cc;border:1px solid #ffffff1a;font:600 11.5px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--muted);font-variant-numeric:tabular-nums;backdrop-filter:blur(4px)}
+#perf-hud{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));z-index:25;pointer-events:none;display:none;align-items:center;gap:8px;padding:4px 9px;border-radius:5px;background:#070a12e6;border:1px solid #ffffff1a;font:600 11.5px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--muted);font-variant-numeric:tabular-nums;contain:layout style paint}
 #perf-hud.on{display:inline-flex}
 #perf-hud b{color:#7ee8b4;font-weight:700}
 #perf-hud.warn b{color:#ffd24a}
@@ -288,7 +288,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:none;
 .pvp-slot.bot em{background:#2d3b54;color:#8ee8ff}
 
 /* Hồi sinh & Chọn thẻ bài PvP */
-#pvp-respawn{position:fixed;inset:0;z-index:15;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#07050aa8;pointer-events:none;text-align:center;backdrop-filter:blur(4px)}
+#pvp-respawn{position:fixed;inset:0;z-index:15;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#07050ad8;pointer-events:none;text-align:center}
 #pvp-respawn.on{display:flex}#pvp-respawn b{font:700 68px/1 var(--head);color:var(--red)}#pvp-respawn span{font-size:15px;color:var(--paper)}
 #pvp-draft{position:fixed;left:50%;bottom:106px;transform:translateX(-50%);z-index:17;display:none;flex-direction:column;align-items:center;gap:8px;width:min(540px,92vw);pointer-events:auto}
 #pvp-draft.on{display:flex}
@@ -369,3 +369,6 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:none;
 .sfx-chip.earth{background:#2d1f0ee8;color:#ffd082;border:1px solid #d49a4aaa;box-shadow:0 0 12px #c8862866}
 #lock-hint{position:fixed;left:50%;top:max(18px,env(safe-area-inset-top));transform:translateX(-50%);z-index:22;display:none;align-items:center;gap:8px;padding:7px 16px;border-radius:999px;background:rgba(10,14,24,.88);border:1px solid rgba(232,173,79,.72);color:#f7f4ec;font:700 12.5px/1.2 var(--ui);letter-spacing:.03em;box-shadow:0 6px 20px rgba(0,0,0,.55);pointer-events:none}
 #lock-hint.on{display:inline-flex}
+#gpu-status{font-size:11.5px;line-height:1.45;padding:7px 10px;border-radius:6px;background:#121822;border:1px solid #ffffff16;color:var(--muted);margin-top:-4px}
+#gpu-status.dgpu{border-color:#58d88855;color:#a8f0c0;background:#0d1f16}
+#gpu-status.igpu{border-color:#ffb84d66;color:#ffd899;background:#241a0d}
